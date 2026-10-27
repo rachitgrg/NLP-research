@@ -4,6 +4,9 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — D-05 kept for the evaluation demo
+- **User direction:** the faculty evaluation on 2026-10-28 needs the project's own fine-tuned model, so `main` keeps it as the default. Switch to stock YOLOv8n after the evaluation, for the paper (`decisions.md` D-05, `paper_notes/todo.md`).
+
 ## 2026-10-27 — EXP-11: stock YOLOv8n beats the fine-tuned model on clean data (R2)
 - **Download:** COCO val2017 images + 2017 annotations (user approval; succeeded on the user's phone hotspot after the college network cut the transfers). Sizes and MD5s match the published values; `data/raw/coco2017/`.
 - **Run:** `module2_vision/training/evaluate_baseline.py` on all 5,000 images (19,185 boxes of the 15 classes). Stock `yolov8n.pt` mAP50 0.496 / mAP50-95 0.348 vs fine-tuned 0.444 / 0.310; stock ahead on every class (suitcase −0.145, person −0.017); both 6.7 ms per image.
