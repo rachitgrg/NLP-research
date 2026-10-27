@@ -3,7 +3,8 @@
 Engineering milestones are in `IMPLEMENTATION_ROADMAP.md` (R1–R8). This list covers what the paper needs.
 
 ## Evidence gaps
-- [ ] Clean detector evaluation on COCO val2017: fine-tuned vs stock, same 15 classes, plus FPS (R2; needs the val2017 download → ask first). **Needed before submission:** C4 can't be cited without it.
+- [x] Clean detector evaluation on COCO val2017 (R2): EXP-11, 2026-10-27, C24. Stock beats fine-tuned on all 15 classes.
+- [ ] Decide D-05 after EXP-11: keep the fine-tuned default, or switch the app to stock `yolov8n.pt` (80 classes; would change the supported targets and needs a desk re-check). User's decision.
 - [x] Re-measure inference speed with a saved script and log (C10): done 2026-10-23 in EXP-06 (8.07 / 8.89 ms).
 - [x] COCO "bottle recall with a person present" (C11): dropped 2026-10-27 (no saved artifact); R2 replaces it.
 - [x] A larger ASR test: done as EXP-08 (2026-10-27): 120 clips, 3 speakers, Hindi + English, offline Whisper vs Sarvam. Noise and more languages dropped by scope (D-18, D-19).

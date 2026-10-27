@@ -8,7 +8,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-02 | Rule-based spaCy parser with dependency-based object choice | 2026-09-16 | Active |
 | D-03 | Detector restricted to 15 indoor COCO classes | 2026-10-14 | Active |
 | D-04 | Detector split: image-level 80/20 of COCO train2014, seed 42, val ≤ 3,000 | 2026-10-14 | Active (known leakage, see D-04) |
-| D-05 | Fine-tuned 15-class model is the app default | 2026-10-20 | Active, pending R2 |
+| D-05 | Fine-tuned 15-class model is the app default | 2026-10-20 | **Under review:** EXP-11 (2026-10-27) found stock better on all 15 classes; decision pending (user) |
 | D-06 | Target-specific threshold 0.25 + temporal smoothing | 2026-10-20 | Active |
 | D-07 | Guidance: 5 image-space zones; "reached" = box ≥ 22 % of frame | 2026-10-09 | Active (heuristic); arrival area per target since D-20 |
 | D-08 | Scope: closed-set detection now; no referring-expression grounding yet | 2026-10-20 | Active |
@@ -53,6 +53,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Decision:** `module2_vision/training/runs/train/weights/best.pt` is the default `YOLO_MODEL_PATH`.
 - **Why:** in desk trials it found the bottle more often than stock `yolov8n.pt` in both face-occlusion scenes (48.2 % vs 27.5 %, 86.5 % vs 81.4 % found) (`experiments/2026-10-20_desk_detection_trials/`).
 - **Pending:** a clean comparison on COCO val2017 (roadmap R2). If stock wins there, revisit, since its 80-class vocabulary is worth more.
+- **Update 2026-10-27 (EXP-11):** stock wins on val2017: mAP50 0.496 vs 0.444, ahead on all 15 classes, same speed (`experiments/2026-10-27_detector_baseline_val2017/`). The decision must be revisited; the default has not been changed (waiting for the user).
 
 ### D-06 · Threshold and smoothing
 - **Decision:** the requested class is accepted from confidence 0.25 (others stay at 0.40). The target counts as found after 2 hits in 5 frames and is held for 0.5 s (`module2_vision/config/config.py`, `matching/temporal_filter.py`).

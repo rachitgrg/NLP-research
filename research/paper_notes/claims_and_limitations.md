@@ -9,9 +9,9 @@ Every claim the paper might make, with the evidence behind it. Evidence labels (
 | C1 | On a 10-utterance pilot, Sarvam Saaras v3 reached 2.0 % WER vs 4.5 % (Whisper Tiny) and 6.5 % (Whisper Base) | ✅ as a pilot only | [V] `experiments/2026-09-16_asr_benchmark/` |
 | C2 | The rule parser preserved intent/object/attributes on all 10 utterances for Sarvam and Whisper Tiny output (90 % complete for Whisper Base) | ✅ as a pilot only | [V] same, re-run 2026-10-21 |
 | C3 | Spoken requests in English and Hindi led to the correct target being searched for | ✅ functional, n = 1 tester | [M] `experiments/2026-10-20_manual_hardware_test/` |
-| C4 | The fine-tuned 15-class YOLOv8n reaches mAP50 0.481 on a COCO train2014 hold-out | ⚠ optimistic: likely pretraining overlap | [V]+[I] `experiments/2026-10-20_yolov8n_15class_finetune/` |
+| C4 | The fine-tuned 15-class YOLOv8n reaches mAP50 0.481 on a COCO train2014 hold-out | ❌ **superseded by C24 (2026-10-27)**: the hold-out overlaps the stock model's training data; on clean val2017 the fine-tuned model reaches 0.444. Cite C24 instead | `experiments/2026-10-20_yolov8n_15class_finetune/` |
 | C5 | Target-specific threshold + temporal smoothing removes most detection dropouts (e.g. 22 → 0 lost events at 2 m) | ✅ indicative, 1 run per scene | [M]+[V] `experiments/2026-10-20_desk_detection_trials/` |
-| C6 | The fine-tuned model detects a bottle near a face more often than stock YOLOv8n | ⚠ 2 scenes, separate runs | [M] same |
+| C6 | The fine-tuned model detects a bottle near a face more often than stock YOLOv8n | ⚠ 2 scenes, separate runs | [M] same | Contradicted on 5,000 COCO images by C24 (stock better for bottle and every other class); cite only as a desk observation, if at all.
 | C7 | The end-to-end system (voice → detection → spoken direction → arrival stop) works on a laptop in real time | ✅ functional, desk only | [M] hardware test |
 | C8 | RefCOCO: 133,784 unique expressions for 50,000 objects in 19,994 images; person = 50.17 % of expressions | ✅ (use 133,784, not 267,568) | [V] `dataset/README.md` |
 | C9 | COCO train2014: 604,906 valid boxes; person = 30.6 % | ✅ | [R] notebook outputs |
@@ -29,6 +29,7 @@ Every claim the paper might make, with the evidence behind it. Evidence labels (
 | C21 | The offline recogniser is 5–6 points below the Sarvam cloud reference on the same clips (Sarvam 95.0 % EN / 96.7 % HI; large-v3+hint 90.0 % / 90.0 %); Sarvam was right on every clip Whisper got right | ✅ indicative: same conditions as C20; paired McNemar p = 0.016 uncorrected, 0.10 after Bonferroni ×6, so state it as a consistent gap, not as significant | [V] same, run 1 |
 | C22 | Without a GPU (Ryzen 5 7640HS), the chosen recogniser is too slow for conversation: Whisper large-v3 7.5 s median per request, medium 3.6 s; only small is near real time (1.2 s) at 81.7 % Hindi / 88.3 % English object accuracy | ✅ one laptop CPU, the 120 EXP-08 clips, language given | [V] `experiments/2026-10-23_edge_feasibility/` (2026-10-27) |
 | C23 | Without the language given, Whisper large-v3 labels 21 of 60 Hindi clips as Urdu (36 hi, 3 other), yet all 21 still give the right object and accuracy stays 90.0 %; smaller models confuse Hindi less (small 4/60, medium 8/60). Because the reply language follows the detected language (D-17), auto detection can give a Hindi speaker English replies: seen in 3 of 4 informal sessions on 2026-10-27 (`ASR_LANGUAGE=auto`, detected `ur`, replies in English) | ✅ EXP-08 part [V] (`results/tables/table_09_offline_asr_exp08.md`); session part is an informal observation, one tester, not a scripted experiment | [V] EXP-08 run 1; [M] `module2_vision/tools/results/session_latency_2026-10-27_022725.csv` (rows without a scenario name) |
+| C24 | On COCO val2017 (5,000 images, 19,185 boxes of the 15 classes), stock YOLOv8n beats the fine-tuned 15-class model: mAP50 0.496 vs 0.444, mAP50-95 0.348 vs 0.310, ahead on all 15 classes (−0.017 person to −0.145 suitcase); both 6.7 ms per image (batch 1, RTX 3050) | ✅ one run; val2017 is the stock model's standard validation set, which may favour it slightly | [V] `experiments/2026-10-27_detector_baseline_val2017/` (EXP-11) |
 
 ## Must NOT be claimed (current state)
 - **Audio-visual grounding / referring-expression comprehension.** The system detects fixed classes; attributes such as color and position are parsed but ignored (`decisions.md` D-08).
@@ -40,7 +41,7 @@ Every claim the paper might make, with the evidence behind it. Evidence labels (
 - **Multilingual accuracy** beyond Hindi and English, or Hindi accuracy beyond C20's conditions (quiet room, 3 speakers). Don't claim parity with Sarvam: offline is 5–6 points lower (C21). Spoken Hindi replies: the phrases were reviewed by a native speaker and a Windows Hindi voice speaks them (2026-10-27, D-17), but they haven't been evaluated with users.
 
 ## Limitations to state in the paper
-1. The ASR benchmark has n = 10, one speaker, English only, quiet room, and no significance testing.
+2. Fine-tuning on 15 classes lowered detection quality on clean COCO data (C24, EXP-11); the app still uses the fine-tuned model pending a decision on D-05. COCO photos are not webcam frames from a blind user's viewpoint.
 2. Detector validation likely overlaps COCO pretraining data, and there is no clean val2017 comparison yet (roadmap R2).
 3. Hardware evaluation has one tester, a laptop webcam, and a desk setup with no forward-facing camera.
 4. A face or person directly behind the target sharply reduces detection (15–77 % of frames found).

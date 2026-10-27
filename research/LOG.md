@@ -4,6 +4,12 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — EXP-11: stock YOLOv8n beats the fine-tuned model on clean data (R2)
+- **Download:** COCO val2017 images + 2017 annotations (user approval; succeeded on the user's phone hotspot after the college network cut the transfers). Sizes and MD5s match the published values; `data/raw/coco2017/`.
+- **Run:** `module2_vision/training/evaluate_baseline.py` on all 5,000 images (19,185 boxes of the 15 classes). Stock `yolov8n.pt` mAP50 0.496 / mAP50-95 0.348 vs fine-tuned 0.444 / 0.310; stock ahead on every class (suitcase −0.145, person −0.017); both 6.7 ms per image.
+- **Consequences:** C4 superseded by C24; C6 (desk) contradicted; limitation 2 rewritten; D-05 under review. The app default is unchanged until the user decides.
+- **Links:** `experiments/2026-10-27_detector_baseline_val2017/`, `paper_notes/claims_and_limitations.md` C4, C6, C24; `decisions.md` D-05.
+
 ## 2026-10-27 — Related work drafted
 - **What:** 14 references added to `references/references.bib`: assistive apps (Lookout, Seeing AI Find My Things, Be My AI), research on object finding and visual questions for blind users (VizWiz 2010/2018, Kacorri 2017, ORBIT, Find My Things ASSETS 2023 / CHI EA 2024, NaviSense, AIDEN, RoboFind), Indian-language ASR (Vistaar, IndicVoices). Reading notes in `references/README.md`; section 2 draft in `paper_notes/related_work_draft.md` with a positioning table.
 - **Caveats:** notes are from abstracts, title pages and project pages only. 7 bibliography fields (mostly author lists typed from memory) are marked `VERIFY`. The comparison table has "not stated in abstract" cells for NaviSense and AIDEN.

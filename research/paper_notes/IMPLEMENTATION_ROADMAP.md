@@ -25,7 +25,7 @@ Ground rules: small testable changes; never delete datasets, weights, or noteboo
   2. Write `module2_vision/training/evaluate_baseline.py`: both models, the same 15 classes, val2017 only, reporting mAP50 / mAP50-95 per class and FPS on the RTX 3050.
   3. Record results in a new dated experiment in `research/experiments/`.
   4. Set the default `YOLO_MODEL_PATH` accordingly.
-- **Progress (2026-10-27):** task 2 done: `module2_vision/training/evaluate_baseline.py` (both models on the same 15 classes of val2017, iscrowd dropped, background images kept, batch 1 for per-frame speed; dated CSV + JSON in `training/eval/`; 5 tests). Waiting for task 1 (download approval). Expected files: `data/raw/coco2017/val2017/` and `data/raw/coco2017/annotations/instances_val2017.json`.
+- **Progress (2026-10-27):** task 2 done: `module2_vision/training/evaluate_baseline.py` (both models on the same 15 classes of val2017, iscrowd dropped, background images kept, batch 1 for per-frame speed; dated CSV + JSON in `training/eval/`; 5 tests). Tasks 1–3 done 2026-10-27: val2017 downloaded (user approval), EXP-11 recorded. **Result:** stock beats fine-tuned on all 15 classes (mAP50 0.496 vs 0.444). Task 4 (default model) waits for the user's decision on D-05.
 - **Prerequisites:** R1.
 - **Acceptance:** a table of both models on val2017 + FPS; a written decision.
 - **Risk:** the fine-tuned model may not beat the stock one. In that case, keep the 80-class model, since its larger vocabulary is worth more.

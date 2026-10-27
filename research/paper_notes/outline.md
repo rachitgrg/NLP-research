@@ -22,7 +22,7 @@ The previous outline (Stage 1, Sarvam cloud recognition, EXP-01–05 only) is in
    - RefCOCO statistics only if R6 is done (use the corrected counts, C8).
 5. **Experiments**
    - 5.1 Offline speech recognition, Hindi + English (EXP-08): Whisper sizes ± language hint vs Sarvam (C20, C21, C23). `table_09`.
-   - 5.2 Detection: closed-set fine-tune (EXP-03, ⚠ optimistic until R2), desk trials and smoothing (EXP-05, C5), open-vocabulary comparison and prompt wording (EXP-06, EXP-07; C12–C16).
+   - 5.2 Detection: fine-tuned vs stock YOLOv8n on clean val2017 (EXP-11, C24: stock better on all 15 classes; EXP-03's 0.481 is not cited), desk trials and smoothing (EXP-05, C5), open-vocabulary comparison and prompt wording (EXP-06, EXP-07; C12–C16).
    - 5.3 End-to-end offline sessions (EXP-09, C19) with per-stage latency. `table_10`.
    - 5.4 Edge feasibility without a GPU (EXP-10, C18, C22). `table_11`.
 6. **Discussion:** offline costs 5–6 points of recognition accuracy; the language hint matters for speed and for the reply language, not for object accuracy (without it, large-v3 labels 21/60 Hindi clips as Urdu, C23); small and flat objects (watch on a table, held objects) are the main detection gap; the arrival heuristic needs per-object sizes; GPU dependence.
@@ -33,7 +33,7 @@ The previous outline (Stage 1, Sarvam cloud recognition, EXP-01–05 only) is in
 | Section | Experiment | Status |
 |---|---|---|
 | 5.1 | EXP-08 run 1 | ✅ done |
-| 5.2 | EXP-03 | ⚠ needs R2 (val2017) for a clean number |
+| 5.2 | EXP-11 (replaces EXP-03 for the paper) | ✅ done 2026-10-27 (C24) |
 | 5.2 | EXP-05, EXP-06, EXP-07 | ✅ indicative (one desk) |
 | 5.3 | EXP-09 | ✅ done (C19) |
 | 5.4 | EXP-10 | ✅ speech part; detector part speed only |
