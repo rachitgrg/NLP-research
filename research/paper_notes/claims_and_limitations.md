@@ -11,7 +11,7 @@ Every claim the paper might make, with the evidence behind it. Evidence labels (
 | C3 | Spoken requests in English and Hindi led to the correct target being searched for | ✅ functional, n = 1 tester | [M] `experiments/2026-10-20_manual_hardware_test/` |
 | C4 | The fine-tuned 15-class YOLOv8n reaches mAP50 0.481 on a COCO train2014 hold-out | ❌ **superseded by C24 (2026-10-27)**: the hold-out overlaps the stock model's training data; on clean val2017 the fine-tuned model reaches 0.444. Cite C24 instead | `experiments/2026-10-20_yolov8n_15class_finetune/` |
 | C5 | Target-specific threshold + temporal smoothing removes most detection dropouts (e.g. 22 → 0 lost events at 2 m) | ✅ indicative, 1 run per scene | [M]+[V] `experiments/2026-10-20_desk_detection_trials/` |
-| C6 | The fine-tuned model detects a bottle near a face more often than stock YOLOv8n | ⚠ 2 scenes, separate runs | [M] same | Contradicted on 5,000 COCO images by C24 (stock better for bottle and every other class); cite only as a desk observation, if at all.
+| C6 | The fine-tuned model detects a bottle near a face more often than stock YOLOv8n | ⚠ 2 scenes, separate runs. Contradicted on 5,000 COCO images by C24 (stock better for bottle and every other class); cite only as a desk observation, if at all | [M] same |
 | C7 | The end-to-end system (voice → detection → spoken direction → arrival stop) works on a laptop in real time | ✅ functional, desk only | [M] hardware test |
 | C8 | RefCOCO: 133,784 unique expressions for 50,000 objects in 19,994 images; person = 50.17 % of expressions | ✅ (use 133,784, not 267,568) | [V] `dataset/README.md` |
 | C9 | COCO train2014: 604,906 valid boxes; person = 30.6 % | ✅ | [R] notebook outputs |
