@@ -4,6 +4,15 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — Paper preparation: tables 09–11, fig_14, C11 dropped, Hindi detected as Urdu (C23)
+- **Branch:** `paper/prep` (main stays demo-ready).
+- **Tables:** new `results/scripts/generate_offline_tables.py` writes `table_09_offline_asr_exp08.md`, `table_10_offline_sessions_exp09.md`, `table_11_edge_feasibility_exp10.md` from the frozen CSVs in `experiments/`. All numbers match C18–C22. Tables 01–08 untouched.
+- **Figure:** new `results/scripts/generate_architecture_figure.py` draws `figures/fig_14_system_architecture.png` (current offline system). fig_01 (Stage 1) is kept.
+- **Finding (C23):** EXP-08 per-clip data show that without the language given, Whisper large-v3 detects 21 of 60 Hindi clips as Urdu (36 hi, 3 other). All 21 still give the right object, but the reply language follows the detected language (D-17). The user's informal sessions after EXP-09 (most likely; 4 unnamed log rows, default `ASR_LANGUAGE=auto`) show it happening: 3 of 4 detected as `ur`, replies in English. The shipped default `auto` doesn't match D-15 (language given). Limitation 13 added; no code changed (decision pending, `paper_notes/todo.md`).
+- **Corrections:** C11 dropped (no saved artifact). RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` halved to the unique values (133,784 expressions; 113,335 spatial-term occurrences), with a note at the top of the file.
+- **Housekeeping:** `todo.md` brought up to date (C10 already re-measured, merge done, `_to_delete/` gone); `outline.md`, `results/MANIFEST.md`, `README.md` updated.
+- **Links:** `results/tables/table_09..11`, `figures/fig_14_system_architecture.png`, `paper_notes/claims_and_limitations.md` C11, C23, limitation 13; `experiments/2026-10-27_offline_end_to_end/README.md` (informal sessions).
+
 ## 2026-10-27 — C19 passed (network off confirmed); repo prepared for paper writing
 - **Network off:** the user confirmed Airplane mode and Wi-Fi were off for all EXP-09 sessions, and `Test-NetConnection` printed `False`. `observations.csv` updated; **C19 is now citable** (functional, one tester, one desk). The "don't claim offline operation" warning was replaced by a narrower one (not on phones; GPU needed, C22).
 - **Paper preparation:** `paper_notes/outline.md` rewritten for the current system (offline + multilingual + open vocabulary; it still described Sarvam and only EXP-01–05). `paper_notes/todo.md` and `IMPLEMENTATION_ROADMAP.md` updated (R4 and R9 done; watch-on-table plan added as R10, proposed). New mentor summary: `paper_notes/MENTOR_SUMMARY_2026-10-27.md`.

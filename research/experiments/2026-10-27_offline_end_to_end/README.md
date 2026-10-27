@@ -133,6 +133,9 @@ Tester: "both objects are detected successfully". With both fixes, the reply aft
 
 **Network off:** confirmed by the tester for all 14 sessions (Airplane mode + Wi-Fi off, `Test-NetConnection` = False); recorded in `observations.csv`.
 
+## Not part of EXP-09: informal sessions (2026-10-27, 03:03–03:09)
+The live log `module2_vision/tools/results/session_latency_2026-10-27_022725.csv` has 4 more rows without a scenario name (commit `932c8b8`). The user said they are most likely their own informal testing after the experiment, so they are **excluded** from the EXP-09 copy and from `table_10`. They ran with the default `ASR_LANGUAGE=auto` (EXP-09 set the language explicitly): 3 of 4 requests were detected as `ur` (Urdu) and replied in English; target bottle in all 4; 2 arrived (35.0 s, 54.3 s), 2 stopped. Exact wording, language and reasons for stopping were not recorded. Used only as an observation in claim C23.
+
 ## Caveats (known in advance)
 - One tester, one desk, the laptop webcam facing the user; 5 scenarios per language, one attempt each. This shows that the system *runs* offline, not how accurate it is.
 - "Arrived" is the box-area heuristic (≥ 22 % of the frame, D-07), not a measured distance.

@@ -11,7 +11,7 @@ The previous outline (Stage 1, Sarvam cloud recognition, EXP-01–05 only) is in
    - Problem: finding everyday objects without sight; cloud assistants need a connection and mostly English.
    - Contributions: (a) offline multilingual pipeline (C19, C20); (b) hybrid closed-set + open-vocabulary detection (C13–C15); (c) evaluation of the offline/cloud accuracy gap (C21) and CPU feasibility (C18, C22).
 2. **Related work:** assistive vision apps (Seeing AI, Lookout, Be My Eyes), open-vocabulary detection (YOLO-World, YOLOE), multilingual ASR (Whisper, Indic ASR), referring-expression comprehension (RefCOCO) as future work. → `../references/` (verify every entry)
-3. **System** (architecture figure: update fig_01, which still shows Stage 1)
+3. **System** (architecture figure: `fig_14_system_architecture.png`)
    - 3.1 Speech: faster-whisper large-v3, translate to English, language given (D-15); spaCy rule parser (D-02); target normalisation and aliases.
    - 3.2 Vision: fine-tuned YOLOv8n, 15 classes (D-03, D-05); YOLOE-26s text-prompt fallback for other objects (D-13), prompt map (D-14); target threshold + temporal smoothing (D-06).
    - 3.3 Guidance: 5 image-space zones, arrival by box area with a per-object threshold (D-07, D-20), confirmation over 5 frames, obstacle warnings, spoken replies in the user's language (D-17).
@@ -21,12 +21,12 @@ The previous outline (Stage 1, Sarvam cloud recognition, EXP-01–05 only) is in
    - EXP-08 speech set: 120 clips, 3 speakers × 20 requests × Hindi/English, quiet room (D-18, D-19).
    - RefCOCO statistics only if R6 is done (use the corrected counts, C8).
 5. **Experiments**
-   - 5.1 Offline speech recognition, Hindi + English (EXP-08): Whisper sizes ± language hint vs Sarvam (C20, C21). Table + McNemar.
+   - 5.1 Offline speech recognition, Hindi + English (EXP-08): Whisper sizes ± language hint vs Sarvam (C20, C21, C23). `table_09`.
    - 5.2 Detection: closed-set fine-tune (EXP-03, ⚠ optimistic until R2), desk trials and smoothing (EXP-05, C5), open-vocabulary comparison and prompt wording (EXP-06, EXP-07; C12–C16).
-   - 5.3 End-to-end offline sessions (EXP-09, C19) with per-stage latency.
-   - 5.4 Edge feasibility without a GPU (EXP-10, C18, C22).
-6. **Discussion:** offline costs 5–6 points of recognition accuracy; the language hint matters for speed, not accuracy; small and flat objects (watch on a table, held objects) are the main detection gap; the arrival heuristic needs per-object sizes; GPU dependence.
-7. **Limitations:** list 1–12 in `claims_and_limitations.md` (one tester, desk only, no user study, quiet room, 3 speakers, no distance measurement).
+   - 5.3 End-to-end offline sessions (EXP-09, C19) with per-stage latency. `table_10`.
+   - 5.4 Edge feasibility without a GPU (EXP-10, C18, C22). `table_11`.
+6. **Discussion:** offline costs 5–6 points of recognition accuracy; the language hint matters for speed and for the reply language, not for object accuracy (without it, large-v3 labels 21/60 Hindi clips as Urdu, C23); small and flat objects (watch on a table, held objects) are the main detection gap; the arrival heuristic needs per-object sizes; GPU dependence.
+7. **Limitations:** list 1–13 in `claims_and_limitations.md` (one tester, desk only, no user study, quiet room, 3 speakers, no distance measurement).
 8. **Conclusion and future work:** watch-on-table improvement (R10), clean detector baseline (R2), attribute-aware selection (R6), user study and distance cues (R7), phone/glasses port (D-16).
 
 ## Experiments to cite, and their status
