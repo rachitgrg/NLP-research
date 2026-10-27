@@ -17,7 +17,8 @@ Engineering milestones are in `IMPLEMENTATION_ROADMAP.md` (R1–R8). This list c
 - [ ] Decide on the title / framing with the mentor — `outline.md` (proposal: offline multilingual object finder; not "grounding").
 - [ ] Draft sections 3 (System) and 5.1/5.3 (EXP-08, EXP-09): their evidence is complete.
 - [x] Architecture figure for the current system: `figures/fig_14_system_architecture.png` (2026-10-27, `results/scripts/generate_architecture_figure.py`); fig_01 kept as the Stage-1 record.
-- [ ] Verify every entry in `../references/references.bib` (8 entries, all `VERIFY`); add related work (assistive apps, open-vocabulary detection, multilingual / Indic ASR) with reading notes in `../references/README.md`.
+- [x] Verify every entry in `../references/references.bib` (2026-10-27: 8 checked and corrected; YOLOE, YOLO-World, YOLO26, faster-whisper added).
+- [ ] Related work: assistive apps (Seeing AI, Lookout, Be My Eyes), assistive object-finding research, multilingual / Indic ASR; reading notes in `../references/README.md`.
 - [x] Corrected RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` (2026-10-27, note at the top of the file).
 - [x] Paper tables 09–11 for EXP-08/09/10 (2026-10-27, `results/scripts/generate_offline_tables.py`, listed in `results/MANIFEST.md`).
 

@@ -4,6 +4,10 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — References checked; COCO val2017 download blocked
+- **References:** all 8 entries in `references/references.bib` were checked against publisher, proceedings or project pages, and corrected: pages, DOIs and volumes added; Ultralytics re-keyed and author order fixed per its `CITATION.cff`; Sarvam now cites its docs with an access date. Added YOLOE (ICCV 2025), YOLO-World (CVPR 2024), Ultralytics YOLO26 (arXiv 2606.03748, describes YOLOE-26) and faster-whisper. Details in `references/README.md`. Related work not yet searched.
+- **R2 download:** three attempts to fetch COCO val2017 from images.cocodataset.org failed. Both zips were cut off at about 41 KB ("connection reset"), HTTPS failed the certificate check, and later requests got HTTP 403 (annotations; also via Windows BITS). Partial files are in `data/raw/coco2017/_zips/`. No result affected.
+
 ## 2026-10-27 — Requests detected as Urdu get Hindi replies (D-21)
 - **What (user's choice, option A):** `choose_reply_language()` maps a recogniser language of `ur` to Hindi when replies follow the spoken language. Fixes the English replies seen in C23. A forced `REPLY_LANGUAGE` still wins; the log keeps `ur`.
 - **Tests:** module2 225 → 226 (`tests/test_phrases.py`).
