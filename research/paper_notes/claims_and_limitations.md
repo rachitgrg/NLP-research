@@ -52,4 +52,4 @@ Every claim the paper might make, with the evidence behind it. Evidence labels (
 10. Multilingual evaluation covers Hindi and English only (D-18). Other Indian languages are supported by the recognisers but untested; the speakers available to the project don't speak them.
 11. Speech recognition was measured in a quiet room only (D-19): 3 speakers, one laptop microphone, one take per request. Accuracy in background noise is unknown.
 12. Arrival for small open-vocabulary objects uses per-object area thresholds tuned on one probe each (watch 3 %, keys 9 %; D-20); other small objects are untested.
-13. The language hint chosen in D-15 must be set per user (`ASR_LANGUAGE`); the shipped default is `auto`, under which Hindi is often detected as Urdu and replies fall back to English (C23). EXP-09 set the language explicitly.
+13. With the default language detection (`ASR_LANGUAGE=auto`), Hindi is often detected as Urdu (C23). Since 2026-10-27 such requests get Hindi replies (D-21), but this was not re-tested on hardware; EXP-09 set the language explicitly. Urdu speakers would also get Hindi replies (untested).

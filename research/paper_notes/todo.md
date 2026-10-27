@@ -10,7 +10,7 @@ Engineering milestones are in `IMPLEMENTATION_ROADMAP.md` (R1–R8). This list c
 - [x] An offline end-to-end run: EXP-09 (2026-10-27), C19 passed.
 - [ ] Watch lying on a table (0 % at 0.25 in EXP-06): test set first, then camera angle / threshold / visual prompt (roadmap R10, proposed; needs the user's go-ahead).
 - [ ] A user study or at least scripted room trials: success rate and time to find (R7).
-- [ ] Language hint vs auto detection (C23, limitation 13): decide whether the default `ASR_LANGUAGE=auto` stays, or whether a detected `ur` should select Hindi replies. Code change on a branch; ask the user.
+- [x] Language hint vs auto detection (C23): a detected `ur` now selects Hindi replies (D-21, 2026-10-27, branch `paper/prep`). Pending: one desk check in auto mode (speak Hindi, expect Hindi replies).
 - [ ] RefCOCO: the system doesn't use it. Either decide D-09 and recompute unique-expression statistics as a new dated table, or leave RefCOCO out of the paper (simplest).
 
 ## Writing

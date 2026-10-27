@@ -4,6 +4,12 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — Requests detected as Urdu get Hindi replies (D-21)
+- **What (user's choice, option A):** `choose_reply_language()` maps a recogniser language of `ur` to Hindi when replies follow the spoken language. Fixes the English replies seen in C23. A forced `REPLY_LANGUAGE` still wins; the log keeps `ur`.
+- **Tests:** module2 225 → 226 (`tests/test_phrases.py`).
+- **Results affected:** none recorded (EXP-08 measures object accuracy; EXP-09 set the language explicitly). Hardware check in auto mode pending.
+- **Links:** `decisions.md` D-21, `module2_vision/guidance/phrases.py`.
+
 ## 2026-10-27 — R2 evaluation script ready (not run: needs val2017)
 - **What:** `module2_vision/training/evaluate_baseline.py` compares the fine-tuned 15-class model with stock `yolov8n.pt` on the same 15 classes of COCO val2017, which neither was trained on (the EXP-03 hold-out overlaps train2017, the reason C4 is ⚠). It writes two label sets (15-class and COCO-80 indices) over the same images, runs `model.val()` (conf 0.001, IoU 0.7, 640 px, batch 1), and saves `training/eval/baseline_val2017_<date_time>.csv/.json`. Ultralytics scores only classes that have labels, so the stock model's other 65 classes don't enter the means.
 - **Tests:** module2 220 → 225 (`tests/test_evaluate_baseline.py`: box conversion, crowd/empty boxes, background images, index spaces, class list = `dataset.yaml`).
