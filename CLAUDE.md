@@ -27,6 +27,7 @@ Research record (source of truth for the paper): `research/` (start at `research
 - Detection trials: `cd module2_vision; ..\.venv\Scripts\python tools\detection_trials.py --scene "<name>"` (appends to `tools/results/detection_trials_<date>.csv` with the settings used; `detection_trials.csv` is the frozen 2026-10-20 record)
 - Open-vocabulary (R3): benchmark `tools\openvocab_benchmark.py`; desk trials `tools\openvocab_trials.py --target watch --scene "<name>"` (all models on the same recorded frames; nothing saved to disk; `--prompts a b a+b` compares prompt words, EXP-07). Weights and text encoders live in `module2_vision/weights/`; `OpenVocabDetector` downloads text encoders there, not to Ultralytics' global folder.
 - Training: `cd module2_vision\training; python train.py` (ask first; overwrites `runs/train/`)
+- Clean detector baseline (R2): `cd module2_vision\training; ..\..\.venv\Scripts\python evaluate_baseline.py` (needs `data/raw/coco2017/val2017` + `annotations/instances_val2017.json`; writes dated `training/eval/baseline_val2017_<date_time>.*`)
 - Paper tables/figures: `.\.venv\Scripts\python research\results\scripts\generate_tables.py --out <scratch>` (without `--out` it overwrites committed outputs; ask first)
 
 ## Tests

@@ -4,6 +4,11 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — R2 evaluation script ready (not run: needs val2017)
+- **What:** `module2_vision/training/evaluate_baseline.py` compares the fine-tuned 15-class model with stock `yolov8n.pt` on the same 15 classes of COCO val2017, which neither was trained on (the EXP-03 hold-out overlaps train2017, the reason C4 is ⚠). It writes two label sets (15-class and COCO-80 indices) over the same images, runs `model.val()` (conf 0.001, IoU 0.7, 640 px, batch 1), and saves `training/eval/baseline_val2017_<date_time>.csv/.json`. Ultralytics scores only classes that have labels, so the stock model's other 65 classes don't enter the means.
+- **Tests:** module2 220 → 225 (`tests/test_evaluate_baseline.py`: box conversion, crowd/empty boxes, background images, index spaces, class list = `dataset.yaml`).
+- **Pending:** download approval for val2017 images (~0.8 GB) + 2017 annotations (~0.25 GB); then run, add an experiment folder, and decide D-05.
+
 ## 2026-10-27 — Paper preparation: tables 09–11, fig_14, C11 dropped, Hindi detected as Urdu (C23)
 - **Branch:** `paper/prep` (main stays demo-ready).
 - **Tables:** new `results/scripts/generate_offline_tables.py` writes `table_09_offline_asr_exp08.md`, `table_10_offline_sessions_exp09.md`, `table_11_edge_feasibility_exp10.md` from the frozen CSVs in `experiments/`. All numbers match C18–C22. Tables 01–08 untouched.
