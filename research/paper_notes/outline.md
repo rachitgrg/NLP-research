@@ -10,7 +10,7 @@ The previous outline (Stage 1, Sarvam cloud recognition, EXP-01–05 only) is in
 1. **Introduction**
    - Problem: finding everyday objects without sight; cloud assistants need a connection and mostly English.
    - Contributions: (a) offline multilingual pipeline (C19, C20); (b) hybrid closed-set + open-vocabulary detection (C13–C15); (c) evaluation of the offline/cloud accuracy gap (C21) and CPU feasibility (C18, C22).
-2. **Related work:** assistive vision apps (Seeing AI, Lookout, Be My Eyes), open-vocabulary detection (YOLO-World, YOLOE), multilingual ASR (Whisper, Indic ASR), referring-expression comprehension (RefCOCO) as future work. → `../references/` (verify every entry)
+2. **Related work:** assistive vision apps (Seeing AI, Lookout, Be My Eyes), object finding for blind users (Find My Things, NaviSense, AIDEN), open-vocabulary detection (YOLO-World, YOLOE), Indian-language ASR (Vistaar, IndicVoices). Draft: `related_work_draft.md`.
 3. **System** (architecture figure: `fig_14_system_architecture.png`)
    - 3.1 Speech: faster-whisper large-v3, translate to English, language given (D-15); spaCy rule parser (D-02); target normalisation and aliases.
    - 3.2 Vision: fine-tuned YOLOv8n, 15 classes (D-03, D-05); YOLOE-26s text-prompt fallback for other objects (D-13), prompt map (D-14); target threshold + temporal smoothing (D-06).

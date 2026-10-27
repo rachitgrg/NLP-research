@@ -4,6 +4,11 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — Related work drafted
+- **What:** 14 references added to `references/references.bib`: assistive apps (Lookout, Seeing AI Find My Things, Be My AI), research on object finding and visual questions for blind users (VizWiz 2010/2018, Kacorri 2017, ORBIT, Find My Things ASSETS 2023 / CHI EA 2024, NaviSense, AIDEN, RoboFind), Indian-language ASR (Vistaar, IndicVoices). Reading notes in `references/README.md`; section 2 draft in `paper_notes/related_work_draft.md` with a positioning table.
+- **Caveats:** notes are from abstracts, title pages and project pages only. 7 bibliography fields (mostly author lists typed from memory) are marked `VERIFY`. The comparison table has "not stated in abstract" cells for NaviSense and AIDEN.
+- **Positioning:** on-device detection and guidance to an object are not new (Lookout, Find My Things). Claim only the measured combination: free voice request in Hindi or English, offline at every stage, no teaching step.
+
 ## 2026-10-27 — References checked; COCO val2017 download blocked
 - **References:** all 8 entries in `references/references.bib` were checked against publisher, proceedings or project pages, and corrected: pages, DOIs and volumes added; Ultralytics re-keyed and author order fixed per its `CITATION.cff`; Sarvam now cites its docs with an access date. Added YOLOE (ICCV 2025), YOLO-World (CVPR 2024), Ultralytics YOLO26 (arXiv 2606.03748, describes YOLOE-26) and faster-whisper. Details in `references/README.md`. Related work not yet searched.
 - **R2 download:** three attempts to fetch COCO val2017 from images.cocodataset.org failed. Both zips were cut off at about 41 KB ("connection reset"), HTTPS failed the certificate check, and later requests got HTTP 403 (annotations; also via Windows BITS). Partial files are in `data/raw/coco2017/_zips/`. No result affected.

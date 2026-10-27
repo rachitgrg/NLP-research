@@ -46,7 +46,7 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `figures/` | fig_01–14 (300 dpi); **fig_14** = current architecture (fig_01 is Stage 1) |
 | `baselines/README.md` | ASR and detector comparisons: settings, missing baselines |
 | `references/` | `references.bib` (verify before use), reading notes |
-| `paper_notes/` | `outline.md` (updated 2026-10-27), `claims_and_limitations.md`, `todo.md`, `PAPER_RESULTS_DISCUSSION.md` (draft), `FACULTY_DEMO_SUMMARY.md` (Stage 1), **`MENTOR_SUMMARY_2026-10-27.md`** (what was done + plans, for the mentor), `IMPLEMENTATION_ROADMAP.md` |
+| `paper_notes/` | `outline.md` (updated 2026-10-27), `claims_and_limitations.md`, `todo.md`, `PAPER_RESULTS_DISCUSSION.md` (draft), `FACULTY_DEMO_SUMMARY.md` (Stage 1), **`MENTOR_SUMMARY_2026-10-27.md`** (what was done + plans, for the mentor), `IMPLEMENTATION_ROADMAP.md`, `related_work_draft.md` (section 2 draft, 2026-10-27) |
 
 ## Old → new paths (restructure of 2026-10-21)
 Documents written before 2026-10-21 use the old paths. They were left unchanged as historical records.
