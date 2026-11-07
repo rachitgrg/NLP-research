@@ -27,12 +27,14 @@ Next free IDs: **D-24, EXP-12, C25** (check the files before using one).
 - Multilingual ASR (EXP-08): record with `cd module1_audio; ..\.venv\Scripts\python evaluation\record_multilingual.py --language hi --speaker S01`, run `evaluation\multilingual_benchmark.py --backends whisper:large-v3 whisper:large-v3+hint`. Writes dated `evaluation/runs/multilingual_<date_time>.*`.
 - Open-vocabulary weights and the text encoder live in `module2_vision/weights/`; `OpenVocabDetector` (YOLOE text prompt only since D-23) downloads text encoders there, not to Ultralytics' global folder. The phase-1 trial tools (`detection_trials.py`, `openvocab_*.py`) and the Stage-1 cloud ASR benchmark are at tag `v1-offline-laptop`.
 - Training: `cd module2_vision\training; python train.py` (ask first; overwrites `runs/train/`)
+- Phase 2 (module3_edge, commands in `module3_edge/README.md`): calibration `edge_calib\calibrate_camera.py --pattern 7x7 --square-mm <mm> --camera-name "<name>"` then `edge_calib\check_board_distance.py --calib <json>` (`--pattern` = inner corners, default 9x6; 7x7 = the user's wooden 8×8 chess board); 49-class data `edge_training\build_coco_subset.py` (refuses non-empty output without `--force`); pico-A `edge_training\train_pico.py --epochs <N>` (ask first; never overwrites a run name).
 - Clean detector baseline (R2): `cd module2_vision\training; ..\..\.venv\Scripts\python evaluate_baseline.py` (needs `data/raw/coco2017/val2017` + `annotations/instances_val2017.json`; writes dated `training/eval/baseline_val2017_<date_time>.*`)
 - Paper tables/figures: `.\.venv\Scripts\python research\results\scripts\generate_offline_tables.py --out <scratch>` (tables 09–11) and `generate_architecture_figure.py` (fig_14); without `--out` they rewrite committed outputs (ask first)
 
 ## Tests
 - `cd module1_audio; ..\.venv\Scripts\python -m pytest tests -q` (74 tests on 2026-11-07)
 - `cd module2_vision; ..\.venv\Scripts\python -m pytest tests -q` (210 tests on 2026-11-07)
+- `cd module3_edge; ..\.venv\Scripts\python -m pytest tests -q` (52 tests on 2026-11-07)
 - Tests mock the camera, YOLO, Whisper and TTS. The `no_network` fixture (both conftests) fails a test that opens a connection. Hardware behaviour needs a manual run; `assistant.py --scenario <name>` logs per-stage timings to `tools/results/session_latency_<date>.csv`.
 
 ## Conventions

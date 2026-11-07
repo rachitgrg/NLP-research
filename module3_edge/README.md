@@ -1,0 +1,40 @@
+# module3_edge — TinyReach (phase 2)
+
+A tiny object detector (pico-A) and our own distance model, designed to fit a microcontroller-class budget, built and tested on the laptop first (decision D-22). Plan, milestone by milestone: [`../research/paper_notes/WORK.md`](../research/paper_notes/WORK.md); reasoning: [`EXPLANATION.md`](../research/paper_notes/EXPLANATION.md). Speech input stays in `module1_audio`; `module2_vision` is the laptop profile, teacher and baselines.
+
+Every package is named `edge_*` so none clashes with a `module1_audio` / `module2_vision` package. Run scripts from inside `module3_edge/` with `..\.venv\Scripts\python`.
+
+## Layout
+
+| Package | Contents | Milestone |
+|---|---|---|
+| `edge_config/config.py` | all phase-2 tunables (env-overridable), offline flags, `add_phase1_to_path()` | M1 |
+| `edge_calib/` | checkerboard, camera calibration, board distance check, `open_camera()` | M1 |
+| `edge_distance/priors.py` | pinhole distance prior (height / width / best) | M1 |
+| `edge_training/` | `classes.py` (49 `EDGE_CLASSES`), COCO subset builder, `pico_a.yaml`, data yaml, `train_pico.py` | M1 |
+| `edge_data/` | NYU Depth V2 reader/builder, size table, own-camera recorder, autolabel, review, freeze | M2–M4 |
+| `edge_distance/` (rest) | features, model, training, evaluation | M4–M5 |
+| `edge_detectors/`, `edge_bench/` | detector wrappers (detection dict), comparison and profiling | M6 |
+| `edge_export/` | ONNX, int8, chip-fit report | M7 |
+| `edge_voice/`, `edge_runtime/` | voice clips, distance locator, edge assistant | M8 |
+| `tests/` | pytest; camera, models and audio mocked; `no_network` fixture | all |
+
+## Commands (M1)
+
+```powershell
+cd module3_edge
+..\.venv\Scripts\python -m pytest tests -q
+
+# Camera calibration (needs a checkerboard and a ruler).  --pattern = inner corners:
+# 9x6 = printed edge_calib\checkerboard_9x6.png (default); 7x7 = a wooden 8x8 chess board
+..\.venv\Scripts\python edge_calib\make_checkerboard.py
+..\.venv\Scripts\python edge_calib\calibrate_camera.py --pattern 7x7 --square-mm <measured> --camera-name "laptop webcam"
+..\.venv\Scripts\python edge_calib\check_board_distance.py --pattern 7x7 --calib edge_calib\camera_0_640x480_<date>.json --true-cm 100
+
+# 49-class data and pico-A (ask before training)
+..\.venv\Scripts\python edge_training\build_coco_subset.py      # data/yolo_coco2014_edge49, data/yolo_val2017_edge49
+..\.venv\Scripts\python edge_training\train_pico.py --epochs 1 --name timing
+..\.venv\Scripts\python edge_training\train_pico.py --epochs <N>
+```
+
+Outputs: calibration JSONs and `board_check_*.json` in `edge_calib/` (tracked; frames in `edge_calib/frames/`, gitignored); dataset build reports in `edge_training/build_report_<date_time>.json`; training runs in `edge_training/runs/` (gitignored, copied to `research/experiments/` when recorded).

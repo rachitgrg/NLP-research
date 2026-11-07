@@ -1,0 +1,84 @@
+# edge_config/config.py
+# ─────────────────────────────────────────────────────────────
+# Module 3 (phase 2, TinyReach) – central configuration.
+#
+# Every phase-2 tunable lives here and can be overridden with an
+# environment variable of the same name.  Don't scatter values in the
+# code.  Plan: research/paper_notes/WORK.md; direction: D-22.
+# ─────────────────────────────────────────────────────────────
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+from edge_training.classes import EDGE_CLASSES  # the 49 names; never re-typed elsewhere
+
+# ── Roots ─────────────────────────────────────────────────────
+MODULE_ROOT = Path(__file__).resolve().parent.parent       # module3_edge/
+PROJECT_ROOT = MODULE_ROOT.parent                          # NLP-Research/
+MODULE1_ROOT = PROJECT_ROOT / "module1_audio"
+MODULE2_ROOT = PROJECT_ROOT / "module2_vision"
+
+DATA_DIR = Path(os.environ.get("DATA_DIR", str(PROJECT_ROOT / "data")))
+EDGE_DATA_DIR = Path(os.environ.get("EDGE_DATA_DIR", str(DATA_DIR / "edge_dataset")))
+
+
+# ── Offline mode (D-16): same flags as module2_vision/config ───
+# Set before Ultralytics / Hugging Face are imported, so entry points
+# import this module first.  OFFLINE_MODE=false allows a download.
+OFFLINE_MODE: bool = os.environ.get("OFFLINE_MODE", "true").lower() in ("true", "1", "yes")
+OFFLINE_ENV_FLAGS: dict[str, str] = {"YOLO_OFFLINE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+if OFFLINE_MODE:
+    for _name, _value in OFFLINE_ENV_FLAGS.items():
+        os.environ.setdefault(_name, _value)
+
+
+def _env_float(name: str, default: float) -> float:
+    return float(os.environ.get(name, default))
+
+
+def _env_int(name: str, default: int) -> int:
+    return int(os.environ.get(name, default))
+
+
+# ── Camera ────────────────────────────────────────────────────
+CAMERA_INDEX: int = _env_int("CAMERA_INDEX", 0)
+CAPTURE_WIDTH: int = _env_int("CAPTURE_WIDTH", 640)
+CAPTURE_HEIGHT: int = _env_int("CAPTURE_HEIGHT", 480)
+CAMERA_BACKEND: int = _env_int("CAMERA_BACKEND", 0)        # OpenCV backend (0 = auto, as module2)
+CALIB_DIR = MODULE_ROOT / "edge_calib"                     # camera_<index>_<WxH>_<date>.json
+
+# ── Distance and arrival ──────────────────────────────────────
+# Within reach = estimated distance ≤ REACH_DISTANCE_M for
+# ARRIVAL_CONFIRM_FRAMES frames in a row.
+REACH_DISTANCE_M: float = _env_float("REACH_DISTANCE_M", 0.45)
+ARRIVAL_CONFIRM_FRAMES: int = _env_int("ARRIVAL_CONFIRM_FRAMES", 5)
+
+# Spoken distance buckets: (key, lower bound m, upper bound m).  A distance
+# d belongs to the bucket with lower < d ≤ upper (the first one includes 0).
+DISTANCE_BUCKETS: tuple[tuple[str, float, float], ...] = (
+    ("within_reach", 0.0, REACH_DISTANCE_M),
+    ("half_metre", REACH_DISTANCE_M, 0.75),
+    ("one_metre", 0.75, 1.25),
+    ("one_and_half_metres", 1.25, 1.75),
+    ("two_metres", 1.75, 2.5),
+    ("three_metres", 2.5, float("inf")),
+)
+BUCKET_HYSTERESIS_M: float = _env_float("BUCKET_HYSTERESIS_M", 0.10)
+
+# ── Detector ──────────────────────────────────────────────────
+EDGE_DETECTOR: str = os.environ.get("EDGE_DETECTOR", "yolo26n")
+EDGE_IMGSZ: int = _env_int("EDGE_IMGSZ", 320)
+
+def add_phase1_to_path() -> None:
+    """Make module2_vision/ and module1_audio/ importable.
+
+    Appended, not prepended (as module2's ``add_module1_to_path``): module3's
+    own packages keep priority, and module2 comes before module1 because both
+    have a ``pipeline`` package.
+    """
+    for root in (MODULE2_ROOT, MODULE1_ROOT):
+        if str(root) not in sys.path:
+            sys.path.append(str(root))

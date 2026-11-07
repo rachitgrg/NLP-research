@@ -37,6 +37,8 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-27_offline_end_to_end/` | EXP-09 offline end-to-end sessions (C19): run 1 + re-run done 2026-10-27: 10/10 arrived in the final configuration after the D-20 fix, network off confirmed; C19 passed |
 | `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24 |
 | `experiments/2026-10-28_informal_demo_sessions/` | informal demo-session logs (2026-10-27 to 10-30); not scripted, not citable |
+| `experiments/2026-11-07_pico_a_training/` | EXP-12 pico-A (49 classes, from scratch, 414 K params): 90 epochs, 6.7 h; val2017-edge49 mAP50 0.153, mAP50-95 0.090 (still rising); per-class CSV, curves, data build report |
+| `experiments/2026-11-07_owncheck/` | own-camera check (M3): `SETUP.md` (camera setup sheet); protocol and data follow in M3 |
 | `paper/2026-10-27_draft_v1/` | phase-1 **paper draft v1** (IEEE LaTeX: `main.tex`, `references.bib`, `figures/`); README lists sources and open `[VERIFY]` items |
 | `results/MANIFEST.md` | figure/table → script, inputs, caveats |
 | `results/tables/` | tables 09–11 (EXP-08, EXP-09, EXP-10; 2026-10-27) (Markdown) |

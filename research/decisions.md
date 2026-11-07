@@ -27,6 +27,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-21 | A request detected as Urdu gets Hindi replies | 2026-10-27 | Active (user direction) |
 | D-22 | Phase 2 (TinyReach): tiny detector + own distance model under a microcontroller budget; laptop build first; speech unchanged; cloud rejected | 2026-11-07 | Active (user direction, after mentor review) |
 | D-23 | Phase-1 cleanup scope (M0): deletion groups A–J | 2026-11-07 | Done (user approved) |
+| D-24 | pico-A class set = `EDGE_CLASSES` (49 indoor COCO classes) | 2026-11-07 | Active (plan WORK.md M1) |
 
 ---
 
@@ -189,3 +190,9 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
   - `requirements.txt`: `sarvamai`, `python-dotenv`, `jiwer`, `ipykernel` removed (no users left). `pandas`/`scikit-learn` kept (`training/train.py`).
 - **Why:** one source of truth for phase 2; phase-1 evidence stays reachable at the tag. Older LOG, decision and experiment entries keep their original paths as history.
 - **Effect on results:** none. Frozen experiment files were not changed. Test counts after the cleanup: module1 126 → 74, module2 226 → 210 (removed tests belonged to deleted code).
+
+### D-24 · pico-A class set: 49 indoor COCO classes
+- **Decision (2026-11-07, WORK.md M1):** pico-A and the edge profile use `EDGE_CLASSES` (`module3_edge/edge_training/classes.py`, the only place the list is written): all 80 COCO classes minus vehicles (bicycle, car, motorcycle, airplane, bus, train, truck, boat), street objects (traffic light, fire hydrant, stop sign, parking meter, bench), farm/wild animals (bird, horse, sheep, cow, elephant, bear, zebra, giraffe) and outdoor sports (frisbee, skis, snowboard, sports ball, kite, baseball bat, baseball glove, skateboard, surfboard, tennis racket). 49 classes, COCO order; a unit test checks the names against the COCO category list.
+- **Why:** an indoor assistant doesn't need the removed classes, and the class count costs little in a model this small. Measured pico-A size by class count (`module3_edge/edge_training/pico_a_size_by_classes_2026-11-07.json`, Ultralytics `get_num_params` / `get_flops` at 224): 15 classes 387,266 params / 0.178 GFLOPs; **49 classes 414,228 / 0.196**; 80 classes 475,112 / 0.236.
+- **Data:** train = COCO train2014 images with ≥ 1 kept box (67,705 images, 439,507 boxes); val = all 5,000 COCO val2017 images (932 background, 26,779 boxes, as EXP-11 kept background images). No image id overlap. Build report: `module3_edge/edge_training/build_report_2026-11-07_100402.json`.
+- **Kept for comparison:** the 15-class `data/yolo_dataset` (phase 1, EXP-03) and `data/yolo_val2017_15cls` (EXP-11).

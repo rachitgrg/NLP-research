@@ -1,0 +1,15 @@
+{
+  "estimate_m": 1.0317,
+  "true_m": 1.0,
+  "relative_error": 0.0317,
+  "tolerance": 0.15,
+  "passed": true,
+  "n_frames": 15,
+  "calibration": "camera_0_640x480_2026-11-07.json",
+  "pattern_inner_corners": [
+    9,
+    6
+  ],
+  "date": "2026-11-07T15:31:53",
+  "script": "module3_edge/edge_calib/check_board_distance.py"
+}
