@@ -37,17 +37,18 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-23_open_vocab_comparison/` | EXP-06 open-vocabulary detectors (R3): speed, vocabulary, desk accuracy (watch / keys / slippers); YOLOE-26s text prompt chosen |
 | `experiments/2026-10-23_prompt_wording/` | EXP-07 prompt words for watch and keys: "watch" best; "bunch of keys" finds keys on a table (0 → 99.7 %); held in hand fails for both |
 | `experiments/2026-10-23_multilingual_offline_asr/` | EXP-08 offline multilingual speech recognition (R9): protocol, tooling, English smoke test; run 1 (2026-10-27): Hindi + English, 3 speakers, all Whisper sizes + Sarvam baseline |
+| `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24; D-05 under review |
 | `experiments/2026-10-23_edge_feasibility/` | EXP-10 CPU-only speed of detectors and every Whisper size (2026-10-27: large-v3 7.5 s vs small 1.2 s per request) |
 | `experiments/2026-10-27_offline_end_to_end/` | EXP-09 offline end-to-end sessions (C19): run 1 + re-run done 2026-10-27: 10/10 arrived in the final configuration after the D-20 fix, network off confirmed; C19 passed |
 | `paper/2026-10-27_draft_v1/` | **paper draft v1** (IEEE LaTeX: `main.tex`, `references.bib`, `figures/`); README lists sources and open `[VERIFY]` items |
 | `results/MANIFEST.md` | figure/table → script, inputs, caveats |
-| `results/tables/` | tables 01–08 (Markdown) |
-| `results/scripts/` | `generate_figures.py`, `generate_tables.py` (`--out` for check runs); `generate_paper_figures_v1.py` (figures for paper draft v1) |
+| `results/tables/` | tables 01–08 (Stage 1) and 09–11 (EXP-08, EXP-09, EXP-10; 2026-10-27) (Markdown) |
+| `results/scripts/` | `generate_figures.py`, `generate_tables.py`, `generate_offline_tables.py`, `generate_architecture_figure.py` (`--out` for check runs); `generate_paper_figures_v1.py` (figures for paper draft v1) |
 | `results/STAGE_1_RESEARCH_FINDINGS.md` | Stage-1 master findings (2026-09-16) |
-| `figures/` | fig_01–13 (300 dpi) |
+| `figures/` | fig_01–14 (300 dpi); **fig_14** = current architecture (fig_01 is Stage 1) |
 | `baselines/README.md` | ASR and detector comparisons: settings, missing baselines |
 | `references/` | `references.bib` (verify before use), reading notes |
-| `paper_notes/` | `outline.md` (updated 2026-10-27), `claims_and_limitations.md`, `todo.md`, `PAPER_RESULTS_DISCUSSION.md` (draft), `FACULTY_DEMO_SUMMARY.md` (Stage 1), **`MENTOR_SUMMARY_2026-10-27.md`** (what was done + plans, for the mentor), `VIVA_PREP_2026-10-28.md` (viva questions, answers, numbers card, demo checklist), `IMPLEMENTATION_ROADMAP.md` |
+| `paper_notes/` | `outline.md` (updated 2026-10-27), `claims_and_limitations.md`, `todo.md`, `PAPER_RESULTS_DISCUSSION.md` (draft), `FACULTY_DEMO_SUMMARY.md` (Stage 1), **`MENTOR_SUMMARY_2026-10-27.md`** (what was done + plans, for the mentor), `VIVA_PREP_2026-10-28.md` (viva questions, answers, numbers card, demo checklist), `IMPLEMENTATION_ROADMAP.md`, `related_work_draft.md` (section 2 draft, 2026-10-27) |
 
 ## Old → new paths (restructure of 2026-10-21)
 Documents written before 2026-10-21 use the old paths. They were left unchanged as historical records.

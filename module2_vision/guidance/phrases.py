@@ -88,15 +88,27 @@ def object_name(name: str, language: str = DEFAULT_LANGUAGE) -> str:
     return OBJECT_NAMES.get(base_language(language), {}).get(name, name)
 
 
+# Languages the recogniser reports that are answered with another table.
+# Whisper large-v3 labels 21 of 60 Hindi clips as Urdu when it detects the
+# language itself (EXP-08, claim C23); spoken Hindi and Urdu are close, so
+# a Hindustani speaker gets Hindi replies instead of the English fallback.
+REPLY_ALIASES: dict[str, str] = {"ur": "hi"}
+
+
 def choose_reply_language(spoken: str | None, voices: set[str], setting: str = "auto") -> str:
     """
     Language for spoken replies.
 
-    ``setting`` "auto" follows ``spoken`` (the recogniser's language code);
-    any other code is used as is.  Either way the language needs a phrase
-    table here and an installed voice (``voices``), else English.
+    ``setting`` "auto" follows ``spoken`` (the recogniser's language code,
+    mapped through REPLY_ALIASES); any other code is used as is.  Either
+    way the language needs a phrase table here and an installed voice
+    (``voices``), else English.
     """
-    wanted = spoken if setting in ("", "auto") else setting
+    if setting in ("", "auto"):
+        code = (spoken or "").split("-")[0].strip().lower()
+        wanted = REPLY_ALIASES.get(code, code)
+    else:
+        wanted = setting
     lang = base_language(wanted)
     return lang if lang in voices else DEFAULT_LANGUAGE
 

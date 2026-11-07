@@ -1,5 +1,8 @@
 # Results and Discussion
 
+> **Status (2026-10-27):** Stage-1 draft (cloud ASR pilot and datasets only, "grounding" framing). Superseded as a plan by `outline.md`; kept as source text for the background and data sections.
+> **Correction (2026-10-27):** RefCOCO counts in section 4 changed from 267,568 expressions and 226,670 spatial-term occurrences to 133,784 and 113,335. The old numbers counted every expression twice, once per split scheme (`../dataset/README.md`, correction of 2026-10-21). Percentages were unaffected.
+
 ## 1. Experimental Setup
 
 To evaluate the linguistic front-end of the proposed audio-visual grounding framework, we established a controlled 10-utterance benchmark. The benchmark sentences were selected to represent typical assistive navigation queries, encompassing varied spatial, color, and size attributes. Audio was recorded in a controlled indoor environment from a single speaker at a 16 kHz sampling rate, with each sample strictly truncated to 5.0 seconds. 
@@ -24,9 +27,9 @@ This semantic resilience is formally reflected in our Semantic Evaluation. While
 
 ## 4. Dataset Analysis
 
-The visual grounding foundation was established by analyzing the COCO 2014 and RefCOCO datasets. Following validation and deduplication, the RefCOCO dataset yielded 267,568 unique referring expressions referencing 50,000 unique annotation targets across 19,994 images. Rigorous integrity checking revealed zero referential mismatches between the referring expressions and the underlying COCO bounding box annotations.
+The visual grounding foundation was established by analyzing the COCO 2014 and RefCOCO datasets. Following validation and deduplication, the RefCOCO dataset yielded 133,784 unique referring expressions referencing 50,000 unique annotation targets across 19,994 images. Rigorous integrity checking revealed zero referential mismatches between the referring expressions and the underlying COCO bounding box annotations.
 
-Exploratory Data Analysis (EDA) of the RefCOCO linguistic corpus highlighted its richness in spatial and descriptive language, which is essential for training robust grounding models. We observed 226,670 total occurrences of spatial terms (e.g., "left", "right", "front"), as well as high frequencies of color and size descriptors.
+Exploratory Data Analysis (EDA) of the RefCOCO linguistic corpus highlighted its richness in spatial and descriptive language, which is essential for training robust grounding models. We observed 113,335 total occurrences of spatial terms (e.g., "left", "right", "front"), as well as high frequencies of color and size descriptors.
 
 However, a significant category imbalance was identified. The `person` category constitutes approximately 30.64% of valid COCO annotations and an overwhelming 50.17% of all RefCOCO expressions. 
 

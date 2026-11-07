@@ -50,6 +50,14 @@ def test_choose_reply_language():
     assert choose_reply_language("hi", {"en", "hi"}, setting="en") == "en"
 
 
+def test_urdu_detection_gets_hindi_replies():
+    # Whisper often labels spoken Hindi as Urdu (EXP-08, C23)
+    assert choose_reply_language("ur", {"en", "hi"}) == "hi"
+    assert choose_reply_language("ur-PK", {"en", "hi"}) == "hi"
+    assert choose_reply_language("ur", {"en"}) == "en"                  # no Hindi voice installed
+    assert choose_reply_language("ur", {"en", "hi"}, setting="en") == "en"  # a forced setting wins
+
+
 def test_locator_formats_hindi_guidance():
     loc = SpatialLocator().locate([0, 100, 60, 200], 640, 480)       # far left, small box
     assert SpatialLocator.format_guidance(loc, "bottle", "hi") == "बोतल, काफ़ी बाईं ओर।"

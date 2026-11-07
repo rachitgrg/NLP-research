@@ -12,6 +12,44 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 - **New reading of an existing artifact:** the EXP-03 normalised confusion matrix shows class confusions cup↔bowl (0.24/0.19), bottle↔cup (0.17–0.18), chair↔couch (0.26), laptop↔tv (0.23), backpack↔suitcase (0.20) and 0.28 of cell phones missed as background. Used in §IV-C; no new experiment.
 - **Not done:** the draft has not been compiled (no LaTeX on the laptop; compile on Overleaf). Open points are marked `[VERIFY: …]` and listed in the draft README.
 
+## 2026-10-27 — D-05 kept for the evaluation demo
+- **User direction:** the faculty evaluation on 2026-10-28 needs the project's own fine-tuned model, so `main` keeps it as the default. Switch to stock YOLOv8n after the evaluation, for the paper (`decisions.md` D-05, `paper_notes/todo.md`).
+
+## 2026-10-27 — EXP-11: stock YOLOv8n beats the fine-tuned model on clean data (R2)
+- **Download:** COCO val2017 images + 2017 annotations (user approval; succeeded on the user's phone hotspot after the college network cut the transfers). Sizes and MD5s match the published values; `data/raw/coco2017/`.
+- **Run:** `module2_vision/training/evaluate_baseline.py` on all 5,000 images (19,185 boxes of the 15 classes). Stock `yolov8n.pt` mAP50 0.496 / mAP50-95 0.348 vs fine-tuned 0.444 / 0.310; stock ahead on every class (suitcase −0.145, person −0.017); both 6.7 ms per image.
+- **Consequences:** C4 superseded by C24; C6 (desk) contradicted; limitation 2 rewritten; D-05 under review. The app default is unchanged until the user decides.
+- **Links:** `experiments/2026-10-27_detector_baseline_val2017/`, `paper_notes/claims_and_limitations.md` C4, C6, C24; `decisions.md` D-05.
+
+## 2026-10-27 — Related work drafted
+- **What:** 14 references added to `references/references.bib`: assistive apps (Lookout, Seeing AI Find My Things, Be My AI), research on object finding and visual questions for blind users (VizWiz 2010/2018, Kacorri 2017, ORBIT, Find My Things ASSETS 2023 / CHI EA 2024, NaviSense, AIDEN, RoboFind), Indian-language ASR (Vistaar, IndicVoices). Reading notes in `references/README.md`; section 2 draft in `paper_notes/related_work_draft.md` with a positioning table.
+- **Caveats:** notes are from abstracts, title pages and project pages only. 7 bibliography fields (mostly author lists typed from memory) are marked `VERIFY`. The comparison table has "not stated in abstract" cells for NaviSense and AIDEN.
+- **Positioning:** on-device detection and guidance to an object are not new (Lookout, Find My Things). Claim only the measured combination: free voice request in Hindi or English, offline at every stage, no teaching step.
+
+## 2026-10-27 — References checked; COCO val2017 download blocked
+- **References:** all 8 entries in `references/references.bib` were checked against publisher, proceedings or project pages, and corrected: pages, DOIs and volumes added; Ultralytics re-keyed and author order fixed per its `CITATION.cff`; Sarvam now cites its docs with an access date. Added YOLOE (ICCV 2025), YOLO-World (CVPR 2024), Ultralytics YOLO26 (arXiv 2606.03748, describes YOLOE-26) and faster-whisper. Details in `references/README.md`. Related work not yet searched.
+- **R2 download:** three attempts to fetch COCO val2017 from images.cocodataset.org failed. Both zips were cut off at about 41 KB ("connection reset"), HTTPS failed the certificate check, and later requests got HTTP 403 (annotations; also via Windows BITS). Partial files are in `data/raw/coco2017/_zips/`. No result affected.
+
+## 2026-10-27 — Requests detected as Urdu get Hindi replies (D-21)
+- **What (user's choice, option A):** `choose_reply_language()` maps a recogniser language of `ur` to Hindi when replies follow the spoken language. Fixes the English replies seen in C23. A forced `REPLY_LANGUAGE` still wins; the log keeps `ur`.
+- **Tests:** module2 225 → 226 (`tests/test_phrases.py`).
+- **Results affected:** none recorded (EXP-08 measures object accuracy; EXP-09 set the language explicitly). Hardware check in auto mode pending.
+- **Links:** `decisions.md` D-21, `module2_vision/guidance/phrases.py`.
+
+## 2026-10-27 — R2 evaluation script ready (not run: needs val2017)
+- **What:** `module2_vision/training/evaluate_baseline.py` compares the fine-tuned 15-class model with stock `yolov8n.pt` on the same 15 classes of COCO val2017, which neither was trained on (the EXP-03 hold-out overlaps train2017, the reason C4 is ⚠). It writes two label sets (15-class and COCO-80 indices) over the same images, runs `model.val()` (conf 0.001, IoU 0.7, 640 px, batch 1), and saves `training/eval/baseline_val2017_<date_time>.csv/.json`. Ultralytics scores only classes that have labels, so the stock model's other 65 classes don't enter the means.
+- **Tests:** module2 220 → 225 (`tests/test_evaluate_baseline.py`: box conversion, crowd/empty boxes, background images, index spaces, class list = `dataset.yaml`).
+- **Pending:** download approval for val2017 images (~0.8 GB) + 2017 annotations (~0.25 GB); then run, add an experiment folder, and decide D-05.
+
+## 2026-10-27 — Paper preparation: tables 09–11, fig_14, C11 dropped, Hindi detected as Urdu (C23)
+- **Branch:** `paper/prep` (main stays demo-ready).
+- **Tables:** new `results/scripts/generate_offline_tables.py` writes `table_09_offline_asr_exp08.md`, `table_10_offline_sessions_exp09.md`, `table_11_edge_feasibility_exp10.md` from the frozen CSVs in `experiments/`. All numbers match C18–C22. Tables 01–08 untouched.
+- **Figure:** new `results/scripts/generate_architecture_figure.py` draws `figures/fig_14_system_architecture.png` (current offline system). fig_01 (Stage 1) is kept.
+- **Finding (C23):** EXP-08 per-clip data show that without the language given, Whisper large-v3 detects 21 of 60 Hindi clips as Urdu (36 hi, 3 other). All 21 still give the right object, but the reply language follows the detected language (D-17). The user's informal sessions after EXP-09 (most likely; 4 unnamed log rows, default `ASR_LANGUAGE=auto`) show it happening: 3 of 4 detected as `ur`, replies in English. The shipped default `auto` doesn't match D-15 (language given). Limitation 13 added; no code changed (decision pending, `paper_notes/todo.md`).
+- **Corrections:** C11 dropped (no saved artifact). RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` halved to the unique values (133,784 expressions; 113,335 spatial-term occurrences), with a note at the top of the file.
+- **Housekeeping:** `todo.md` brought up to date (C10 already re-measured, merge done, `_to_delete/` gone); `outline.md`, `results/MANIFEST.md`, `README.md` updated.
+- **Links:** `results/tables/table_09..11`, `figures/fig_14_system_architecture.png`, `paper_notes/claims_and_limitations.md` C11, C23, limitation 13; `experiments/2026-10-27_offline_end_to_end/README.md` (informal sessions).
+
 ## 2026-10-27 — C19 passed (network off confirmed); repo prepared for paper writing
 - **Network off:** the user confirmed Airplane mode and Wi-Fi were off for all EXP-09 sessions, and `Test-NetConnection` printed `False`. `observations.csv` updated; **C19 is now citable** (functional, one tester, one desk). The "don't claim offline operation" warning was replaced by a narrower one (not on phones; GPU needed, C22).
 - **Paper preparation:** `paper_notes/outline.md` rewritten for the current system (offline + multilingual + open vocabulary; it still described Sarvam and only EXP-01–05). `paper_notes/todo.md` and `IMPLEMENTATION_ROADMAP.md` updated (R4 and R9 done; watch-on-table plan added as R10, proposed). New mentor summary: `paper_notes/MENTOR_SUMMARY_2026-10-27.md`.

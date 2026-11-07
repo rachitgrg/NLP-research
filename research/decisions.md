@@ -8,7 +8,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-02 | Rule-based spaCy parser with dependency-based object choice | 2026-09-16 | Active |
 | D-03 | Detector restricted to 15 indoor COCO classes | 2026-10-14 | Active |
 | D-04 | Detector split: image-level 80/20 of COCO train2014, seed 42, val ≤ 3,000 | 2026-10-14 | Active (known leakage, see D-04) |
-| D-05 | Fine-tuned 15-class model is the app default | 2026-10-20 | Active, pending R2 |
+| D-05 | Fine-tuned 15-class model is the app default | 2026-10-20 | Kept for the 2026-10-28 evaluation demo (user); to be replaced by stock YOLOv8n afterwards (EXP-11) |
 | D-06 | Target-specific threshold 0.25 + temporal smoothing | 2026-10-20 | Active |
 | D-07 | Guidance: 5 image-space zones; "reached" = box ≥ 22 % of frame | 2026-10-09 | Active (heuristic); arrival area per target since D-20 |
 | D-08 | Scope: closed-set detection now; no referring-expression grounding yet | 2026-10-20 | Active |
@@ -20,10 +20,11 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-14 | Prompt map: "keys"/"key" → model prompt `bunch of keys` | 2026-10-23 | Active (approved by the user 2026-10-23) |
 | D-15 | On-device speech recognition (faster-whisper, translate) replaces Sarvam; Sarvam opt-in and paper baseline | 2026-10-23 | Active; model size decided 2026-10-27: large-v3 + language hint (EXP-08 run 1) |
 | D-16 | Fully offline by default (project USP); laptop prototype for the paper, phone/glasses later | 2026-10-23 | Active (user direction) |
-| D-17 | Spoken replies in the user's language: phrase table + installed voice, else English | 2026-10-23 | Active; Hindi table reviewed and Hindi voice working 2026-10-27 |
+| D-17 | Spoken replies in the user's language: phrase table + installed voice, else English | 2026-10-23 | Active; Hindi table reviewed and Hindi voice working 2026-10-27; Urdu → Hindi since D-21 |
 | D-18 | Paper scope: evaluate Hindi and English only; Sarvam baseline only within its free credit | 2026-10-25 | Active (user direction) |
 | D-19 | EXP-08 evaluated in a quiet room only; noisy condition dropped | 2026-10-27 | Active (user direction) |
 | D-20 | Arrival area per target (watch 3 %, keys 9 %, else 22 %); arrival spoken only when confirmed | 2026-10-27 | Active (heuristic, one probe per object) |
+| D-21 | A request detected as Urdu gets Hindi replies | 2026-10-27 | Active (user direction) |
 
 ---
 
@@ -52,6 +53,8 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Decision:** `module2_vision/training/runs/train/weights/best.pt` is the default `YOLO_MODEL_PATH`.
 - **Why:** in desk trials it found the bottle more often than stock `yolov8n.pt` in both face-occlusion scenes (48.2 % vs 27.5 %, 86.5 % vs 81.4 % found) (`experiments/2026-10-20_desk_detection_trials/`).
 - **Pending:** a clean comparison on COCO val2017 (roadmap R2). If stock wins there, revisit, since its 80-class vocabulary is worth more.
+- **Update 2026-10-27 (EXP-11):** stock wins on val2017: mAP50 0.496 vs 0.444, ahead on all 15 classes, same speed (`experiments/2026-10-27_detector_baseline_val2017/`). The decision must be revisited; the default has not been changed (waiting for the user).
+- **Update 2026-10-27 (user direction):** the fine-tuned model stays the default on `main` for the faculty evaluation on 2026-10-28, which asks for the project's own trained model. After the evaluation, switch the app to stock `yolov8n.pt` on a branch, re-check at the desk, and use the more accurate model for the paper. The paper reports EXP-11 either way: fine-tuning to 15 classes lowered accuracy.
 
 ### D-06 · Threshold and smoothing
 - **Decision:** the requested class is accepted from confidence 0.25 (others stay at 0.40). The target counts as found after 2 hits in 5 frames and is held for 0.5 s (`module2_vision/config/config.py`, `matching/temporal_filter.py`).
@@ -152,3 +155,9 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Decision (2026-10-27):** amends D-07. `ARRIVAL_AREA_BY_TARGET` (config, env-overridable) sets the "reached" box area per target: watch 0.03, keys/key 0.09; every other target keeps 0.22. `SpatialLocator.for_target()` applies it in `assistant.py`, `main.py` and the controller's default. The arrival message is spoken only when the 5-frame confirmation completes.
 - **Why:** in EXP-09 run 1 no watch/keys session could end. The worn watch's box peaked at 4.1 % and the keys' at 11.2 % before the open-vocabulary model lost them, and the arrival message had been spoken on a single unconfirmed frame (`experiments/2026-10-27_offline_end_to_end/`).
 - **Limits:** the values come from one 25 s probe per object, one tester, the laptop webcam. Other small open-vocabulary objects (glasses, wallet, medicine, charger) keep 22 % and may show the same problem; they haven't been probed. As with D-07, area is not distance.
+
+### D-21 · Requests detected as Urdu get Hindi replies
+- **Decision (2026-10-27, user direction):** amends D-17. With `REPLY_LANGUAGE=auto`, a recogniser language of `ur` selects the Hindi phrase table and voice (`REPLY_ALIASES` in `module2_vision/guidance/phrases.py`). A forced `REPLY_LANGUAGE` still wins, and without a Hindi voice the reply stays English. The logged `spoken_language` keeps the recogniser's code (`ur`).
+- **Why:** with language detection on (`ASR_LANGUAGE=auto`, the default), Whisper large-v3 labelled 21 of 60 Hindi clips as Urdu in EXP-08, although all 21 gave the right object (C23). There is no Urdu table, so those users got English replies; this happened in 3 of 4 of the user's informal sessions on 2026-10-27. Spoken Hindi and Urdu are largely mutually intelligible, and the project's Hindi table is the closer match.
+- **Alternatives rejected:** a fixed default language (`ASR_LANGUAGE=hi`) would make English speakers change a setting; no change would leave the problem as a limitation.
+- **Limits:** an Urdu speaker gets Hindi (Devanagari-based TTS) replies, not Urdu; untested with Urdu speakers. Not yet re-run on hardware; a desk check in auto mode is pending.
