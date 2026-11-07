@@ -42,6 +42,23 @@ Reproduce from the project root:
 | table_07_term_frequencies.md | term counts | hard-coded from notebook 03 | ⚠ ×2 |
 | table_08_contributions.md | contribution list | text | describes Stage 1 only |
 
+## Paper draft v1 figures (`paper/2026-10-27_draft_v1/figures/`, 2026-10-27)
+
+Produced by `results/scripts/generate_paper_figures_v1.py` (root `.venv`, Python 3.13.1, matplotlib, 300 dpi). Writes only into the draft folder.
+
+| File | Content | Input |
+|---|---|---|
+| fig01_system_architecture.png | full offline system (replaces Stage-1 fig_01 for the paper) | drawn in the script |
+| fig02_finetune_curves.png | EXP-03 losses and P/R/mAP per epoch | `experiments/2026-10-20_yolov8n_15class_finetune/results.csv` |
+| fig03_asr_object_accuracy.png | EXP-08 object accuracy EN/HI per model (+hint) and Sarvam | `experiments/2026-10-23_multilingual_offline_asr/run_2026-10-27/*_summary.csv` |
+| fig04_asr_accuracy_latency.png | EXP-08 accuracy vs median latency, auto vs hint | same |
+| fig05_desk_trials.png | EXP-05 found % OLD vs NEW per scene | hard-coded from the EXP-05 README table |
+| fig06_openvocab_comparison.png | EXP-06 Part B found % per model and scene | hard-coded from the EXP-06 README table |
+| fig07_gpu_cpu_latency.png | EXP-10 detector and Whisper latency, GPU vs CPU | hard-coded from `detectors_cpu_vs_gpu_2026-10-23.csv` and the EXP-10 README |
+| fig08_offline_sessions.png | EXP-09 first sighting and arrival per session (final configuration) | `experiments/2026-10-27_offline_end_to_end/session_latency_2026-10-27*.csv` |
+| fig09_confusion_matrix_normalized.png | copy of the EXP-03 Ultralytics output | `experiments/2026-10-20_yolov8n_15class_finetune/curves/` |
+| fig10_dataset_pipeline.png | copy of fig_13 | `figures/fig_13_dataset_pipeline.png` |
+
 ## Other results (not produced by these scripts)
 
 | Result | Where | Produced by |

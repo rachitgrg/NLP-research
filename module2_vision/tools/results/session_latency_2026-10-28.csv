@@ -1,0 +1,10 @@
+timestamp,scenario,target,detection_mode,spoken_language,reply_language,asr_backend,asr_model,device,offline_mode,camera_index,asr_load_s,record_s,asr_s,model_load_s,detector_setup_s,first_sighting_s,arrival_s,finish_reason
+2026-10-28 14:35:34,,earbuds,open-vocab,,en,typed,,cuda,True,0,13.756,5.17,0.285,4.009,0.885,,,stopped
+2026-10-28 14:39:01,,bottle,closed-set,hi,hi,whisper,large-v3,cuda,True,0,7.04,5.834,1.154,2.338,0.0,0.058,,stopped
+2026-10-28 14:52:32,,cell phone,closed-set,hi,hi,whisper,large-v3,cuda,True,0,12.819,5.405,2.008,4.186,0.0,0.109,17.523,arrived
+2026-10-28 14:54:30,,pen,open-vocab,hi,hi,whisper,large-v3,cuda,True,0,11.404,5.312,1.726,4.662,1.129,16.276,,stopped
+2026-10-28 14:56:44,,icard,open-vocab,hi,hi,whisper,large-v3,cuda,True,0,12.663,5.368,2.058,4.477,1.088,0.165,21.043,arrived
+2026-10-28 14:57:32,,fix,open-vocab,hi,hi,whisper,large-v3,cuda,True,0,11.547,5.357,1.836,4.272,1.046,,,stopped
+2026-10-28 14:58:56,,glasses,open-vocab,hi,hi,whisper,large-v3,cuda,True,0,11.751,5.377,1.777,4.08,0.994,0.229,9.548,arrived
+2026-10-28 15:02:57,,keys,open-vocab,hi,hi,whisper,large-v3,cuda,True,0,11.333,5.353,1.876,4.16,1.02,0.155,,stopped
+2026-10-28 15:06:48,,bottle,closed-set,hi,hi,whisper,large-v3,cuda,True,0,10.673,5.367,1.776,4.231,0.0,0.103,24.394,arrived

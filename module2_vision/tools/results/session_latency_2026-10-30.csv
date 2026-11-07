@@ -1,0 +1,2 @@
+timestamp,scenario,target,detection_mode,spoken_language,reply_language,asr_backend,asr_model,device,offline_mode,camera_index,asr_load_s,record_s,asr_s,model_load_s,detector_setup_s,first_sighting_s,arrival_s,finish_reason
+2026-10-30 12:08:14,,bottle,closed-set,hi,hi,whisper,large-v3,cuda,True,0,17.11,5.394,1.923,5.793,0.0,0.152,29.813,arrived

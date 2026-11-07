@@ -4,6 +4,14 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-10-27 — Paper draft v1 written
+- **What:** first full draft in IEEE conference format, following the faculty blueprint (Abstract, Introduction with RQ1–RQ4, Literature Survey with a related-work table, Methodology phase by phase with comparison tables and 4 algorithms, Results and Discussion, Conclusion with limitations and future work, 30 references). `paper/2026-10-27_draft_v1/` (`main.tex`, `references.bib`, `figures/`, `README.md`).
+- **Figures:** new script `results/scripts/generate_paper_figures_v1.py` (8 figures from the frozen EXP-03/05/06/08/09/10 files, including an updated full-system architecture diagram replacing the Stage-1 fig_01 for the paper). Writes only into the draft folder; `research/figures/` unchanged.
+- **Literature:** 30 references, 9 confirmed by web search this session (YOLOE ICCV 2025, MobileCLIP CVPR 2024, Vistaar Interspeech 2023, NavCog, Kacorri CHI 2017, Tapu 2020, Kuriakose, Bourne 2021, Xie 2024); the rest are standard references written from memory and marked in the .bib.
+- **Corrections carried into the paper:** RefCOCO 133,784 unique expressions (not 267,568); title no longer says "grounding" (D-08); detector mAP reported with its leakage caveat (C4).
+- **New reading of an existing artifact:** the EXP-03 normalised confusion matrix shows class confusions cup↔bowl (0.24/0.19), bottle↔cup (0.17–0.18), chair↔couch (0.26), laptop↔tv (0.23), backpack↔suitcase (0.20) and 0.28 of cell phones missed as background. Used in §IV-C; no new experiment.
+- **Not done:** the draft has not been compiled (no LaTeX on the laptop; compile on Overleaf). Open points are marked `[VERIFY: …]` and listed in the draft README.
+
 ## 2026-10-27 — C19 passed (network off confirmed); repo prepared for paper writing
 - **Network off:** the user confirmed Airplane mode and Wi-Fi were off for all EXP-09 sessions, and `Test-NetConnection` printed `False`. `observations.csv` updated; **C19 is now citable** (functional, one tester, one desk). The "don't claim offline operation" warning was replaced by a narrower one (not on phones; GPU needed, C22).
 - **Paper preparation:** `paper_notes/outline.md` rewritten for the current system (offline + multilingual + open vocabulary; it still described Sarvam and only EXP-01–05). `paper_notes/todo.md` and `IMPLEMENTATION_ROADMAP.md` updated (R4 and R9 done; watch-on-table plan added as R10, proposed). New mentor summary: `paper_notes/MENTOR_SUMMARY_2026-10-27.md`.

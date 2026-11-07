@@ -1,0 +1,556 @@
+% main.tex — first full draft of the paper (2026-10-27)
+% Source of every number: research/ (experiment folders EXP-02..EXP-10,
+% paper_notes/claims_and_limitations.md). Figures: research/results/scripts/
+% generate_paper_figures_v1.py. Compile with pdfLaTeX + BibTeX (e.g. Overleaf).
+% Red [VERIFY: ...] marks are open points for the authors.
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\verify}[1]{\textcolor{red}{[VERIFY: #1]}}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+\begin{document}
+
+\title{An Offline, Multilingual Voice-Driven Object Finder with Real-Time Spoken Guidance for Visually Impaired Users}
+
+\author{\IEEEauthorblockN{Rachit Garg, Priyanshi, Mohd Suleman Aqdam, Mridula, Mayank Chaudhary}
+\IEEEauthorblockA{Department of Computer Science and Engineering (Artificial Intelligence)\\
+KIET Deemed to be University, Ghaziabad, India\\
+Email: rachitgarg204@gmail.com}}
+
+\maketitle
+
+% ─────────────────────────────────────────────────────────────
+\begin{abstract}
+People who are blind or have low vision often need help to find an everyday object such as a bottle, a phone or a set of keys. Most camera-based assistants that could help depend on an internet connection, on English, or on menus of fixed commands. This paper describes a laptop prototype that lets a user ask for an object in Hindi or English, finds it with a camera, and guides the user to it with short spoken directions until it is within reach, with every model running on the device. Speech is recognised and translated to English by Whisper large-v3, a rule-based spaCy parser extracts the target object, a YOLOv8n detector fine-tuned on 15 indoor COCO classes handles common objects, and a text-prompted YOLOE-26s open-vocabulary detector handles any other object name. On 120 recorded requests (3 speakers, 20 requests each in Hindi and English), the on-device recogniser picked out the correct object in 90.0\% of Hindi and 90.0\% of English requests at a median of 0.55\,s per request, 5--6 points below a cloud reference (Sarvam Saaras v3, 95.8\%). Smaller Whisper models reached only 33--82\% in Hindi. Target-specific thresholds with 2-of-5 frame smoothing removed most detection dropouts in desk trials (22 to 0 lost events at about 2\,m), and the text-prompted open-vocabulary detector found a worn watch in 99.7\% of frames against 76.4\% and 18.3\% for two alternatives. With the network switched off, 10 of 10 end-to-end sessions (5 objects, 2 languages) reached the object. These results come from a single tester at a desk, a quiet room and three speakers; they show that the combination works offline, not that it helps visually impaired users, which still needs a user study.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Assistive technology, visual impairment, offline speech recognition, multilingual ASR, Whisper, object detection, open-vocabulary detection, YOLO, spoken guidance, Hindi.
+\end{IEEEkeywords}
+
+% ─────────────────────────────────────────────────────────────
+\section{Introduction}
+
+Vision impairment affects at least 2.2 billion people worldwide \cite{who2019vision}, and population ageing is expected to raise the number of people who are blind or have moderate to severe impairment over the coming decades \cite{bourne2021trends}. A frequent daily task for this group is finding something that has been put down: a bottle on a table, a phone, a watch, keys. Sighted help is not always available, and a tactile search of a cluttered surface is slow and can knock things over.
+
+Computer vision has long been proposed as an aid for such tasks \cite{manduchi2012vision}, and surveys of wearable and smartphone systems show steady progress in obstacle detection, navigation and scene description \cite{tapu2020wearable, kuriakose2022tools}. Three practical gaps remain for the specific task of finding a named object. First, many capable assistants send audio or images to a server: they fail without a connection and raise privacy questions in a home. Second, most are designed around English, while a large share of users in India speak Hindi or mix Hindi and English. Third, a fixed-class detector can only find the categories it was trained on, and the objects people most often misplace (keys, watches, glasses) are often not among them.
+
+This paper presents a working prototype that addresses these gaps together. A user says, in Hindi or English, what they are looking for (``Where is my bottle?'', ``Meri chaabi kahan hai?''). The system recognises the request on the device, decides which object is meant, searches the camera view with a closed-set detector or, for other objects, an open-vocabulary detector, and speaks short directions in the user's language (``Bottle, left.'') until the object fills enough of the view to count as within reach. No network connection is used at any point.
+
+An earlier stage of this project built the speech-to-semantics front end and prepared the COCO and RefCOCO datasets. The present paper extends that work to a complete, evaluated system and replaces the cloud speech recogniser with an on-device one. It is guided by four research questions:
+\begin{itemize}
+\item \textbf{RQ1:} Can an on-device speech recogniser replace a cloud service for short object requests in Hindi and English, and what accuracy and latency does that cost?
+\item \textbf{RQ2:} Is a lightweight rule-based parser enough to extract the target object from recognised requests?
+\item \textbf{RQ3:} How should a closed-set detector and an open-vocabulary detector be combined so that common objects stay fast and uncommon ones can still be found?
+\item \textbf{RQ4:} Does the complete loop, from voice request to arrival, run in real time with no network connection on a laptop, and what would a GPU-free device need?
+\end{itemize}
+
+The contributions are:
+\begin{enumerate}
+\item An offline, bilingual pipeline from a spoken request to spoken guidance, including a pre-flight check that every model is stored locally.
+\item A measured comparison of all five Whisper sizes, with and without a language hint, against a cloud reference on 120 Hindi and English requests, scored by whether the correct object reaches the detector.
+\item A hybrid detection design: a 15-class fine-tuned YOLOv8n for common indoor objects and a text-prompted YOLOE-26s for any other object, with an evaluation of three open-vocabulary detectors and of prompt wording on identical recorded frames.
+\item An end-to-end evaluation with the network off, per-stage timings, and CPU-only measurements that indicate what a phone- or glasses-class device would need.
+\end{enumerate}
+
+Section~II reviews related work. Section~III describes the methodology phase by phase, including model comparisons, the fine-tuning procedure and pseudo-code. Section~IV reports and discusses the results. Section~V concludes with limitations and future work.
+
+% ─────────────────────────────────────────────────────────────
+\section{Literature Survey}
+
+\subsection{Assistive Systems for Visually Impaired People}
+Navigation aids for blind users range from sensor networks to camera-based electronic travel aids. Tapu et al.\ surveyed wearable assistive devices and ranked them by criteria drawn up with blind users, noting that many prototypes are evaluated only in the laboratory \cite{tapu2020wearable}. Kuriakose et al.\ reviewed indoor and outdoor navigation tools and found that many lack features needed for independent travel \cite{kuriakose2022tools}. NavCog guides blind users turn by turn with Bluetooth beacons and was tested with six blind participants on a campus \cite{ahmetovic2016navcog}; it targets route navigation rather than locating a small object, and it needs a beacon infrastructure.
+
+For recognising things in the immediate surroundings, VizWiz let blind users send a photo and a spoken question to remote workers and received answers in nearly real time \cite{bigham2010vizwiz}. The approach is accurate but depends on people and on a network. Kacorri et al.\ showed that blind users can train a personal object recogniser on their own photos, reaching 76\% mean accuracy on a 15-way task, and that photos taken by blind users differ systematically from those in standard datasets \cite{kacorri2017teachable}. Commercial apps such as Microsoft Seeing AI \cite{seeingai} and Google Lookout \cite{lookout} describe scenes, read text and name objects on a smartphone. \verify{Lookout's current object ``Find'' mode, its category list and which features run on-device; check before submission.} Most recently, large multimodal models such as the GPT-4-based ``Be My AI'' have been adopted by blind users for rich descriptions \cite{xie2024emerging}, but they run in the cloud and answer single photos rather than guiding a user step by step.
+
+\subsection{Object Detection: Closed Set and Open Vocabulary}
+Single-stage detectors in the YOLO family made real-time detection practical \cite{redmon2016yolo}; Ultralytics YOLOv8 is an anchor-free descendant with small variants suited to laptops and phones \cite{jocher2023yolov8}. These detectors are trained on a fixed label set, usually the 80 COCO categories \cite{lin2014coco}, so an object outside that set cannot be found at all.
+
+Open-vocabulary detectors remove that restriction by matching image regions with text embeddings from vision--language models such as CLIP \cite{radford2021clip}. OWL-ViT \cite{minderer2022owlvit} and Grounding DINO \cite{liu2024groundingdino} accept free-text queries but are transformer-based and slow on a 6\,GB laptop GPU. YOLO-World brought open-vocabulary detection to real-time speed by adding a text-conditioned path to a YOLO detector \cite{cheng2024yoloworld}. YOLOE extends this to text prompts, visual prompts and a prompt-free mode in one model, and reports higher accuracy than YOLO-World at lower cost \cite{wang2025yoloe}; its text prompts are encoded by MobileCLIP, a compact CLIP variant designed for mobile devices \cite{vasu2024mobileclip}. Published evaluations of these models use large benchmarks such as LVIS; they say little about specific household objects seen from a laptop webcam, which is what an object finder needs.
+
+\subsection{Speech Recognition for Hindi and English}
+Whisper, trained on 680,000 hours of weakly labelled multilingual audio, can transcribe or directly translate speech from many languages into English \cite{radford2023whisper}. The faster-whisper re-implementation on CTranslate2 runs it with 8-bit weights on a CPU or GPU \cite{systran2023fasterwhisper}. For Indian languages, Vistaar assembled 59 benchmarks across 12 languages and fine-tuned Whisper on 10.7k hours of Indian-language speech; the resulting IndicWhisper models had the lowest word error rate on 39 of the 59 benchmarks \cite{bhogale2023vistaar}. Commercial services such as Sarvam Saaras translate Indian-language speech to English in one cloud call \cite{sarvam2026saaras}. Published comparisons report word error rate on read or broadcast speech \cite{morris2004wer}; for an assistant, what matters is whether the requested object survives recognition, which word error rate measures only indirectly.
+
+\subsection{Language Understanding and Referring Expressions}
+A spoken request must be reduced to a target the detector can use. Dependency parsers such as spaCy \cite{honnibal2020spacy} make lightweight, inspectable rule-based extraction possible. Richer requests (``the red cup near the laptop'') are the subject of referring-expression comprehension, supported by ReferItGame \cite{kazemzadeh2014referitgame}, RefCOCO \cite{yu2016refcoco} and the Google RefCOCO split \cite{mao2016generation}. Models for that task locate one described object in a still image; they are not designed to run in a real-time loop on a laptop.
+
+\subsection{Summary and Research Gap}
+Table~\ref{tab:related} summarises representative work and the limitation of each with respect to the task studied here. No reviewed system combines (i) a spoken request in an Indian language and English, (ii) recognition and detection fully on the device, (iii) a detector that is not limited to a fixed class list, and (iv) continuous spoken guidance until the object is within reach. This paper builds and measures that combination. It does not claim that any single component is new.
+
+\begin{table*}[t]
+\centering
+\caption{Representative related work and its limitations for offline, multilingual object finding}
+\label{tab:related}
+\footnotesize
+\begin{tabular}{p{3.2cm}p{5.7cm}p{7.4cm}}
+\toprule
+Work & Approach & Limitation for this task \\
+\midrule
+NavCog \cite{ahmetovic2016navcog} & Beacon-based turn-by-turn navigation on a smartphone & Route navigation, not object finding; needs installed beacons \\
+VizWiz \cite{bigham2010vizwiz} & Photo + spoken question answered by remote workers & Depends on people and a network; one answer per photo, no guidance \\
+Personal recognisers \cite{kacorri2017teachable} & Users train a classifier on their own photos & Recognition only; no localisation or guidance; English-only study \\
+Seeing AI, Lookout \cite{seeingai, lookout} & Smartphone scene and object description & Mostly fixed categories; \verify{connectivity per feature}; no Hindi request-to-guidance loop measured \\
+LMM assistants \cite{xie2024emerging} & GPT-4-class description of photos & Cloud only; long answers; no continuous guidance \\
+YOLOv8 \cite{jocher2023yolov8} & Real-time closed-set detection & Only trained classes (keys, watch not in COCO) \\
+YOLO-World, YOLOE \cite{cheng2024yoloworld, wang2025yoloe} & Real-time open-vocabulary detection & Benchmarked on LVIS; household objects at a desk not evaluated \\
+Grounding DINO \cite{liu2024groundingdino} & Text-grounded detection & Too slow for a real-time loop on a 6\,GB laptop GPU \\
+Whisper \cite{radford2023whisper} & Multilingual ASR and speech translation & Accuracy for short Hindi object requests not reported \\
+Vistaar / IndicWhisper \cite{bhogale2023vistaar} & Indian-language ASR benchmarks and fine-tuned models & Transcription in the source language, not translation to English; WER, not task accuracy \\
+RefCOCO models \cite{yu2016refcoco} & Referring-expression comprehension & Still images; not real time; English only \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ─────────────────────────────────────────────────────────────
+\section{Methodology}
+
+\subsection{System Architecture}
+Fig.~\ref{fig:arch} shows the complete system. It has two modules. \emph{Module~1} (speech understanding) records a 5\,s request, translates it to English text on the device and extracts the target object. \emph{Module~2} (vision and guidance) chooses a detector for that target, runs it on every camera frame, smooths the detections over time, converts the target's box into a direction and a proximity estimate, and speaks the result in the user's language. The two modules communicate through a single dictionary \{\texttt{target}, \texttt{language}, \texttt{raw\_text}, \texttt{attributes}\}; detections use a fixed format \{\texttt{class\_name}, \texttt{class\_id}, \texttt{confidence}, \texttt{bbox}\}.
+
+The work proceeded in phases, each described below with the alternatives that were compared: (A) speech recognition, (B) query understanding, (C) dataset preparation, (D) detector fine-tuning, (E) open-vocabulary fallback, (F) tracking and guidance, (G) spoken output, and (H) offline operation.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig01_system_architecture.png}
+\caption{Architecture of the offline object finder. Module 1 turns a spoken Hindi or English request into a target word; Module 2 selects the closed-set or open-vocabulary detector, smooths detections, and speaks direction and arrival cues in the user's language.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Phase A: Speech Capture and Recognition}
+The microphone is recorded for 5\,s at 16\,kHz, mono. The recogniser must turn Hindi, English or code-mixed speech into English text, because the parser and the detector vocabulary are English. Whisper's \emph{translate} task does this in one step \cite{radford2023whisper}, so the parser does not need a Hindi grammar.
+
+\textbf{Compared options.} Table~\ref{tab:asr_options} lists the recognisers considered. In the first stage of the project, the cloud service Sarvam Saaras v3 \cite{sarvam2026saaras} was used because it had the lowest error on a 10-utterance English pilot (Section~IV-A). The system was then made offline by default, so Sarvam became an opt-in backend and the reference against which on-device models are measured. All five multilingual Whisper sizes were evaluated through faster-whisper \cite{systran2023fasterwhisper} with 8-bit weights (\texttt{int8\_float16} on the GPU, \texttt{int8} on the CPU) and beam size~5, each with automatic language identification and with the language given as a hint. Whisper large-v3-turbo was excluded because it was not trained for translation; SeamlessM4T and MMS were excluded because their non-commercial licences would block a product; AI4Bharat IndicConformer would add a separate translation model and was not pursued once Whisper reached 90\% in Hindi.
+
+\textbf{Selection rule.} Fixed before the experiment: choose the model with the highest object accuracy per language whose recognition latency for a 5\,s clip stays at or below 2\,s on the laptop GPU.
+
+\begin{table}[t]
+\centering
+\caption{Speech recognisers compared}
+\label{tab:asr_options}
+\footnotesize
+\begin{tabular}{lrrcc}
+\toprule
+Model & Params & Size on disk & Offline & Translates \\
+\midrule
+Whisper tiny & 39\,M & 75\,MB & yes & yes \\
+Whisper base & 74\,M & 142\,MB & yes & yes \\
+Whisper small & 244\,M & 464\,MB & yes & yes \\
+Whisper medium & 769\,M & 1.5\,GB & yes & yes \\
+Whisper large-v3 & 1.55\,B & 3.1\,GB & yes & yes \\
+Sarvam Saaras v3 & -- & cloud & no & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phase B: Query Understanding and Keyword Extraction}
+The English text is parsed with spaCy \texttt{en\_core\_web\_sm} \cite{honnibal2020spacy}. A rule-based parser was preferred over a trained semantic parser or a language model because requests are short and formulaic, every decision can be traced, and it runs in milliseconds on any device.
+
+\textbf{Object extraction.} An early version took the last noun as the object, which turned ``Where is my phone on the table?'' into \emph{table}. The parser therefore prefers a noun whose dependency label marks it as the subject, direct object or root of the sentence, and falls back to the last noun only when none exists (Algorithm~\ref{alg:keywords}). Attribute words (colours, sizes, positions) are never accepted as the object.
+
+\textbf{Intent and attributes.} Intent is assigned by keyword rules (\emph{find\_object} for ``where'', ``find'', ``locate'', ``search''; then \emph{describe}, \emph{identify} and \emph{general}). Colour, size and position words are extracted from fixed vocabularies. They are kept in the output but not yet used to select among several objects of the same class.
+
+\textbf{Target normalisation and prompt map.} The object word is then mapped to a detector target: plurals and synonyms are folded (``spectacles''$\rightarrow$\emph{glasses}, ``mobile''$\rightarrow$\emph{cell phone}, ``wristwatch''$\rightarrow$\emph{watch}). If the target is one of the 15 closed-set classes, the closed-set detector is used; otherwise the open-vocabulary detector receives a text prompt. A small prompt map replaces words that the open-vocabulary model handles badly: ``keys'' is searched as \emph{bunch of keys} (Section~IV-E), while speech still uses the user's word.
+
+\begin{algorithm}[t]
+\caption{Keyword, object and attribute extraction}
+\label{alg:keywords}
+\begin{algorithmic}[1]
+\Require English text $s$; spaCy pipeline $P$; vocabularies $C$ (colours), $Z$ (sizes), $L$ (positions)
+\Ensure intent, object $o$, attributes $A$, keywords $K$
+\State $T \gets P(s)$ \Comment{tokens with POS and dependency tags}
+\State $N \gets \{t \in T : t.\mathrm{pos} \in \{\mathrm{NOUN},\mathrm{PROPN}\}, \neg t.\mathrm{stop}\}$
+\State $J \gets \{t \in T : t.\mathrm{pos}=\mathrm{ADJ} \wedge \text{next token} \in N\}$
+\State $K \gets$ lower-cased $N \cup J$ in sentence order, duplicates removed
+\State $o \gets$ first $t \in N$ with $t.\mathrm{dep} \in \{\mathrm{nsubj},\mathrm{nsubjpass},\mathrm{dobj},\mathrm{ROOT}\}$
+\If{$o$ undefined} $o \gets$ last $t \in N$ \EndIf
+\If{$o \in C \cup Z \cup L \cup \{\text{colour, size, position}\}$}
+  \State $o \gets$ last $k \in K$ not in that set
+\EndIf
+\State intent $\gets$ first rule in (find, describe, identify, general) whose cue words occur in $s$, else \emph{unknown}
+\State $A \gets \emptyset$
+\For{each token $t \in T$}
+  \If{$t \in C$} $A[\text{colour}] \gets t$
+  \ElsIf{$t \in Z$} $A[\text{size}] \gets t$
+  \ElsIf{$t \in L$} $A[\text{position}] \gets t$ \EndIf
+\EndFor
+\State \Return intent, $o$, $A$, $K$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Phase C: Dataset Preparation}
+\textbf{COCO 2014.} The training detector uses COCO train2014 \cite{lin2014coco}: 82,783 images and 604,907 box annotations in 80 categories. One box with zero height was removed, leaving 604,906 boxes in 82,081 images. The data are strongly imbalanced: \emph{person} accounts for 30.6\% of boxes, and the ratio of the largest to the smallest class is 1,372.7. The median box covers only 1.2\% of its image and 44,614 boxes are smaller than 16\,px.
+
+\textbf{RefCOCO.} RefCOCO \cite{yu2016refcoco} was validated for later attribute-aware work: references were joined to their COCO boxes and checked for missing targets (none found). It contains 133,784 unique expressions for 50,000 objects in 19,994 images, with a mean length of 3.6 words; \emph{person} accounts for 50.17\% of expressions. The two RefCOCO files distributed with the toolkit are the same annotations under the UNC split (train/val/testA/testB) and the Google split (train/val/test) \cite{mao2016generation}. Our earlier Stage-1 report stacked both files and therefore counted every expression twice (267,568); the counts here are corrected, and any future grounding experiment will use one split scheme only. Fig.~\ref{fig:datapipe} shows the preparation pipeline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig10_dataset_pipeline.png}
+\caption{Dataset preparation: COCO and RefCOCO are inspected, validated, cleaned and analysed; the COCO output feeds detector fine-tuning.}
+\label{fig:datapipe}
+\end{figure}
+
+\subsection{Phase D: Detector Fine-Tuning}
+\textbf{Base model and class selection.} YOLOv8n \cite{jocher2023yolov8} (3.2\,M parameters) pretrained on COCO was chosen as the base because it is the smallest member of its family and leaves GPU headroom for the speech model and the open-vocabulary detector. It was fine-tuned on 15 indoor classes: five obstacle classes (person, chair, dining table, couch, bed) and ten find targets (bottle, cup, bowl, laptop, cell phone, book, tv, backpack, umbrella, suitcase). Restricting the output to the classes that matter indoors removes confusions with the other 65 COCO classes and makes the supported vocabulary explicit; the cost is that useful classes such as remote, clock and keyboard are no longer detected, which is one reason for the open-vocabulary fallback.
+
+\textbf{Data conversion.} Boxes of the 15 classes were filtered from the processed COCO table and converted from COCO's top-left format $(x, y, w, h)$ to YOLO's normalised centre format:
+\begin{equation}
+x_c = \frac{x + w/2}{W},\quad y_c = \frac{y + h/2}{H},\quad w_n = \frac{w}{W},\quad h_n = \frac{h}{H},
+\end{equation}
+where $W \times H$ is the image size. Images were linked, not copied, into the YOLO folder layout, and an image-level 80/20 split (seed 42) gave 46,688 training images; the validation set was capped at 3,000 images because the full set ($\approx$11,700 images) exhausted memory during average-precision computation.
+
+\textbf{Training objective.} YOLOv8 predicts boxes without anchors from a decoupled head and assigns targets with a task-aligned assigner. The loss is a weighted sum
+\begin{equation}
+\mathcal{L} = \lambda_{\mathrm{box}}\,\mathcal{L}_{\mathrm{CIoU}} + \lambda_{\mathrm{cls}}\,\mathcal{L}_{\mathrm{BCE}} + \lambda_{\mathrm{dfl}}\,\mathcal{L}_{\mathrm{DFL}},
+\end{equation}
+where $\mathcal{L}_{\mathrm{CIoU}}$ is the complete-IoU box regression loss, $\mathcal{L}_{\mathrm{BCE}}$ the binary cross-entropy classification loss over the 15 classes, and $\mathcal{L}_{\mathrm{DFL}}$ the distribution focal loss on box-edge distributions, with $\lambda_{\mathrm{box}}=7.5$, $\lambda_{\mathrm{cls}}=0.5$, $\lambda_{\mathrm{dfl}}=1.5$.
+
+\textbf{Hyper-parameters.} Table~\ref{tab:hparams} lists the settings. Training ran for 30 epochs on an RTX 3050 6\,GB laptop GPU (about 4 hours of compute, resumed once). Mosaic augmentation was switched off for the last 10 epochs so that the model ends on undistorted images. Algorithm~\ref{alg:finetune} summarises the procedure.
+
+\begin{table}[t]
+\centering
+\caption{Fine-tuning settings for the 15-class YOLOv8n}
+\label{tab:hparams}
+\footnotesize
+\begin{tabular}{p{2.5cm}p{5.3cm}}
+\toprule
+Setting & Value \\
+\midrule
+Base weights & YOLOv8n, COCO-pretrained \\
+Classes & 15 indoor COCO classes \\
+Train / val images & 46,688 / 3,000 (COCO train2014) \\
+Epochs, batch, image size & 30, 8, 640\,px \\
+Optimiser & SGD, lr$_0$ 0.01, final lr factor 0.1, momentum 0.937 \\
+Weight decay, warm-up & 0.0005, 3 epochs \\
+Loss weights (box, cls, dfl) & 7.5, 0.5, 1.5 \\
+Augmentation & mosaic 1.0 (off last 10 epochs), flip 0.5, scale 0.5, \\
+ & translate 0.1, HSV (0.015, 0.7, 0.4) \\
+Precision, seed & mixed (AMP), 0 (deterministic) \\
+Hardware & NVIDIA RTX 3050 6\,GB laptop GPU \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[t]
+\caption{Detector fine-tuning}
+\label{alg:finetune}
+\begin{algorithmic}[1]
+\Require processed COCO boxes $B$; class list $\mathcal{C}$ ($|\mathcal{C}|=15$); pretrained YOLOv8n $\theta_0$
+\Ensure fine-tuned weights $\theta^*$
+\State $B' \gets \{b \in B : b.\mathrm{class} \in \mathcal{C}\}$; remap class ids to $0..14$
+\State $I \gets$ images in $B'$; split $I$ 80/20 at image level (seed 42); cap val at 3,000
+\For{each image $i$} write one label line $(c, x_c, y_c, w_n, h_n)$ per box (Eq.~1); link image \EndFor
+\State $\theta \gets \theta_0$ with a new 15-class head
+\For{epoch $e = 1 \dots 30$}
+  \For{each mini-batch (mosaic if $e \le 20$, flips, scale, HSV)}
+    \State compute $\mathcal{L}$ (Eq.~2); update $\theta$ by SGD with warm-up and linear decay
+  \EndFor
+  \State evaluate P, R, mAP@0.5, mAP@0.5:0.95 on val; keep best $\theta^*$
+\EndFor
+\State \Return $\theta^*$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Phase E: Open-Vocabulary Fallback}
+Targets outside the 15 classes are searched with an open-vocabulary detector run \emph{alongside} the closed-set model, which keeps providing people and furniture for obstacle warnings. Three real-time candidates that run inside the same Ultralytics package were compared (Table~\ref{tab:ov_options}): YOLOE-26 in prompt-free mode, which recognises a built-in list of 4,585 names; YOLOE-26s with text prompts encoded by MobileCLIP2-B \cite{wang2025yoloe, vasu2024mobileclip}; and YOLO-World v2-s with CLIP ViT-B/32 \cite{cheng2024yoloworld, radford2021clip}. Grounding DINO and OWLv2 were not tested because they would add a heavy dependency and are expected to run at only a few frames per second on the 6\,GB GPU. The prompt-free vocabulary lacks words such as \emph{wallet} and \emph{remote control}, whereas text prompts accept any word.
+
+\begin{table}[t]
+\centering
+\caption{Detectors compared (speed: model only, one image, RTX 3050, 640\,px)}
+\label{tab:ov_options}
+\footnotesize
+\begin{tabular}{llr}
+\toprule
+Model & Vocabulary & Median ms/frame \\
+\midrule
+YOLOv8n fine-tuned (ours) & 15 fixed classes & 8.1 / 8.9 \\
+YOLO-World v2-s + CLIP & any text & 11.5 / 11.9 \\
+YOLOE-26s + MobileCLIP2-B & any text & 16.9 / 20.1 \\
+YOLOE-26s prompt-free & 4,584 names & 19.0 / 21.8 \\
+YOLOE-26n prompt-free & 4,584 names & 30.9 / 32.7 \\
+\bottomrule
+\multicolumn{3}{l}{\scriptsize Two runs each, 10 warm-up + 100 timed calls; excludes camera and drawing.}
+\end{tabular}
+\end{table}
+
+\subsection{Phase F: Target Tracking and Spatial Guidance}
+\textbf{Thresholds and smoothing.} Other classes use a confidence threshold of 0.40, but the requested class is accepted from 0.25. A target is declared \emph{found} once it is detected in at least 2 of the last 5 frames, and a found target is held for 0.5\,s across short gaps, so that brief dropouts do not produce ``lost'' messages.
+
+\textbf{Direction.} The horizontal centre of the target box, normalised to $[0,1]$, is mapped to five zones with boundaries at 0.2, 0.4, 0.6 and 0.8: far left, left, ahead, right, far right. Directions are in image space and are correct only when the camera faces the same way as the user.
+
+\textbf{Proximity and arrival.} Without depth sensing, the fraction of the frame covered by the target box is used as a proximity cue. A session ends with \emph{arrived} when that fraction exceeds a threshold for 5 consecutive frames. The default threshold is 22\% of the frame; small objects never reach it, so per-object values were set from a probe recording (watch 3\%, keys 9\%). This is a heuristic, not a distance measurement. A search also ends after 60\,s without a sighting or when the user cancels. Algorithm~\ref{alg:guidance} gives the loop.
+
+\begin{algorithm}[t]
+\caption{Search and guidance loop}
+\label{alg:guidance}
+\begin{algorithmic}[1]
+\Require target $g$; detector $D_g$ (closed-set, or hybrid with prompt $p_g$); arrival area $a_g$
+\State $H \gets$ empty window of 5 frames; $n_{\mathrm{arr}} \gets 0$; $t_{\mathrm{seen}} \gets$ now
+\While{not cancelled}
+  \State $F \gets$ next camera frame; $\mathcal{D} \gets D_g(F)$
+  \State $d \gets$ highest-confidence detection of $g$ with conf $\ge 0.25$
+  \State push ($d \neq \emptyset$) into $H$
+  \If{$\sum H \ge 2$ \textbf{or} last sighting within 0.5\,s}
+    \State $t_{\mathrm{seen}} \gets$ now; $(x_c, r) \gets$ box centre $/W$, box area $/(WH)$
+    \State zone $\gets$ bucket($x_c$; 0.2, 0.4, 0.6, 0.8)
+    \If{$r \ge a_g$} $n_{\mathrm{arr}} \gets n_{\mathrm{arr}}+1$ \Else{} $n_{\mathrm{arr}} \gets 0$ \EndIf
+    \If{$n_{\mathrm{arr}} \ge 5$} speak(``$g$ is directly in front of you''); \Return arrived \EndIf
+    \State speak(``$g$, zone'') if changed or after a 4\,s cooldown
+  \ElsIf{now $- t_{\mathrm{seen}} > 60$\,s} speak(timeout); \Return timeout
+  \EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Phase G: Spoken Output in the User's Language}
+All spoken sentences live in one phrase table with English and Hindi versions and per-language object names (about 15 templates). The reply language follows the recognised language when a table and an installed voice exist for it, otherwise it falls back to English. A phrase table was chosen over runtime machine translation because the vocabulary is small and fixed, the Hindi phrases could be reviewed once by a native speaker, and it costs nothing at runtime. On Windows, speech is produced by the SAPI5 engine (Hindi voice ``Hemant''); a reused \texttt{pyttsx3} engine in a worker thread had spoken only the first message, so the engine is called synchronously, identical messages are repeated only after 4\,s, and a newer message replaces a stale queued one.
+
+\subsection{Phase H: Offline Operation}
+An \texttt{OFFLINE\_MODE} flag, on by default, sets the offline switches of the model libraries before they load, which stops update checks and telemetry. A pre-flight script lists every model file the configuration needs and fails if one is missing. All weights (Whisper large-v3, the two detectors, the MobileCLIP text encoder, the spaCy model) are stored with the project. 346 automated tests (126 speech, 220 vision) mock the camera, the models and the voice, and fail if any test opens a network connection.
+
+\subsection{Tools and Libraries}
+Table~\ref{tab:libs} lists the software used in each phase and the alternatives that were tried.
+
+\begin{table}[t]
+\centering
+\caption{Libraries per phase}
+\label{tab:libs}
+\footnotesize
+\begin{tabular}{p{1.6cm}p{2.9cm}p{2.9cm}}
+\toprule
+Phase & Used & Considered / replaced \\
+\midrule
+Audio capture & sounddevice, soundfile & -- \\
+ASR & faster-whisper 1.2.1 (CTranslate2) & Sarvam API (cloud), openai-whisper \\
+Parsing & spaCy 3.8, en\_core\_web\_sm & last-noun rule (replaced) \\
+Detection & Ultralytics 8.4 (YOLOv8n, YOLOE-26s) & YOLO-World v2, prompt-free YOLOE \\
+Vision I/O & OpenCV & -- \\
+Speech output & Windows SAPI5 (comtypes) & pyttsx3 (fails when reused) \\
+Evaluation & jiwer, pandas, matplotlib & -- \\
+Framework & PyTorch 2.11 (CUDA 12.8), Python 3.13 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Protocol and Metrics}
+\textbf{Speech.} Word error rate is $\mathrm{WER} = (S + D + I)/N$ for $S$ substitutions, $D$ deletions and $I$ insertions against $N$ reference words \cite{morris2004wer}; character error rate is defined analogously. The headline metric is \emph{object accuracy}: the share of clips for which recognition, parsing and normalisation produce the gold object (synonyms allowed). It measures what the assistant actually needs. Latency is the median wall-clock time per request with the model already loaded. Paired differences between recognisers on the same clips are tested with the exact McNemar test \cite{mcnemar1947note}.
+
+\textbf{Data sets.} The Stage-1 pilot has 10 English utterances from one speaker. The main speech set has 120 clips: 3 speakers each said 20 find-requests in English and in Hindi (code-mixing allowed), in a quiet room, on the laptop's built-in microphone, 5\,s at 16\,kHz. The 20 requests cover the closed-set targets and open-vocabulary objects (watch, keys, slippers, glasses, wallet, medicine, charger), one colour attribute and two requests in which the object is not the last noun.
+
+\textbf{Detection.} Desk trials record a laptop webcam at 30\,FPS for 10--15\,s per scene and report the share of frames in which the target is \emph{found} (after thresholding and smoothing), the number of \emph{lost} events and the longest gap. Open-vocabulary models and prompt words are compared on the same recorded frames. Detector speed is model-only time per frame.
+
+\textbf{End to end.} With Airplane mode on and a failed connectivity check, one tester ran 5 objects $\times$ 2 languages, one attempt each, and recorded whether the right object was heard, how the session ended and per-stage timings.
+
+% ─────────────────────────────────────────────────────────────
+\section{Results and Discussion}
+
+\subsection{Stage-1 Pilot: Cloud vs.\ Small On-Device Recognisers}
+Table~\ref{tab:pilot} shows the 10-utterance English pilot. Sarvam had the lowest WER (2.0\%) and Whisper tiny the lowest latency on the CPU. When each transcript was passed through the parser, Sarvam and Whisper tiny preserved intent, object and attributes in all 10 utterances and Whisper base in 9. Errors mostly changed function words: ``Is there a laptop in front of me?'' became ``They are a laptop in front of me'' for both Whisper models, yet \emph{laptop} and \emph{in front of} were still extracted. This pilot motivated the larger multilingual study below; it is too small for conclusions on its own.
+
+\begin{table}[t]
+\centering
+\caption{Stage-1 English pilot (10 utterances, 1 speaker)}
+\label{tab:pilot}
+\footnotesize
+\begin{tabular}{lrrrrr}
+\toprule
+Model & WER & CER & EM & Lat. & Sem. \\
+\midrule
+Sarvam (cloud) & 2.0\% & 1.4\% & 90\% & 0.56\,s & 100\% \\
+Whisper tiny (CPU) & 4.5\% & 3.2\% & 80\% & 0.44\,s & 100\% \\
+Whisper base (CPU) & 6.5\% & 3.7\% & 80\% & 0.78\,s & 90\% \\
+\bottomrule
+\multicolumn{6}{l}{\scriptsize EM = exact match; Lat. = mean latency; Sem. = all semantic fields correct.}
+\end{tabular}
+\end{table}
+
+\subsection{Offline Multilingual Speech Recognition (RQ1, RQ2)}
+Table~\ref{tab:exp08} and Fig.~\ref{fig:asracc} give object accuracy on the 120 Hindi and English clips. Hindi separates the models sharply: tiny reaches 33.3\%, base 55.0\%, small 81.7\%, and only medium and large-v3 reach 90.0\%. English is easier for the small models (76.7--88.3\%), but large-v3 is still best. Giving the language as a hint did not change accuracy for any size (at most one clip), but it made every model faster (Fig.~\ref{fig:asrlat}); for large-v3 the median fell from 0.92\,s to 0.55\,s and the maximum from 2.22\,s to 1.73\,s. Without the hint, large-v3 labelled 40\% of the Hindi clips as another language, mostly code-mixed Hindi labelled as English, and still translated most of them correctly.
+
+By the pre-registered rule, \textbf{large-v3 with the language given} was selected for both languages: it is the most accurate configuration that stays within 2\,s (90.0\% in each language). Medium with the hint (1.5\,GB instead of 3.1\,GB, 90.0\% Hindi, 86.7\% English, 0.35\,s) is the fallback for smaller devices.
+
+\textbf{Cost of going offline.} The cloud reference reached 95.8\% (95.0\% English, 96.7\% Hindi). On the same clips, Sarvam was correct on every clip that large-v3+hint got right and on 7 more (exact McNemar $p=0.016$). After a Bonferroni correction for six comparisons this gap is not significant ($p=0.10$), so it is reported as consistent in direction, not as established: offline recognition costs about 5--6 points.
+
+\textbf{Where the errors come from (RQ2).} All 11 errors of large-v3 (auto) were mishearings of the object word, not parser failures: \emph{cup} heard as ``cap'' or dropped (4), \emph{bowl} as ``bone'' or ``ball'' (3), the Hindi \emph{chhata} (umbrella) translated as a name (2), \emph{keys} as ``Likey's'' (1), and one hallucinated sentence (``Hello, everyone.''). Together with the pilot, this indicates that the rule-based parser is sufficient for short requests of this form; the bottleneck is recognising short, acoustically similar object words.
+
+\begin{table}[t]
+\centering
+\caption{Object accuracy on 120 clips (3 speakers $\times$ 20 requests $\times$ 2 languages), RTX 3050}
+\label{tab:exp08}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Recogniser & English & Hindi & All & Median lat. \\
+\midrule
+tiny + hint & 76.7\% & 33.3\% & 55.0\% & 0.08\,s \\
+base + hint & 83.3\% & 55.0\% & 69.2\% & 0.11\,s \\
+small + hint & 88.3\% & 81.7\% & 85.0\% & 0.17\,s \\
+medium + hint & 86.7\% & 90.0\% & 88.3\% & 0.35\,s \\
+large-v3 (auto) & 91.7\% & 90.0\% & 90.8\% & 0.92\,s \\
+\textbf{Whisper large-v3 + hint} & \textbf{90.0\%} & \textbf{90.0\%} & \textbf{90.0\%} & \textbf{0.55\,s} \\
+Sarvam v3 (cloud) & 95.0\% & 96.7\% & 95.8\% & 0.47\,s \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize $n=60$ per language ($\approx\pm8$ points at 90\%). Sarvam latency includes the network.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig03_asr_object_accuracy.png}
+\caption{Object accuracy by recogniser and language (language given). Hindi needs at least the medium model.}
+\label{fig:asracc}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig04_asr_accuracy_latency.png}
+\caption{Accuracy--latency trade-off on 120 clips. Giving the language (filled) leaves accuracy unchanged and lowers latency.}
+\label{fig:asrlat}
+\end{figure}
+
+\subsection{Closed-Set Detector Fine-Tuning}
+Fig.~\ref{fig:train} shows the training curves. Losses rise during the first epochs, while the learning rate ramps up in the 3-epoch warm-up and the new 15-class head adapts, and then decrease steadily; validation metrics rise without signs of overfitting. At epoch 30 (the best epoch) the model reached precision 0.567, recall 0.467, mAP@0.5 0.481 and mAP@0.5:0.95 0.331 on the 3,000 held-out train2014 images. The normalised confusion matrix (Fig.~\ref{fig:cm}) shows where the errors lie. \emph{Person} is recognised best (0.85). The other classes are mainly confused with visually similar neighbours: cup with bowl (0.24 of bowls predicted as cup, 0.19 of cups as bowl) and with bottle (0.17--0.18 in each direction), couch with chair (0.26), tv with laptop (0.23) and suitcase with backpack (0.20). Small objects are also missed altogether: 0.28 of cell phones and 0.17 of books fall into the background. Cup and bowl are thus hard both to see and, as Section~IV-B showed, to hear.
+
+These numbers are \emph{optimistic}. The pretrained weights were trained on COCO train2017, which contains almost all train2014 images, so the validation images were very probably seen during pretraining, and the stock model was not evaluated on the same split. A clean comparison on COCO val2017 is planned. The detector's practical value was therefore judged in desk trials, where the fine-tuned model found a bottle near a face more often than the stock 80-class model (48.2\% vs.\ 27.5\% of frames when held in front of the face; 86.5\% vs.\ 81.4\% when moving with a face behind it), although the two runs were not on identical frames.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig02_finetune_curves.png}
+\caption{Fine-tuning of YOLOv8n on 15 indoor classes: training and validation losses (left) and validation precision, recall and mAP (right). Validation images likely overlap the pretraining data, so absolute values are optimistic.}
+\label{fig:train}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig09_confusion_matrix_normalized.png}
+\caption{Normalised confusion matrix of the fine-tuned detector on the validation images.}
+\label{fig:cm}
+\end{figure}
+
+\subsection{Thresholds and Temporal Smoothing}
+With a fixed 0.40 threshold, the bottle flickered in and out of detection, which made guidance stop and restart. Fig.~\ref{fig:desk} compares that per-frame rule with the final pipeline on the same frames. When the model sees the object at all, smoothing removes almost every dropout: at about 2\,m the found rate rose from 81.6\% to 99.8\% and lost events fell from 22 to 0; with a person behind the bottle, from 9 to 0. A bottle-free scene produced no false sightings. The remaining failure is a face directly behind the object: held in front of the face, the bottle was found in only 48.2\% of frames, mostly through the 0.5\,s hold stretching sparse detections (median confidence 0.21). Thresholds and smoothing cannot fix this model limitation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig05_desk_trials.png}
+\caption{Desk trials with a bottle (one 15\,s run per scene): share of frames with the target found, per-frame 0.40 threshold vs.\ 0.25 with 2-of-5 smoothing.}
+\label{fig:desk}
+\end{figure}
+
+\subsection{Open-Vocabulary Detection and Prompt Wording (RQ3)}
+Fig.~\ref{fig:ov} compares the three open-vocabulary candidates on identical 10\,s recordings. Text-prompted YOLOE-26s was best on the worn watch (99.7\% of frames found, no dropouts) against 76.4\% for prompt-free YOLOE and 18.3\% for YOLO-World; all three found slippers on the floor (99.7\%), and none produced a sighting in the two empty scenes. It was therefore integrated as the fallback. Run together with the closed-set model, a search step for an open-vocabulary target takes about 32\,ms per frame on the GPU.
+
+Two failures remained: a watch lying flat on the desk (seen only at confidence $\approx$0.12, below the 0.25 threshold) and keys, which no model found. Table~\ref{tab:prompts} shows that for keys the \emph{word} was the cause: on the same frames, ``key'', ``keys'', ``keychain'' and ``car key'' gave 0\%, while ``bunch of keys'' gave 99.7\% with no dropouts. For the watch the word was not the cause: ``watch'' beat every alternative, and combining prompts gave exactly the same result as ``watch'' alone. Objects held in the hand were not found with any prompt. The answer to RQ3 is a hybrid: the fast closed-set model for its classes (8--9\,ms), and a text-prompted open-vocabulary model, with a small, measured prompt map, for everything else.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig06_openvocab_comparison.png}
+\caption{Open-vocabulary detectors on identical desk recordings (share of frames found at 0.25 with smoothing; *watch on desk: raw rate at confidence 0.10).}
+\label{fig:ov}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Effect of the prompt word (YOLOE-26s, same frames; \% frames found)}
+\label{tab:prompts}
+\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+Prompt & Keys on table & Keys in hand & No keys \\
+\midrule
+key / keys / keychain / car key & 0 & 0 & 0 \\
+\textbf{bunch of keys} & \textbf{99.7} & 0 & 0 \\
+\midrule
+Prompt & Watch worn & Watch on table & No watch \\
+\midrule
+\textbf{watch} & \textbf{97.7} & 5.0 & 0 \\
+wristwatch & 92.0 & 0 & 0 \\
+analog watch & 68.1 & 0 & 0 \\
+wrist watch & 57.1 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{End-to-End Offline Sessions (RQ4)}
+Table~\ref{tab:e2e} and Fig.~\ref{fig:e2e} report the sessions run with Airplane mode on. All 14 spoken requests across both runs (10 sessions plus 4 re-runs) were heard as the right object, and replies were spoken in the language of the request. In the first run, the six closed-set sessions arrived but the four watch and keys sessions could not end: the probe recording showed that a worn watch never covered more than 4.1\% of the frame and keys 11.2\%, far below the 22\% arrival threshold, and that the arrival sentence had been spoken on a single unconfirmed frame. After setting per-object arrival areas and announcing arrival only once confirmed, all four re-runs arrived. In the final configuration, 10 of 10 sessions reached the object, in 5.8--31.3\,s from the start of the camera loop; the object was usually first seen within 0.2\,s.
+
+A second bug concerned latency: Whisper large-v3 was loaded only after the user had spoken, so the first reply waited 8--10\,s. The model is now loaded before the prompt (about 8\,s, once per session), and the reply waits only for recognition (1.2--1.3\,s in these sessions).
+
+\begin{table}[t]
+\centering
+\caption{Offline end-to-end sessions, final configuration (network off)}
+\label{tab:e2e}
+\footnotesize
+\begin{tabular}{llllrr}
+\toprule
+ID & Object & Heard as & Detector & First seen & Arrived \\
+\midrule
+E1 & bottle & bottle & closed & 0.06\,s & 15.7\,s \\
+E2 & phone & cell phone & closed & 10.6\,s & 19.8\,s \\
+E3 & cup & cup & closed & 0.21\,s & 5.8\,s \\
+E4 & watch (worn) & watch & open & 0.08\,s & 12.2\,s \\
+E5 & keys & keys & open & 0.19\,s & 24.3\,s \\
+H1 & bottle & bottle & closed & 0.12\,s & 31.3\,s \\
+H2 & phone & cell phone & closed & 0.06\,s & 12.1\,s \\
+H3 & cup & cup & closed & 0.06\,s & 9.7\,s \\
+H4 & watch (worn) & watch & open & 0.14\,s & 17.4\,s \\
+H5 & keys & key & open & 0.07\,s & 10.3\,s \\
+\bottomrule
+\multicolumn{6}{l}{\scriptsize E = English, H = Hindi; E4/E5/H4/H5 from the re-run after the arrival fix.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig08_offline_sessions.png}
+\caption{Time to first sighting and to arrival in the 10 offline sessions.}
+\label{fig:e2e}
+\end{figure}
+
+\subsection{Running Without a GPU}
+The intended product is a phone or smart glasses, so the pipeline was also timed on the laptop CPU (Ryzen 5 7640HS) with the GPU unused (Fig.~\ref{fig:edge}). The detectors remain usable: the closed-set model takes 22.6\,ms per frame at 640\,px (44\,FPS) and the open-vocabulary model 73.6\,ms (13.6\,FPS), or 29.2\,ms at 320\,px with an unmeasured accuracy cost. Speech recognition is the bottleneck: large-v3 needs a median of 7.5\,s per request and medium 3.6\,s; only small stays near real time (1.2\,s median) at 81.7\% Hindi and 88.3\% English object accuracy. A GPU-free device will therefore need a smaller or distilled recogniser, or a dedicated accelerator; a laptop CPU is also considerably faster than a phone processor.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig07_gpu_cpu_latency.png}
+\caption{GPU vs.\ CPU latency. Left: detectors (model only, per frame). Right: Whisper per request on the 120 clips with the language given; the dotted line is the 2\,s budget.}
+\label{fig:edge}
+\end{figure*}
+
+\subsection{Discussion}
+\textbf{What was used and what was obtained.} Replacing the cloud recogniser with Whisper large-v3 made the assistant fully offline at a cost of about 5--6 points of object accuracy (90.0\% vs.\ 95.8\%) and with similar latency on the GPU (0.55\,s vs.\ 0.47\,s including the network). The model size matters more for Hindi than for English: models that look adequate in English (small, 88.3\%) lose 8 or more points in Hindi. The language hint is free speed, not accuracy. The rule-based parser was never the cause of an error in the 120-clip set, so effort is better spent on recognising object words than on parsing.
+
+On the vision side, the most useful changes were cheap: a lower threshold for the requested class plus 2-of-5 smoothing removed most dropouts, and a two-word prompt change turned keys from undetectable to reliably detected. The hybrid design keeps the common case fast (8--9\,ms per frame) while widening the vocabulary to arbitrary words. The weakest points are visual rather than linguistic: objects held in the hand, a watch lying flat, and objects with a face directly behind them.
+
+Finally, the end-to-end runs showed that component metrics are not enough: two of the three bugs found (the arrival threshold for small objects and the late model load) only appeared when the whole loop ran, and both would have made the assistant unusable for watch and keys requests.
+
+% ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+This paper presented an offline, bilingual object finder for visually impaired users that takes a spoken request in Hindi or English, recognises it on the device, finds the object with a fine-tuned closed-set detector or a text-prompted open-vocabulary detector, and guides the user to it with spoken directions in the same language. On 120 recorded requests, on-device Whisper large-v3 with a language hint extracted the correct object in 90\% of Hindi and English requests at 0.55\,s, about 5--6 points below a cloud service; smaller models were much weaker in Hindi. Smoothing and prompt choice made detection of common and uncommon objects reliable in desk trials, and with the network off, all 10 end-to-end sessions in the final configuration reached the object.
+
+\textbf{Limitations.} All hardware evaluation was done by one tester at a desk with the laptop webcam facing the user; no blind or low-vision participants have used the system, so no claim of benefit to them is made. Speech was evaluated with 3 speakers in a quiet room on one microphone, in Hindi and English only; accuracy in noise and in other languages is unknown. The detector's validation score likely overlaps its pretraining data. Arrival is decided by box area, not by measured distance, with per-object thresholds tuned on one probe each, and left/right is correct only when the camera faces the user's direction. Open-vocabulary results cover three objects at one desk, one recording per scene; objects held in the hand and a watch lying flat are not detected reliably. Colour and position words are parsed but not yet used to choose between several objects of the same class. The chosen recogniser needs a GPU for conversational latency.
+
+\textbf{Future work.} Planned next steps are: (i) a clean detector comparison on COCO val2017; (ii) a test set and fixes for flat and held objects (downward camera angle, a lower open-vocabulary threshold with more false-positive evidence, or a visual prompt from one photo of the user's own object, in the spirit of personal recognisers \cite{kacorri2017teachable}); (iii) attribute-aware selection (``the blue cup near the laptop'') evaluated on RefCOCO with a single split scheme; (iv) noise-robustness tests and more Indian languages with native speakers; (v) a chest- or glasses-mounted camera with depth cues and a user study measuring success rate and time to find; and (vi) a phone or glasses port using a smaller or distilled recogniser and quantised detectors.
+
+\section*{Acknowledgment}
+The authors thank the volunteer speakers who recorded the Hindi and English requests, and the open-source communities behind Whisper, faster-whisper, Ultralytics, spaCy, COCO and RefCOCO. \verify{Add mentor / department acknowledgement.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
