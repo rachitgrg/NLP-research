@@ -1,6 +1,6 @@
 # To do before writing / submitting
 
-Engineering milestones are in `IMPLEMENTATION_ROADMAP.md` (R1–R8). This list covers what the paper needs.
+Phase-1 paper to-dos. Phase-2 milestones are in `WORK.md` (M0–M10); the old `IMPLEMENTATION_ROADMAP.md` (R1–R10) is at tag `v1-offline-laptop`.
 
 ## Evidence gaps
 - [x] Clean detector evaluation on COCO val2017 (R2): EXP-11, 2026-10-27, C24. Stock beats fine-tuned on all 15 classes.
@@ -26,11 +26,11 @@ Engineering milestones are in `IMPLEMENTATION_ROADMAP.md` (R1–R8). This list c
 - [x] Verify every entry in `../references/references.bib` (2026-10-27: 8 checked and corrected; YOLOE, YOLO-World, YOLO26, faster-whisper added).
 - [x] Related work: first draft `related_work_draft.md` (2026-10-27) with 14 new references and reading notes (abstract level).
 - [ ] Related work: fix the 7 `VERIFY` fields in `references.bib`; read NaviSense and AIDEN in full (on-device? languages?) before using the comparison table.
-- [x] Corrected RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` (2026-10-27, note at the top of the file).
+- [x] Corrected RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` (2026-10-27; file removed in D-23, at tag `v1-offline-laptop`).
 - [x] Paper tables 09–11 for EXP-08/09/10 (2026-10-27, `results/scripts/generate_offline_tables.py`, listed in `results/MANIFEST.md`).
 
 ## Housekeeping
 - [x] `_to_delete/` reviewed and removed (`f7c393b`).
 - [x] `feature/offline-multilingual` merged into `main` (`3db5e20`).
-- [ ] `PROJECT_AUDIT.md` is a 2026-10-20 snapshot; write a new dated audit before submission instead of editing it.
+- [x] `PROJECT_AUDIT.md` (2026-10-20 snapshot) removed in D-23 (at tag `v1-offline-laptop`); write a new dated audit for phase 2 before submission.
 - [x] Make `evaluate_models.py` and `detection_trials.py` write dated result files instead of overwriting or appending to one file (2026-10-22).

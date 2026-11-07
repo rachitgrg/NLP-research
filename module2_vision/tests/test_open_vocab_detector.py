@@ -2,7 +2,8 @@
 # ─────────────────────────────────────────────────────────────
 # Module 2 – OpenVocabDetector (roadmap R3)
 # Ultralytics model classes are replaced by fakes: no weights,
-# text encoders or GPU are needed.
+# text encoders or GPU are needed.  Only the text-prompt YOLOE kind
+# remains; YOLO-World and prompt-free YOLOE were removed (D-23).
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 
-import detection.open_vocab_detector as ovd
 from detection.open_vocab_detector import OpenVocabDetector, infer_kind
 
 
@@ -29,11 +29,11 @@ def _box(x1, y1, x2, y2, cls, conf):
 
 
 class FakeModel:
-    """Stands in for ultralytics.YOLOE / YOLOWorld."""
+    """Stands in for ultralytics.YOLOE."""
 
-    def __init__(self, path, names=None):
+    def __init__(self, path):
         self.path = path
-        self.names = names if names is not None else {0: "object"}
+        self.names = {0: "object"}
         self.set_classes_calls = []
         self.predict_kwargs = None
         self.cwd_during_set_classes = None
@@ -49,9 +49,6 @@ class FakeModel:
         return [result]
 
 
-PF_VOCAB = {0: "person", 1: "key", 2: "watch", 3: "slipper", 4: "glass", 5: "sunglasses", 6: "flip-flop"}
-
-
 @pytest.fixture()
 def fake_ultralytics(monkeypatch):
     import ultralytics
@@ -59,15 +56,10 @@ def fake_ultralytics(monkeypatch):
     created = {}
 
     def yoloe(path):
-        created["model"] = FakeModel(path, names=dict(PF_VOCAB) if "-pf" in path else None)
-        return created["model"]
-
-    def world(path):
         created["model"] = FakeModel(path)
         return created["model"]
 
     monkeypatch.setattr(ultralytics, "YOLOE", yoloe)
-    monkeypatch.setattr(ultralytics, "YOLOWorld", world)
     return created
 
 
@@ -75,50 +67,27 @@ FRAME = np.zeros((480, 640, 3), np.uint8)
 
 
 def test_infer_kind():
-    assert infer_kind("yoloe-26s-seg-pf.pt") == "yoloe-pf"
     assert infer_kind("weights/yoloe-26s-seg.pt") == "yoloe"
-    assert infer_kind("yolov8s-worldv2.pt") == "world"
     with pytest.raises(ValueError):
         infer_kind("best.pt")
 
 
-class TestPromptFree:
-    def _det(self, tmp_path):
-        return OpenVocabDetector("yoloe-26s-seg-pf.pt", 0.25, 640, "cpu", weights_dir=tmp_path)
+@pytest.mark.parametrize("weights", ["yoloe-26s-seg-pf.pt", "yolov8s-worldv2.pt"])
+def test_removed_kinds_are_rejected(weights):
+    with pytest.raises(ValueError, match="D-23"):
+        infer_kind(weights)
 
-    def test_bare_name_resolves_into_weights_dir(self, fake_ultralytics, tmp_path):
-        self._det(tmp_path)
-        assert fake_ultralytics["model"].path == str(tmp_path / "yoloe-26s-seg-pf.pt")
 
-    def test_vocabulary_lookup_and_plurals(self, fake_ultralytics, tmp_path):
-        det = self._det(tmp_path)
-        assert det.supports("watch") and det.supports("keys") and det.supports("Slippers")
-        assert not det.supports("wallet")
-
-    def test_hyphen_and_space_are_equivalent(self, fake_ultralytics, tmp_path):
-        assert self._det(tmp_path).supports("flip flop")
-
-    def test_glasses_does_not_map_to_drinking_glass(self, fake_ultralytics, tmp_path):
-        assert not self._det(tmp_path).supports("glasses")
-
-    def test_unknown_target_raises(self, fake_ultralytics, tmp_path):
-        with pytest.raises(ValueError):
-            self._det(tmp_path).set_target("wallet")
-
-    def test_detect_restricts_to_target_class_and_reports_requested_name(self, fake_ultralytics, tmp_path):
-        det = self._det(tmp_path)
-        det.set_target("keys")
-        dets = det.detect(FRAME)
-        assert fake_ultralytics["model"].predict_kwargs["classes"] == [1]
-        assert dets == [{"class_name": "keys", "class_id": 7, "confidence": 0.61, "bbox": [10, 20, 110, 220]}]
-        assert det.class_names == {0: "keys"}
+def test_bare_name_resolves_into_weights_dir(fake_ultralytics, tmp_path):
+    OpenVocabDetector("yoloe-26s-seg.pt", 0.25, 640, "cpu", weights_dir=tmp_path)
+    assert fake_ultralytics["model"].path == str(tmp_path / "yoloe-26s-seg.pt")
 
 
 class TestTextPrompt:
-    @pytest.mark.parametrize("weights", ["yoloe-26s-seg.pt", "yolov8s-worldv2.pt"])
-    def test_any_word_supported_and_set_classes_called(self, fake_ultralytics, tmp_path, weights):
-        det = OpenVocabDetector(weights, 0.25, 640, "cpu", weights_dir=tmp_path)
+    def test_any_word_supported_and_set_classes_called(self, fake_ultralytics, tmp_path):
+        det = OpenVocabDetector("yoloe-26s-seg.pt", 0.25, 640, "cpu", weights_dir=tmp_path)
         assert det.supports("blue water bottle") and det.vocabulary is None
+        assert not det.supports("  ")
         cwd_before = os.getcwd()
         det.set_target("Wrist Watch")
         model = fake_ultralytics["model"]
@@ -133,6 +102,13 @@ class TestTextPrompt:
         before = text_model.WEIGHTS_DIR
         OpenVocabDetector("yoloe-26s-seg.pt", 0.25, 640, "cpu", weights_dir=tmp_path).set_target("watch")
         assert text_model.WEIGHTS_DIR == before
+
+    def test_detect_reports_requested_name(self, fake_ultralytics, tmp_path):
+        det = OpenVocabDetector("yoloe-26s-seg.pt", 0.25, 640, "cpu", weights_dir=tmp_path)
+        det.set_target("keys")
+        assert det.detect(FRAME) == [
+            {"class_name": "keys", "class_id": 7, "confidence": 0.61, "bbox": [10, 20, 110, 220]}]
+        assert det.class_names == {0: "keys"}
 
 
 def test_detect_requires_target(fake_ultralytics, tmp_path):
@@ -151,14 +127,3 @@ class TestPromptSets:
         assert det.prompts == ["watch", "wrist watch"]
         assert det.detect(FRAME)[0]["class_name"] == "watch"
         assert det.class_names == {0: "watch"}
-
-    def test_prompt_free_uses_known_words_only(self, fake_ultralytics, tmp_path):
-        det = OpenVocabDetector("yoloe-26s-seg-pf.pt", 0.25, 640, "cpu", weights_dir=tmp_path)
-        det.set_target("keys", prompts=["keys", "keychain"])   # keychain not in the fake vocab
-        det.detect(FRAME)
-        assert fake_ultralytics["model"].predict_kwargs["classes"] == [1]
-
-    def test_prompt_free_without_any_known_word_raises(self, fake_ultralytics, tmp_path):
-        det = OpenVocabDetector("yoloe-26s-seg-pf.pt", 0.25, 640, "cpu", weights_dir=tmp_path)
-        with pytest.raises(ValueError):
-            det.set_target("wallet", prompts=["wallet", "purse"])

@@ -2,7 +2,7 @@
 # (module1_audio voice + speech output, module2_vision detection + training).
 #
 # Python 3.13 (64-bit). Runtime versions are the ones verified in the root
-# .venv; the training/notebook section lists the versions those scripts were
+# .venv; the training section lists the versions those scripts were
 # actually run with (global Python 3.13, see research/experiments/).
 #
 # Setup (Windows PowerShell, from the repo root):
@@ -17,32 +17,28 @@
 # ── Vision runtime (module2_vision) ───────────────────────────
 ultralytics==8.4.172
 opencv-python==5.0.0.93
-# Open-vocabulary detection (R3): CLIP tokenizer/encoder used by YOLOE and
-# YOLO-World text prompts. Pinned to the commit installed on 2026-10-22.
+# Open-vocabulary detection (R3): CLIP tokenizer used by YOLOE text prompts.
+# Pinned to the commit installed on 2026-10-22.
 # Weights and text encoders are downloaded into module2_vision/weights/.
 clip @ git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40
 ftfy==6.3.1
 regex==2026.9.29
 
 # ── Voice + speech output (module1_audio) ─────────────────────
-sarvamai==0.1.32
-python-dotenv==1.2.3
 spacy==3.8.16
 sounddevice==0.5.6
 soundfile==0.14.0
 pyttsx3==2.99
 comtypes==1.4.17; sys_platform == "win32"   # Windows SAPI speech (used directly)
-faster-whisper==1.2.1   # offline ASR (evaluation + future fallback)
-jiwer==4.0.0            # WER metric for evaluation scripts
+faster-whisper==1.2.1   # offline ASR (the only speech backend since D-23)
 
-# ── Training + notebooks (module2_vision/training, notebooks) ─
-# Not yet installed in .venv: training and notebooks 01–03 ran under the
+# ── Training (module2_vision/training) ─────────────────────────
+# pandas and scikit-learn are not installed in .venv: phase-1 training ran under the
 # global Python 3.13 (ultralytics 8.4.177, pillow 11.2.1 there). Install when needed.
 pandas==2.3.1
 scikit-learn==1.7.1
 tqdm==4.70.1
 pillow==12.3.0         # .venv version (already required by ultralytics/matplotlib)
-ipykernel==6.30.1
 
 # ── Shared ────────────────────────────────────────────────────
 numpy==2.5.3

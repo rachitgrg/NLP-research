@@ -75,9 +75,6 @@ def check_vision() -> list[Check]:
 def check_speech() -> list[Check]:
     from speech.asr_config import ASR_BACKEND, ASR_LANGUAGE, ASR_MODEL_SIZE
 
-    if ASR_BACKEND == "sarvam":
-        return [Check("Speech recogniser", not OFFLINE_MODE,
-                      "Sarvam cloud API: needs internet (not offline-capable)")]
     if ASR_BACKEND != "whisper":
         return [Check("Speech recogniser", False, f"unknown ASR_BACKEND {ASR_BACKEND!r}")]
     try:

@@ -120,7 +120,7 @@ class ObstacleDetector:
             (default: person) whose box contains the target's centre is
             treated as holding the target, so it is not reported as
             blocking the way to it.  Without depth this cannot tell
-            "holding" from "standing in front of"; see PROJECT_AUDIT.md.
+            "holding" from "standing in front of"; see PROJECT_AUDIT.md (tag v1-offline-laptop).
 
         Returns
         -------

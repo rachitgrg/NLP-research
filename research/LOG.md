@@ -4,6 +4,15 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-07 — Phase 2 (TinyReach) starts; M0 cleanup (D-22, D-23)
+- **Direction (D-22):** after the mentor's second review, phase 2 builds our own tiny detector (pico-A, 49 indoor COCO classes) and a distance model under a microcontroller budget, laptop build first; speech unchanged; cloud rejected. D-16's "offline as USP" framing superseded. Plan: `paper_notes/WORK.md` (M0–M10) and `paper_notes/EXPLANATION.md` (copied from the user's plan files).
+- **Phase 1 frozen:** pending files committed on `main` (`1e3bf14`, paper draft v1, viva prep, demo session logs) and tagged **`v1-offline-laptop`**. New branch `feature/tinyreach`; `paper/prep` merged into it (`735cb01`; conflicts in `LOG.md`, `README.md`, `todo.md` resolved by keeping both sides).
+- **Cleanup (D-23, user approved):** groups A–J removed from the working tree (caches; duplicate result files, checked by SHA-256; the Stage-1 cloud ASR benchmark; the Sarvam backend; rejected open-vocabulary weights and trial tools; RefCOCO, notebooks, COCO 2017 zips; phase-1-only research files, fig_01–13, tables 01–08; merged local branches). Everything stays at the tag and in the user's backup zip. Moved, not deleted: `openvocab_benchmark_2026-10-23.csv` (4 extra CPU rows, not identical to the EXP-06 copy) → `experiments/2026-10-23_open_vocab_comparison/openvocab_benchmark_2026-10-23_with_cpu_rows.csv`; three informal session logs → `experiments/2026-10-28_informal_demo_sessions/` (README: not citable).
+- **Code changes:** `create_transcriber()` accepts only `whisper`; `.env` loading removed (nothing needs it); `OpenVocabDetector` keeps only the `yoloe` kind (old kinds raise a clear error); `multilingual_benchmark.py` lost `sarvam` / `--allow-cloud`. `requirements.txt`: `sarvamai`, `python-dotenv`, `jiwer`, `ipykernel` removed.
+- **Tests:** module1 126 → 74, module2 226 → 210, all passing (removed tests covered deleted code).
+- **Docs:** `README.md` (this folder), `results/MANIFEST.md`, `REPRODUCIBILITY.md` rewritten for what remains; removal notes added to historical records (dataset, baselines, EXP-05/06/07/08/10 READMEs, paper draft README, claims C1/C3 evidence). Older LOG and decision entries keep their original paths.
+- **Results affected:** none. Next IDs: D-24, EXP-12, C25.
+
 ## 2026-10-27 — Paper draft v1 written
 - **What:** first full draft in IEEE conference format, following the faculty blueprint (Abstract, Introduction with RQ1–RQ4, Literature Survey with a related-work table, Methodology phase by phase with comparison tables and 4 algorithms, Results and Discussion, Conclusion with limitations and future work, 30 references). `paper/2026-10-27_draft_v1/` (`main.tex`, `references.bib`, `figures/`, `README.md`).
 - **Figures:** new script `results/scripts/generate_paper_figures_v1.py` (8 figures from the frozen EXP-03/05/06/08/09/10 files, including an updated full-system architecture diagram replacing the Stage-1 fig_01 for the paper). Writes only into the draft folder; `research/figures/` unchanged.

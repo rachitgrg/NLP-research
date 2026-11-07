@@ -1,5 +1,7 @@
 # Dataset record
 
+> **2026-11-07 (D-23): historical record.** The notebooks, `MODULE_2_WORK_SUMMARY.md`, `eda/`, `figures/`, RefCOCO (`data/raw/refcoco`, `refcoco_processed.csv`), tables 04–07 and figures fig_08–13 were removed from the working tree; they are kept at tag `v1-offline-laptop`. `data/processed/coco_processed.csv` is kept (phase-1 `train.py` reads it). Phase-2 data (NYU Depth V2, the 49-class COCO subset, the own-camera check) get their own records (`paper_notes/WORK.md` M1–M4).
+
 Produced by notebooks `module2_vision/notebooks/01_dataset_inspection.ipynb`, `02_data_preprocessing.ipynb` and `03_eda.ipynb` (Python 3.13.1 kernel, global Python; outputs dated 2026-09-15/16). Notebook narrative: `MODULE_2_WORK_SUMMARY.md`.
 
 ## ⚠ Correction (2026-10-21): RefCOCO expressions are counted twice

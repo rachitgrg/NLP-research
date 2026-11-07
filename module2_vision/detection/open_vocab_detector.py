@@ -8,16 +8,15 @@
 #       detections = detector.detect(frame)
 #       → [{"class_name", "class_id", "confidence", "bbox": [x1,y1,x2,y2]}]
 #
-# Supported model families (all via the installed Ultralytics package):
+# Supported model family (via the installed Ultralytics package):
 #
 #   kind        weights example          how a target is chosen
 #   ──────────  ───────────────────────  ───────────────────────────────
-#   "yoloe-pf"  yoloe-26s-seg-pf.pt      built-in vocabulary (no text
-#                                        encoder); target must be in it
 #   "yoloe"     yoloe-26s-seg.pt         text prompt → MobileCLIP encoder
-#   "world"     yolov8s-worldv2.pt       text prompt → CLIP ViT-B/32
 #
-# Text encoders are downloaded on first use into WEIGHTS_DIR
+# The prompt-free YOLOE ("yoloe-pf") and YOLO-World ("world") kinds were
+# compared in EXP-06 and rejected; their code was removed in phase 2
+# (D-23).  The text encoder is downloaded on first use into WEIGHTS_DIR
 # (module2_vision/weights/, gitignored) instead of Ultralytics' global
 # weights folder.
 # ─────────────────────────────────────────────────────────────
@@ -36,25 +35,25 @@ from config.config import WEIGHTS_DIR
 
 logger = logging.getLogger(__name__)
 
-KINDS = ("yoloe-pf", "yoloe", "world")
+KINDS = ("yoloe",)
+REMOVED_KINDS = ("yoloe-pf", "world")   # rejected in EXP-06, removed (D-23)
 
 
 def infer_kind(model_path: str | Path) -> str:
     """Guess the model family from the weights file name."""
     name = Path(model_path).name.lower()
-    if "world" in name:
-        return "world"
+    if "world" in name or (name.startswith("yoloe") and "-pf" in name):
+        raise ValueError(f"{model_path!r}: YOLO-World and prompt-free YOLOE are no longer supported (D-23)")
     if name.startswith("yoloe"):
-        return "yoloe-pf" if "-pf" in name else "yoloe"
+        return "yoloe"
     raise ValueError(f"Not an open-vocabulary model: {model_path!r}")
 
 
-# Text encoder each text-prompt family loads (paths relative to WEIGHTS_DIR);
-# any one of the alternatives is enough.  YOLOE-26 uses MobileCLIP2, older
-# YOLOE checkpoints MobileCLIP; YOLO-World uses CLIP ViT-B/32.
+# Text encoder each family loads (paths relative to WEIGHTS_DIR); any one
+# of the alternatives is enough.  YOLOE-26 uses MobileCLIP2, older YOLOE
+# checkpoints MobileCLIP.
 TEXT_ENCODER_FILES: dict[str, tuple[str, ...]] = {
     "yoloe": ("mobileclip2_b.ts", "mobileclip_blt.ts"),
-    "world": ("clip/ViT-B-32.pt",),
 }
 
 
@@ -89,9 +88,10 @@ def _download_into(weights_dir: Path) -> Iterator[None]:
     """
     Make Ultralytics store text-encoder files in ``weights_dir``.
 
-    CLIP uses ``ultralytics.nn.text_model.WEIGHTS_DIR``; MobileCLIP
-    downloads into the current directory.  Both are redirected only for
-    the duration of the block (no change to the user's global settings).
+    MobileCLIP downloads into the current directory (other text models
+    use ``ultralytics.nn.text_model.WEIGHTS_DIR``).  Both are redirected
+    only for the duration of the block (no change to the user's global
+    settings).
     """
     import ultralytics.nn.text_model as text_model
 
@@ -138,7 +138,6 @@ class OpenVocabDetector:
         self._device = device
         self._weights_dir = Path(weights_dir)
         self._target: str | None = None
-        self._target_indices: list[int] | None = None  # prompt-free: indices into the built-in vocabulary
         self._prompts: list[str] = []
 
         path = Path(model_path)
@@ -146,24 +145,15 @@ class OpenVocabDetector:
             path = self._weights_dir / path
         self.model_path = str(path)
 
-        from ultralytics import YOLOE, YOLOWorld  # type: ignore[import-untyped]
+        from ultralytics import YOLOE  # type: ignore[import-untyped]
 
         logger.info("Loading open-vocabulary model %s (kind=%s, device=%s)", path, self.kind, device)
-        self._model = YOLOWorld(str(path)) if self.kind == "world" else YOLOE(str(path))
-
-        # Built-in vocabulary of a prompt-free model (name → index).
-        self._vocab: dict[str, int] = {}
-        if self.kind == "yoloe-pf":
-            names = self._model.names
-            items = names.items() if isinstance(names, dict) else enumerate(names)
-            self._vocab = {_normalise(n): int(i) for i, n in items}
+        self._model = YOLOE(str(path))
 
     # ── Target selection ──────────────────────────────────────
 
     def supports(self, name: str) -> bool:
-        """True if this detector can search for ``name``."""
-        if self.kind == "yoloe-pf":
-            return self._vocab_index(name) is not None
+        """True if this detector can search for ``name`` (any non-empty word)."""
         return bool(name and name.strip())
 
     def set_target(
@@ -178,27 +168,20 @@ class OpenVocabDetector:
         ``prompts`` (optional) are the words actually given to the model,
         e.g. ``["watch", "wristwatch"]``; a hit for any of them is reported
         as ``class_name``.  Default: ``[class_name]``.
-        Text-prompt models encode the words (the first call downloads the
-        text encoder); prompt-free models look them up in their vocabulary
-        and skip words they don't know.
+        The words are encoded by the text encoder (the first call
+        downloads it).
         ``confidence`` (optional) replaces the confidence threshold.
         """
         if confidence is not None:
             self._confidence_threshold = confidence
         if class_name is None:
-            self._target, self._target_indices, self._prompts = None, None, []
+            self._target, self._prompts = None, []
             return
 
         target = _normalise(class_name)
         words = list(dict.fromkeys(_normalise(p) for p in (prompts or [class_name]) if p.strip()))
-        if self.kind == "yoloe-pf":
-            indices = [i for i in (self._vocab_index(w) for w in words) if i is not None]
-            if not indices:
-                raise ValueError(f"none of {words} is in this model's built-in vocabulary")
-            self._target_indices = sorted(set(indices))
-        else:
-            with _download_into(self._weights_dir):
-                self._model.set_classes(words)
+        with _download_into(self._weights_dir):
+            self._model.set_classes(words)
         self._target = target
         self._prompts = words
         logger.info("Open-vocabulary target %r, prompts %s (kind=%s)", target, words, self.kind)
@@ -208,17 +191,6 @@ class OpenVocabDetector:
         """Words currently given to the model for the target."""
         return list(self._prompts)
 
-    def _vocab_index(self, name: str) -> int | None:
-        """
-        Exact vocabulary match, then the plain "-s" singular ("keys" → "key").
-        No "-es" rule: it would turn "glasses" (spectacles) into "glass".
-        """
-        key = _normalise(name)
-        for candidate in (key, key[:-1] if key.endswith("s") else None):
-            if candidate and candidate in self._vocab:
-                return self._vocab[candidate]
-        return None
-
     # ── Inference ─────────────────────────────────────────────
 
     def detect(self, frame: np.ndarray) -> list[dict[str, Any]]:
@@ -226,16 +198,12 @@ class OpenVocabDetector:
         if self._target is None:
             raise RuntimeError("Call set_target() before detect()")
 
-        kwargs: dict[str, Any] = {}
-        if self._target_indices is not None:
-            kwargs["classes"] = self._target_indices
         results = self._model.predict(
             frame,
             imgsz=self._img_size,
             conf=self._confidence_threshold,
             device=self._device,
             verbose=False,
-            **kwargs,
         )
         detections: list[dict[str, Any]] = []
         if not results or results[0].boxes is None:
@@ -268,5 +236,5 @@ class OpenVocabDetector:
 
     @property
     def vocabulary(self) -> list[str] | None:
-        """Built-in vocabulary of a prompt-free model; None for text-prompt models (any word)."""
-        return sorted(self._vocab) if self.kind == "yoloe-pf" else None
+        """Built-in vocabulary; always None for text-prompt models (any word)."""
+        return None

@@ -1,14 +1,14 @@
 # Claims and limitations
 
-Every claim the paper might make, with the evidence behind it. Evidence labels (from `../PROJECT_AUDIT.md`): **[V]** verified by running code, **[M]** manual hardware test, **[R]** read from code or files, **[I]** inference. Only cite claims marked ✅.
+Every claim the paper might make, with the evidence behind it. Evidence labels (from the former `PROJECT_AUDIT.md`, at tag `v1-offline-laptop`): **[V]** verified by running code, **[M]** manual hardware test, **[R]** read from code or files, **[I]** inference. Only cite claims marked ✅.
 
 ## Claims
 
 | # | Claim | Status | Evidence |
 |---|---|---|---|
-| C1 | On a 10-utterance pilot, Sarvam Saaras v3 reached 2.0 % WER vs 4.5 % (Whisper Tiny) and 6.5 % (Whisper Base) | ✅ as a pilot only | [V] `experiments/2026-09-16_asr_benchmark/` |
+| C1 | On a 10-utterance pilot, Sarvam Saaras v3 reached 2.0 % WER vs 4.5 % (Whisper Tiny) and 6.5 % (Whisper Base) | ✅ as a pilot only | [V] `experiments/2026-09-16_asr_benchmark/` (removed from the working tree in D-23; at tag `v1-offline-laptop`) |
 | C2 | The rule parser preserved intent/object/attributes on all 10 utterances for Sarvam and Whisper Tiny output (90 % complete for Whisper Base) | ✅ as a pilot only | [V] same, re-run 2026-10-21 |
-| C3 | Spoken requests in English and Hindi led to the correct target being searched for | ✅ functional, n = 1 tester | [M] `experiments/2026-10-20_manual_hardware_test/` |
+| C3 | Spoken requests in English and Hindi led to the correct target being searched for | ✅ functional, n = 1 tester | [M] `experiments/2026-10-20_manual_hardware_test/` (removed from the working tree in D-23; at tag `v1-offline-laptop`) |
 | C4 | The fine-tuned 15-class YOLOv8n reaches mAP50 0.481 on a COCO train2014 hold-out | ❌ **superseded by C24 (2026-10-27)**: the hold-out overlaps the stock model's training data; on clean val2017 the fine-tuned model reaches 0.444. Cite C24 instead | `experiments/2026-10-20_yolov8n_15class_finetune/` |
 | C5 | Target-specific threshold + temporal smoothing removes most detection dropouts (e.g. 22 → 0 lost events at 2 m) | ✅ indicative, 1 run per scene | [M]+[V] `experiments/2026-10-20_desk_detection_trials/` |
 | C6 | The fine-tuned model detects a bottle near a face more often than stock YOLOv8n | ⚠ 2 scenes, separate runs. Contradicted on 5,000 COCO images by C24 (stock better for bottle and every other class); cite only as a desk observation, if at all | [M] same |

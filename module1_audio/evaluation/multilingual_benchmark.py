@@ -14,7 +14,8 @@
 # Backend specs:
 #   whisper:<size>        Whisper, language auto-detected
 #   whisper:<size>+hint   Whisper, told the recording's language
-#   sarvam                Sarvam cloud API (paid; needs --allow-cloud)
+# (The Sarvam cloud backend used in EXP-08 was removed in phase 2, D-23;
+#  its frozen results stay in research/experiments/.)
 #
 # Output (never overwrites):
 #   evaluation/runs/multilingual_<date_time>.csv          one row per clip × backend
@@ -63,9 +64,9 @@ def parse_backend(spec: str) -> dict:
     hint = spec.endswith("+hint")
     base = spec[: -len("+hint")] if hint else spec
     backend, _, size = base.partition(":")
-    if backend not in ("whisper", "sarvam"):
+    if backend != "whisper":
         raise ValueError(f"unknown backend in {spec!r}")
-    if backend == "whisper" and not size:
+    if not size:
         raise ValueError(f"{spec!r}: give a Whisper size, e.g. whisper:large-v3")
     return {"name": spec, "backend": backend, "model_size": size or None, "hint": hint}
 
@@ -106,14 +107,10 @@ def summarise(rows: list[dict]) -> list[dict]:
     return out
 
 
-def _make_transcriber(b: dict, language: str | None, allow_cloud: bool, device: str | None):
+def _make_transcriber(b: dict, language: str | None, device: str | None):
     from speech.transcriber_factory import create_transcriber
 
-    if b["backend"] == "sarvam":
-        if not allow_cloud:
-            raise SystemExit("sarvam is a paid cloud API: add --allow-cloud to include it.")
-        return create_transcriber("sarvam", offline=False)
-    return create_transcriber("whisper", offline=asr_config.OFFLINE_MODE, model_size=b["model_size"],
+    return create_transcriber("whisper", local_files_only=asr_config.OFFLINE_MODE, model_size=b["model_size"],
                               language=language or "auto", device=device)
 
 
@@ -132,7 +129,6 @@ def main() -> None:
     parser.add_argument("--languages", nargs="*", help="Only these language codes")
     parser.add_argument("--limit", type=int, default=0, help="First N clips only (smoke test)")
     parser.add_argument("--device", default=None, help="cuda / cpu (default: auto)")
-    parser.add_argument("--allow-cloud", action="store_true", help="Allow the paid Sarvam API")
     args = parser.parse_args()
 
     manifest = Path(args.manifest)
@@ -160,9 +156,9 @@ def main() -> None:
         languages = sorted({c["language"] for c in clips}) if b["hint"] else [None]
         for language in languages:
             t0 = time.perf_counter()
-            transcriber = _make_transcriber(b, language, args.allow_cloud, args.device)
+            transcriber = _make_transcriber(b, language, args.device)
             load_times[f"{b['name']}/{language or 'auto'}"] = round(time.perf_counter() - t0, 2)
-            devices[b["name"]] = getattr(transcriber, "device", "cloud")
+            devices[b["name"]] = getattr(transcriber, "device", "")
             todo = [c for c in clips if language is None or c["language"] == language]
             for c in todo:
                 audio = manifest.parent / c["audio_file"] if not Path(c["audio_file"]).is_absolute() else Path(c["audio_file"])

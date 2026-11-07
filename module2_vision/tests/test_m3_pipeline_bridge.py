@@ -19,7 +19,7 @@ import pipeline.m3_pipeline as bridge
 
 _MODULE1_DEPS = all(
     importlib.util.find_spec(name) is not None
-    for name in ("sarvamai", "spacy")
+    for name in ("faster_whisper", "spacy")
 )
 
 

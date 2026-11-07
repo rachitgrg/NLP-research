@@ -43,7 +43,7 @@
 # Module 1 uses sys.path manipulation and has its own virtualenv.
 # To avoid hard coupling, this module uses a try/except import so
 # that M3 still works in isolation (e.g. via --target CLI flag)
-# even when Module 1's dependencies (spaCy, sarvam-ai, etc.) are
+# even when Module 1's dependencies (spaCy, faster-whisper, etc.) are
 # not installed in the M3 venv.
 # ─────────────────────────────────────────────────────────────
 
@@ -75,7 +75,7 @@ def _try_import_module1() -> None:
     """
     global MODULE1_AVAILABLE, _HearingPipeline
 
-    from config.config import MODULE1_ROOT, PROJECT_ROOT
+    from config.config import MODULE1_ROOT
 
     module1_root = MODULE1_ROOT
 
@@ -91,16 +91,6 @@ def _try_import_module1() -> None:
         sys.path.insert(0, module1_str)
 
     try:
-        # Load the project-root .env so SARVAM_API_KEY is available
-        # (only used when ASR_BACKEND=sarvam)
-        from pathlib import Path as _P
-        try:
-            from dotenv import load_dotenv  # type: ignore
-            _env = _P(PROJECT_ROOT) / ".env"
-            load_dotenv(dotenv_path=_env, override=False)
-        except ImportError:
-            pass  # python-dotenv not installed — rely on shell env vars
-
         # Module 1 and Module 3 both have a top-level package named
         # "pipeline", so `from pipeline.hearing_pipeline import ...` would
         # resolve to THIS package and fail.  Load Module 1's file directly
@@ -246,7 +236,7 @@ def run_voice_pipeline(audio_path: str) -> dict[str, Any] | None:
         raise RuntimeError(
             "Module 1 (HearingPipeline) is not available. "
             "Make sure Module 1 dependencies are installed (root requirements.txt:\n"
-            "faster-whisper, spaCy + en_core_web_sm; sarvamai only for ASR_BACKEND=sarvam).\n"
+            "faster-whisper, spaCy + en_core_web_sm).\n"
             "Or use --target <object> to skip voice input."
         )
 

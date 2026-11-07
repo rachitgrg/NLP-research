@@ -111,16 +111,14 @@ module2_vision/
 │   └── test_m3_integration.py # Integration test suite
 │
 ├── tools/
-│   ├── detection_trials.py    # Controlled webcam detection trials (measurement tool)
-│   └── results/               # detection_trials_<date>.csv (one row per run + settings);
-│                              # detection_trials.csv = frozen 2026-10-20 runs
+│   ├── offline_check.py       # lists every model file the configuration needs
+│   └── results/               # session_latency_<date>.csv (assistant --scenario)
 │
 ├── training/                  # YOLOv8n fine-tuning (see training/README.md)
 │   ├── train.py, test_model.py, dataset.yaml, results_summary.txt
 │   ├── job.sh, run_training.bat
 │   └── runs/                  # Ultralytics output incl. weights/best.pt (gitignored)
 │
-├── notebooks/                 # COCO + RefCOCO inspection, preprocessing, EDA (see notebooks/README.md)
 ├── weights/                   # pretrained yolov8n.pt etc. (gitignored)
 ├── assistant.py               # Dedicated voice-first assistant runner for blind users
 ├── main.py                    # Multi-mode entry point (M2, M3, M4/M5 --navigate)
@@ -323,8 +321,8 @@ python main.py --voice
 # Record 8s
 python main.py --voice --duration 8
 ```
-> Requires Module 1 dependencies (spaCy, sarvam-ai, python-dotenv) and
-> a valid `SARVAM_API_KEY` in the project-root `.env`.
+> Requires Module 1 dependencies (spaCy, faster-whisper) and a cached
+> Whisper model (see `tools/offline_check.py`).
 
 ### M3 terminal output examples
 

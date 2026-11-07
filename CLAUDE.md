@@ -1,38 +1,38 @@
 # CLAUDE.md
 
 Assistive object finder for visually impaired users: voice request → camera detection → spoken direction guidance.
-Research record (source of truth for the paper): `research/` (start at `research/README.md`). Verified system status: `research/PROJECT_AUDIT.md`. Planned work: `research/paper_notes/IMPLEMENTATION_ROADMAP.md`.
+Research record (source of truth for the paper): `research/` (start at `research/README.md`).
+
+**Phase 2 (TinyReach, from 2026-11-07, branch `feature/tinyreach`):** our own tiny detector (pico-A, 49 indoor COCO classes) and distance model under a microcontroller budget, laptop build first; speech unchanged (D-22). Plan, milestone by milestone: `research/paper_notes/WORK.md` (its §1 rules apply: one milestone at a time, then wait for the user's OK). Reasoning: `research/paper_notes/EXPLANATION.md`. Phase 1 is frozen at tag `v1-offline-laptop`.
+Next free IDs: **D-24, EXP-12, C25** (check the files before using one).
 
 ## Layout
-- `module1_audio/`: all sound. Mic capture, speech → English (on-device Whisper by default, `speech/transcriber_factory.py`; Sarvam opt-in), spaCy rule parser, ASR benchmark (`evaluation/`), speech output (`audio_feedback/`, settings in `audio_feedback/tts_config.py`). Entry: `main.py`.
-- `module2_vision/`: all vision. Detection, matching, guidance, navigation, voice bridge (`pipeline/m3_pipeline.py`), trial tool (`tools/`). Entry points: `main.py` (flags `--target/--voice/--navigate`), `assistant.py` (voice-first).
-  - `training/`: `train.py` (15-class YOLOv8n fine-tune), `test_model.py`, `runs/` (gitignored; `runs/train/weights/best.pt` is the default model).
-  - `notebooks/`: 01 inspection, 02 preprocessing, 03 EDA (run with `notebooks/` as the working directory).
-  - `weights/`: pretrained `yolov8n.pt` (gitignored).
-- `data/` (gitignored, override with the `DATA_DIR` env var): `raw/coco2014`, `raw/refcoco` (read-only downloads), `processed/` (notebook 02 CSVs), `yolo_dataset/` (hard links + labels from `train.py`).
+- `module1_audio/`: all sound. Mic capture, speech → English (on-device Whisper, `speech/transcriber_factory.py`; the only backend since D-23), spaCy rule parser, EXP-08 multilingual benchmark (`evaluation/`), speech output (`audio_feedback/`, settings in `audio_feedback/tts_config.py`). Entry: `main.py`.
+- `module2_vision/`: all vision. Detection, matching, guidance, navigation, voice bridge (`pipeline/m3_pipeline.py`), offline pre-flight (`tools/offline_check.py`). Entry points: `main.py` (flags `--target/--voice/--navigate`), `assistant.py` (voice-first). Phase 2 uses it as the laptop profile, teacher and baselines.
+  - `training/`: `train.py` (15-class YOLOv8n fine-tune), `test_model.py`, `evaluate_baseline.py` (EXP-11), `runs/` (gitignored; `runs/train/weights/best.pt` is the default model).
+  - `weights/` (gitignored): `yolov8n.pt`, `yolo26n.pt`, `yoloe-26s-seg.pt` + `mobileclip2_b.ts` (open vocabulary).
+- `module3_edge/` (phase 2, created in M1): every package name starts with `edge_` (`edge_config`, `edge_calib`, `edge_data`, `edge_distance`, `edge_detectors`, `edge_bench`, `edge_export`, `edge_training`, `edge_voice`, `edge_runtime`) so none clashes with a module1/module2 package. Layout: `research/paper_notes/WORK.md` §4.
+- `data/` (gitignored, override with the `DATA_DIR` env var): `raw/coco2014`, `raw/coco2017` (val2017 + annotations), `raw/nyu_depth_v2` (read-only downloads), `processed/coco_processed.csv` (phase-1 `train.py` input), `yolo_dataset/` (hard links + labels from `train.py`), `yolo_val2017_15cls/`, `yolo_val2017_coco80/`.
 - `research/`: paper source of truth. See *Research record* below.
-- `_to_delete/`: items awaiting the user's review. Don't use them or delete them without asking.
 
 ## Environment
-- Use the root `.venv` (Python 3.13, CUDA torch, voice + vision deps): `.\.venv\Scripts\python`. Training and notebooks ran under the global Python 3.13 (pandas, scikit-learn, ipykernel are not yet in `.venv`).
-- Secrets: the root `.env` (`SARVAM_API_KEY`, only needed for `ASR_BACKEND=sarvam`). Never print, commit, or copy it. `.env.example` holds names only.
-- Offline by default (D-16): `OFFLINE_MODE=true` blocks model downloads and library network calls. Speech settings: `ASR_BACKEND` (whisper|sarvam), `ASR_MODEL_SIZE`, `ASR_LANGUAGE` (`module1_audio/speech/asr_config.py`); replies: `REPLY_LANGUAGE` (`module2_vision/config/config.py`, phrases in `guidance/phrases.py`). To fetch a new model once, set `OFFLINE_MODE=false` (ask first: it is a download).
+- Use the root `.venv` (Python 3.13, CUDA torch, voice + vision deps): `.\.venv\Scripts\python`. Phase-1 training ran under the global Python 3.13 (pandas, scikit-learn are not in `.venv`; phase 2 uses numpy/torch/csv instead). Also not installed: `onnx`, `onnxslim`, `pycocotools`, `transformers`, `h5py`, `scipy`.
+- Secrets: none needed since the Sarvam backend was removed (D-23). A root `.env` may still exist: never read, print, commit or copy it.
+- Offline by default (D-16): `OFFLINE_MODE=true` blocks model downloads and library network calls. Speech settings: `ASR_BACKEND` (whisper), `ASR_MODEL_SIZE`, `ASR_LANGUAGE` (`module1_audio/speech/asr_config.py`); replies: `REPLY_LANGUAGE` (`module2_vision/config/config.py`, phrases in `guidance/phrases.py`). To fetch a new model once, set `OFFLINE_MODE=false` (ask first: it is a download).
 
 ## How to run
 - Voice only: `cd module1_audio; ..\.venv\Scripts\python main.py`
 - Assistant: `cd module2_vision; ..\.venv\Scripts\python main.py --target bottle --navigate` (desk test: add `--no-obstacles`) or `..\.venv\Scripts\python assistant.py`
 - Offline pre-flight: `cd module2_vision; ..\.venv\Scripts\python tools\offline_check.py` (lists every model file the configuration needs; exit 1 if one is missing).
-- Multilingual ASR (EXP-08): record with `cd module1_audio; ..\.venv\Scripts\python evaluation\record_multilingual.py --language hi --speaker S01`, run `evaluation\multilingual_benchmark.py --backends whisper:large-v3 whisper:large-v3+hint` (`sarvam --allow-cloud` is paid; ask first). Writes dated `evaluation/runs/multilingual_<date_time>.*`.
-- ASR benchmark: `cd module1_audio; ..\.venv\Scripts\python evaluation\evaluate_models.py` (calls the paid Sarvam API; ask first). Writes `evaluation/runs/results_<date_time>.csv`; `evaluation/results.csv` is the 2026-09-16 run of record and is never written. Plot or score a run with `plot_results.py --results <csv>` / `semantic_eval.py --results <csv>`.
-- Detection trials: `cd module2_vision; ..\.venv\Scripts\python tools\detection_trials.py --scene "<name>"` (appends to `tools/results/detection_trials_<date>.csv` with the settings used; `detection_trials.csv` is the frozen 2026-10-20 record)
-- Open-vocabulary (R3): benchmark `tools\openvocab_benchmark.py`; desk trials `tools\openvocab_trials.py --target watch --scene "<name>"` (all models on the same recorded frames; nothing saved to disk; `--prompts a b a+b` compares prompt words, EXP-07). Weights and text encoders live in `module2_vision/weights/`; `OpenVocabDetector` downloads text encoders there, not to Ultralytics' global folder.
+- Multilingual ASR (EXP-08): record with `cd module1_audio; ..\.venv\Scripts\python evaluation\record_multilingual.py --language hi --speaker S01`, run `evaluation\multilingual_benchmark.py --backends whisper:large-v3 whisper:large-v3+hint`. Writes dated `evaluation/runs/multilingual_<date_time>.*`.
+- Open-vocabulary weights and the text encoder live in `module2_vision/weights/`; `OpenVocabDetector` (YOLOE text prompt only since D-23) downloads text encoders there, not to Ultralytics' global folder. The phase-1 trial tools (`detection_trials.py`, `openvocab_*.py`) and the Stage-1 cloud ASR benchmark are at tag `v1-offline-laptop`.
 - Training: `cd module2_vision\training; python train.py` (ask first; overwrites `runs/train/`)
 - Clean detector baseline (R2): `cd module2_vision\training; ..\..\.venv\Scripts\python evaluate_baseline.py` (needs `data/raw/coco2017/val2017` + `annotations/instances_val2017.json`; writes dated `training/eval/baseline_val2017_<date_time>.*`)
-- Paper tables/figures: `.\.venv\Scripts\python research\results\scripts\generate_tables.py --out <scratch>` (without `--out` it overwrites committed outputs; ask first)
+- Paper tables/figures: `.\.venv\Scripts\python research\results\scripts\generate_offline_tables.py --out <scratch>` (tables 09–11) and `generate_architecture_figure.py` (fig_14); without `--out` they rewrite committed outputs (ask first)
 
 ## Tests
-- `cd module1_audio; ..\.venv\Scripts\python -m pytest tests -q` (121 tests on 2026-10-23)
-- `cd module2_vision; ..\.venv\Scripts\python -m pytest tests -q` (214 tests on 2026-10-23)
+- `cd module1_audio; ..\.venv\Scripts\python -m pytest tests -q` (74 tests on 2026-11-07)
+- `cd module2_vision; ..\.venv\Scripts\python -m pytest tests -q` (210 tests on 2026-11-07)
 - Tests mock the camera, YOLO, Whisper and TTS. The `no_network` fixture (both conftests) fails a test that opens a connection. Hardware behaviour needs a manual run; `assistant.py --scenario <name>` logs per-stage timings to `tools/results/session_latency_<date>.csv`.
 
 ## Conventions
@@ -68,6 +68,6 @@ Research record (source of truth for the paper): `research/` (start at `research
 
 ## Safety rules
 - Never commit `.env` or raw datasets (`data/` is gitignored; keep it that way).
-- Never delete or overwrite `data/`, `module2_vision/training/runs/`, `*.pt`, notebooks, or `research/` outputs.
+- Never overwrite `data/`, `module2_vision/training/runs/`, `*.pt`, or `research/` outputs. Deleting anything requires the user's approval; tag `v1-offline-laptop` and the backup copy hold phase 1.
 - Ask before installing packages, downloading weights or datasets, or (re)training.
 - Don't claim distance or navigation accuracy that hasn't been measured. Check `research/paper_notes/claims_and_limitations.md` before stating results.

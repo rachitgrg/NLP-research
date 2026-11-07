@@ -19,12 +19,14 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-13 | Open-vocabulary fallback: YOLOE-26s text prompt, alongside the closed-set model | 2026-10-23 | Active |
 | D-14 | Prompt map: "keys"/"key" → model prompt `bunch of keys` | 2026-10-23 | Active (approved by the user 2026-10-23) |
 | D-15 | On-device speech recognition (faster-whisper, translate) replaces Sarvam; Sarvam opt-in and paper baseline | 2026-10-23 | Active; model size decided 2026-10-27: large-v3 + language hint (EXP-08 run 1) |
-| D-16 | Fully offline by default (project USP); laptop prototype for the paper, phone/glasses later | 2026-10-23 | Active (user direction) |
+| D-16 | Fully offline by default (project USP); laptop prototype for the paper, phone/glasses later | 2026-10-23 | Offline-by-default still active; **"offline as the USP" framing superseded by D-22** (2026-11-07) |
 | D-17 | Spoken replies in the user's language: phrase table + installed voice, else English | 2026-10-23 | Active; Hindi table reviewed and Hindi voice working 2026-10-27; Urdu → Hindi since D-21 |
 | D-18 | Paper scope: evaluate Hindi and English only; Sarvam baseline only within its free credit | 2026-10-25 | Active (user direction) |
 | D-19 | EXP-08 evaluated in a quiet room only; noisy condition dropped | 2026-10-27 | Active (user direction) |
 | D-20 | Arrival area per target (watch 3 %, keys 9 %, else 22 %); arrival spoken only when confirmed | 2026-10-27 | Active (heuristic, one probe per object) |
 | D-21 | A request detected as Urdu gets Hindi replies | 2026-10-27 | Active (user direction) |
+| D-22 | Phase 2 (TinyReach): tiny detector + own distance model under a microcontroller budget; laptop build first; speech unchanged; cloud rejected | 2026-11-07 | Active (user direction, after mentor review) |
+| D-23 | Phase-1 cleanup scope (M0): deletion groups A–J | 2026-11-07 | Done (user approved) |
 
 ---
 
@@ -119,6 +121,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Decided 2026-10-27 (same day, all sizes + Sarvam):** by the EXP-08 rule, **large-v3 with the language given** for Hindi and English. English: 90.0 % within 2 s (auto 91.7 % has a 2.22 s clip). Hindi: tied with medium at 90.0 %. Fallback for smaller devices: medium+hint (1.5 GB; 90.0 % HI, 86.7 % EN, 0.35 s). The cost of going offline: 5–6 points below Sarvam (95.8 %). The AI4Bharat route is not pursued for now (medium and large-v3 both reach 90 % in Hindi; it would need an install). No noisy re-check (D-19).
 
 ### D-16 · Offline by default; laptop prototype for the paper
+- **Framing superseded by D-22 (2026-11-07):** offline operation stays the default (a microcontroller has no network anyway), but it is no longer the selling point; the contribution is the own distance model and its chip fit.
 - **Decision (2026-10-23, user direction):**
   - Every session runs without internet. `OFFLINE_MODE` (default on) sets `YOLO_OFFLINE`, `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE` before model libraries load, which stops Ultralytics' online check, telemetry and auto-update.
   - Missing model files fail fast (`module2_vision/tools/offline_check.py` is the pre-flight).
@@ -161,3 +164,28 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Why:** with language detection on (`ASR_LANGUAGE=auto`, the default), Whisper large-v3 labelled 21 of 60 Hindi clips as Urdu in EXP-08, although all 21 gave the right object (C23). There is no Urdu table, so those users got English replies; this happened in 3 of 4 of the user's informal sessions on 2026-10-27. Spoken Hindi and Urdu are largely mutually intelligible, and the project's Hindi table is the closer match.
 - **Alternatives rejected:** a fixed default language (`ASR_LANGUAGE=hi`) would make English speakers change a setting; no change would leave the problem as a limitation.
 - **Limits:** an Urdu speaker gets Hindi (Devanagari-based TTS) replies, not Urdu; untested with Urdu speakers. Not yet re-run on hardware; a desk check in auto mode is pending.
+
+### D-22 · Phase 2 (TinyReach): tiny detector + own distance model under a microcontroller budget
+- **Decision (2026-11-07, user direction after the mentor's second review):**
+  - Build and evaluate our own parts: a scaled-down YOLO26 detector ("pico-A", 49 indoor COCO classes, trained from scratch) and a distance model (pinhole prior + small learned correction) that drives guidance and arrival.
+  - Every part we build must fit a microcontroller-class budget, measured by a chip-fit report (int8 size, working memory, single-thread CPU latency). The laptop build comes first; a real board only after the mentor approves.
+  - Speech recognition and the parser are unchanged (Whisper on the laptop; not the research focus). Cloud services are rejected.
+  - New code lives in `module3_edge/` (packages prefixed `edge_`); `module1_audio` and `module2_vision` stay as the laptop profile, teacher and baselines.
+- **Why:** the mentor's review rejected the offline laptop version as not novel (all models pre-built) and not deployable on a microcontroller, and asked for a model of our own, e.g. for distance. EXP-11 showed the 15-class fine-tune gave no gain over stock YOLOv8n (C24), and D-20 showed that box area is not distance.
+- **Plan and reasoning:** `paper_notes/WORK.md` (milestones M0–M10), `paper_notes/EXPLANATION.md`.
+- **Supersedes:** the "offline as USP" framing of D-16.
+
+### D-23 · Phase-1 cleanup scope (M0)
+- **Decision (2026-11-07, user approved the list):** phase 1 was committed on `main` and tagged `v1-offline-laptop`; work continues on `feature/tinyreach` (with `paper/prep` merged). Removed from the working tree (all kept at the tag and in the user's backup zip):
+  - **A** caches (`__pycache__/`, `.pytest_cache/`).
+  - **B** result files duplicated byte-for-byte (SHA-256) in `experiments/`: `module1_audio/evaluation/runs/*`, `module2_vision/tools/results/` trial CSVs, `module2_vision/training/eval/baseline_val2017_*`. The one non-identical file (`openvocab_benchmark_2026-10-23.csv`, 4 extra CPU rows) was moved to EXP-06 as `openvocab_benchmark_2026-10-23_with_cpu_rows.csv`.
+  - **C** the three informal session logs were moved to `experiments/2026-10-28_informal_demo_sessions/`.
+  - **D** the Stage-1 cloud ASR benchmark (`evaluate_models.py`, `graph.py`, `plot_results.py`, `semantic_eval.py`, `metrics.py`, `whisper_adapter.py`, gold/reference/result CSVs, chart, 10 sample WAVs, and their tests). `record_samples.py` kept (imported by `record_multilingual.py`).
+  - **E** the Sarvam cloud backend (`sarvam_stt.py`, its tests, the `sarvam` option in the factory, config, bridge, offline check and benchmark, `SARVAM_API_KEY`, `.env` loading). `.env` itself kept on disk (user's choice).
+  - **F** rejected open-vocabulary models and trial tools: `yolov8s-worldv2.pt`, `clip/`, `yoloe-26s/26n-seg-pf.pt`, `last.pt`; `tools/openvocab_benchmark.py`, `openvocab_trials.py`, `detection_trials.py` and tests; the `world` / `yoloe-pf` kinds of `OpenVocabDetector`.
+  - **G** RefCOCO (`data/raw/refcoco`, `refcoco_processed.csv`), `module2_vision/notebooks/`, `data/raw/coco2017/_zips/`.
+  - **H** phase-1-only research files: EXP-01, EXP-02, EXP-04 folders, `PROJECT_AUDIT.md`, `dataset/eda/`, `dataset/figures/`, `MODULE_2_WORK_SUMMARY.md`, `STAGE_1_RESEARCH_FINDINGS.md`, fig_01–13, tables 01–08 and their scripts, and the paper notes `PAPER_RESULTS_DISCUSSION.md`, `FACULTY_DEMO_SUMMARY.md`, `MENTOR_SUMMARY_2026-10-27.md`, `VIVA_PREP_2026-10-28.md`, `IMPLEMENTATION_ROADMAP.md`.
+  - **I** `_to_delete/` (already gone). **J** local branches `feature/offline-multilingual`, `fix/integration-repairs`, `paper/prep` (all merged; remote branches untouched).
+  - `requirements.txt`: `sarvamai`, `python-dotenv`, `jiwer`, `ipykernel` removed (no users left). `pandas`/`scikit-learn` kept (`training/train.py`).
+- **Why:** one source of truth for phase 2; phase-1 evidence stays reachable at the tag. Older LOG, decision and experiment entries keep their original paths as history.
+- **Effect on results:** none. Frozen experiment files were not changed. Test counts after the cleanup: module1 126 → 74, module2 226 → 210 (removed tests belonged to deleted code).

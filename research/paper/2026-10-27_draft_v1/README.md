@@ -1,5 +1,7 @@
 # Paper draft v1 (2026-10-27)
 
+> **2026-11-07 (D-23):** some sources listed below (EXP-02 folder, `figures/fig_13`) were removed from the working tree; they are kept at tag `v1-offline-laptop`. The draft itself is unchanged.
+
 First full draft of the paper, written in the IEEE conference format of the Stage-1 paper and following the faculty blueprint (Abstract, Introduction, Literature Survey, Methodology, Results and Discussion, Conclusion, References).
 
 **Working title:** *An Offline, Multilingual Voice-Driven Object Finder with Real-Time Spoken Guidance for Visually Impaired Users* (to confirm with the mentor; `../../paper_notes/outline.md`).

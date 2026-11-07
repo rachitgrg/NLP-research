@@ -5,7 +5,7 @@
 #   table_11  EXP-10 speed without a GPU (Whisper and detectors)
 # Inputs are the frozen copies in research/experiments/ (never the live
 # module folders), so the tables stay tied to the recorded runs.
-# Writes only tables 09-11; tables 01-08 come from generate_tables.py.
+# Writes only tables 09-11 (tables 01-08 and generate_tables.py were removed in D-23; tag v1-offline-laptop).
 # Usage (project root): .\.venv\Scripts\python research\results\scripts\generate_offline_tables.py [--out <folder>]
 import os
 import csv

@@ -1,5 +1,7 @@
 # EXP-06 · Open-vocabulary detectors: speed, vocabulary, desk accuracy (roadmap R3)
 
+> **2026-11-07 (D-23):** the trial tools named below (`tools/openvocab_benchmark.py`, `tools/openvocab_trials.py`, `tools/detection_trials.py`) and the rejected weights (`yolov8s-worldv2.pt`, `clip/`, `yoloe-26*-seg-pf.pt`) were removed from the working tree; the tools are kept at tag `v1-offline-laptop`. The results here are unchanged.
+
 **Status:** complete (2026-10-23). Part A: speed + vocabulary. Part B: desk accuracy on watch / keys / slippers. **Outcome:** YOLOE-26s text prompt chosen as the open-vocabulary fallback (`decisions.md` D-13) and integrated into the app.
 
 | | |

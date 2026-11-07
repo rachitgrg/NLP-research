@@ -137,7 +137,7 @@ def parse_args() -> argparse.Namespace:
         default=False,
         help=(
             "M3: record a microphone utterance and use Module 1 "
-            "(HearingPipeline + Sarvam AI) to extract the target object. "
+            "(HearingPipeline + offline Whisper) to extract the target object. "
             "Requires Module 1 dependencies to be installed. "
             "Mutually exclusive with --target."
         ),

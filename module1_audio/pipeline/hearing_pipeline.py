@@ -6,7 +6,7 @@
 #   audio file
 #       ↓
 #   Speech recogniser    →  English text  (+ detected language)
-#   (offline Whisper by default; Sarvam opt-in — speech/transcriber_factory.py)
+#   (offline Whisper — speech/transcriber_factory.py)
 #       ↓
 #   Query Parser          →  intent, object, attributes, keywords
 #       ↓

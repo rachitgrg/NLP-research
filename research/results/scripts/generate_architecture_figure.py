@@ -1,6 +1,6 @@
 # generate_architecture_figure.py
 # fig_14: architecture of the offline multilingual system (state of 2026-10-27).
-# Replaces fig_01 (Stage 1 only) in the paper; fig_01 is kept as the Stage-1 record.
+# Replaced fig_01 (Stage 1 only) in the paper; fig_01 was removed in D-23 (tag v1-offline-laptop).
 # Drawn from the code and decisions D-02, D-06, D-07, D-13 to D-17, D-20; no data input.
 # Usage (project root): .\.venv\Scripts\python research\results\scripts\generate_architecture_figure.py [--out <folder>]
 import os

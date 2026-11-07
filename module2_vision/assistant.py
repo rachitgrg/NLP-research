@@ -5,7 +5,7 @@
 # Voice-first assistant designed for blind and visually impaired users:
 #   1. Welcomes user via voice ("What object are you looking for?")
 #   2. Records microphone audio and runs Module 1's HearingPipeline
-#      (Sarvam AI / Whisper + spaCy query parser) to extract target.
+#      (offline Whisper + spaCy query parser) to extract target.
 #   3. Confirms target or alerts if class is unsupported.
 #   4. Activates camera, runs YOLOv8 detection + spatial zoning +
 #      obstacle avoidance corridor analysis.

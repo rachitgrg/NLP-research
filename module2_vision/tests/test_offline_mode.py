@@ -34,11 +34,9 @@ def test_offline_flags_not_set_when_disabled(monkeypatch):
 
 
 def test_required_files_per_model_kind(tmp_path):
-    assert len(required_files("yoloe-26s-seg-pf.pt", tmp_path)) == 1          # no text encoder
     yoloe = required_files("yoloe-26s-seg.pt", tmp_path)
+    assert len(yoloe) == 2                                                   # weights + text encoder
     assert Path(yoloe[1][0]).name == "mobileclip2_b.ts"
-    world = required_files("yolov8s-worldv2.pt", tmp_path)
-    assert world[1] == (str(tmp_path / "clip/ViT-B-32.pt"),)
 
 
 def test_missing_files_reports_only_absent(tmp_path):

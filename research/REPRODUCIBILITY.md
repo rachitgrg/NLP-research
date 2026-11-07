@@ -1,60 +1,41 @@
 # Reproducibility and Data Provenance
 
-This document gives the environment and the steps to reproduce the Stage-1 benchmarks, the dataset processing and the detector training.
+This document gives the environment and the steps to reproduce the phase-1 experiments and the detector training. Phase-2 commands are added as the milestones in `paper_notes/WORK.md` land.
 
-> Updated 2026-10-21 for the new repository layout (old → new paths: `README.md` in this folder). The original Stage-1 version (2026-09-16) is in git history at tag `pre-restructure-2026-10-21`.
-> Since 2026-10-22 the ASR benchmark and the detection trials write new dated files and never touch earlier results. Training, the notebooks and the figure scripts (without `--out`) still overwrite their outputs. The versions of record are the frozen copies in `research/experiments/`; record new runs as new dated experiments.
+> Updated 2026-11-07 for the M0 cleanup (D-23). The Stage-1 cloud ASR benchmark (EXP-02: `evaluate_models.py`, `plot_results.py`, `semantic_eval.py`, the 10 sample WAVs), the dataset notebooks 01–03, RefCOCO and the Stage-1 figure/table scripts were removed from the working tree. Their reproduction steps are in this file at tag `v1-offline-laptop` (`git show v1-offline-laptop:research/REPRODUCIBILITY.md`); the earlier 2026-09-16 version is at tag `pre-restructure-2026-10-21`.
+> Experiment scripts write new dated files and never touch earlier results. Training still overwrites its run folder. The versions of record are the frozen copies in `research/experiments/`; record new runs as new dated experiments.
 
 ## 1. Environment
 - **Operating System:** Windows
 - **Python Version:** 3.13.1
-- **Environment:** root `.venv`, set up from `requirements.txt` (see the root `README.md`). Training and notebooks 01–03 ran under the global Python 3.13 (see `requirements.txt`, "Training + notebooks").
+- **Environment:** root `.venv`, set up from `requirements.txt` (see the root `README.md`). Phase-1 training ran under the global Python 3.13 (see `requirements.txt`, "Training").
 - **Models:**
-  - Sarvam AI Saaras v3 (Cloud API; needs `SARVAM_API_KEY` in the root `.env`)
-  - OpenAI Whisper Tiny (Local, `faster-whisper` implementation)
-  - OpenAI Whisper Base (Local, `faster-whisper` implementation)
-  - spaCy `en_core_web_sm` (Local NLP parsing)
-  - Ultralytics YOLOv8n (`module2_vision/weights/yolov8n.pt`) and the fine-tuned `module2_vision/training/runs/train/weights/best.pt`
+  - OpenAI Whisper (local, `faster-whisper`; sizes in EXP-08/EXP-10), Hugging Face cache outside the repo
+  - spaCy `en_core_web_sm` (local NLP parsing)
+  - Ultralytics YOLOv8n / YOLO26n (`module2_vision/weights/`) and the fine-tuned `module2_vision/training/runs/train/weights/best.pt`
+  - YOLOE-26s text prompt + MobileCLIP2-B text encoder (`module2_vision/weights/`)
 
-## 2. Evaluation Data (Audio)
-The benchmarking relies on 10 controlled audio utterances stored in `module1_audio/evaluation/audio/`.
-- **Format:** `.wav`
-- **Sampling Rate:** 16 kHz
-- **Duration:** Exactly 5.0 seconds per sample
-- **Source:** Single-speaker indoor recording
+## 2. Offline multilingual speech recognition (EXP-08, EXP-10)
 
-## 3. Data Provenance Classifications
-- **A. Measured Experimentally:** ASR transcription outputs, Word Error Rate (WER), Character Error Rate (CER), Exact Match rate, and transcription latency.
-- **B. Computed from Processed Datasets:** Semantic Evaluation accuracy (computed by running the NLP parser on the experimentally measured ASR outputs against the gold standard annotations), all COCO/RefCOCO statistics, and Linguistic EDA frequencies.
-- **C. Qualitative Research Observations:** ASR error analysis (determining whether an error destroyed semantic meaning) and architectural conclusions.
-
-## 4. Reproducing the ASR & Semantic Benchmarks
-
-Run from `module1_audio/` with the root environment:
+From `module1_audio/`:
 ```powershell
-cd module1_audio
-python evaluation\record_samples.py      # (optional) re-record the 10 samples
-python evaluation\evaluate_models.py     # 3 models -> evaluation\runs\results_<date_time>.csv (new file per run)
-python evaluation\plot_results.py --results evaluation\runs\results_<date_time>.csv   # -> same name .png
-python evaluation\semantic_eval.py --results evaluation\runs\results_<date_time>.csv  # prints accuracy vs semantic_gold.csv
-# without --results both scripts read evaluation\results.csv (the 2026-09-16 run of record)
-python -m pytest tests -q                # unit tests
+..\.venv\Scripts\python evaluation\record_multilingual.py --language hi --speaker S01   # record clips
+..\.venv\Scripts\python evaluation\multilingual_benchmark.py --backends whisper:large-v3 whisper:large-v3+hint
+..\.venv\Scripts\python -m pytest tests -q
 ```
-Paper figures and tables: from the project root run `python research\results\scripts\generate_tables.py` and `generate_figures.py`. Add `--out <folder>` to write somewhere other than `research/`.
+Writes dated `evaluation/runs/multilingual_<date_time>.*`. The EXP-08 Sarvam rows came from the cloud backend that was removed in D-23; they can only be re-run from tag `v1-offline-laptop`.
 
-## 5. Reproducing the Dataset Findings
+Paper tables 09–11 and fig_14: from the project root run `.\.venv\Scripts\python research\results\scripts\generate_offline_tables.py` and `generate_architecture_figure.py` (add `--out <folder>` for check runs).
 
-Notebooks are in `module2_vision/notebooks/` and must be started with that folder as the working directory. Raw data is expected in `data/raw/` (override with the `DATA_DIR` environment variable).
+## 3. Clean detector baseline (EXP-11)
 
-1. **`01_dataset_inspection.ipynb`:** raw JSON structures and source counts (e.g. 604,907 original annotations).
-2. **`02_data_preprocessing.ipynb`:** flattens COCO and RefCOCO, validates boxes and splits, deduplicates per split scheme, and writes `data/processed/{coco,refcoco}_processed.csv`. ⚠ Both RefCOCO split schemes are kept, so each expression appears twice (`research/dataset/README.md`).
-3. **`03_eda.ipynb`:** EDA plots and tables, written to `module2_vision/notebooks/outputs/eda/`. The 2026-09-16 snapshot is in `research/dataset/eda/`.
+From `module2_vision/training/`: `..\..\.venv\Scripts\python evaluate_baseline.py` (needs `data/raw/coco2017/val2017` + `annotations/instances_val2017.json`; writes dated `training/eval/baseline_val2017_<date_time>.*`).
 
-## 6. Reproducing the Detector Training
+## 4. Reproducing the Detector Training (EXP-03)
 
-From `module2_vision/training/` (needs `pandas`, `scikit-learn`, `tqdm`, `ultralytics` and a CUDA GPU):
+From `module2_vision/training/` (needs `pandas`, `scikit-learn`, `tqdm`, `ultralytics` and a CUDA GPU; `pandas` and `scikit-learn` are not in `.venv`):
 ```powershell
-python train.py                      # builds data\yolo_dataset (hard links) + dataset.yaml, trains 30 epochs
+python train.py                      # builds data\yolo_dataset (hard links) + dataset.yaml from data\processed\coco_processed.csv, trains 30 epochs
 python test_model.py --image <img>   # quick check of runs\train\weights\best.pt
 ```
-The config used for the reported run is in `research/experiments/2026-10-20_yolov8n_15class_finetune/` (`args.yaml`, `dataset.yaml`).
+`data/processed/coco_processed.csv` was written by the removed notebook 02 (at tag `v1-offline-laptop`) and is kept in `data/`. The config used for the reported run is in `research/experiments/2026-10-20_yolov8n_15class_finetune/` (`args.yaml`, `dataset.yaml`).

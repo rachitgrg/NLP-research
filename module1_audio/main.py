@@ -8,21 +8,6 @@
 #   python main.py --duration 8      # record for 8 seconds
 # ─────────────────────────────────────────────────────────────
 
-# ── Load .env FIRST — before any project imports ──────────────
-# This must happen before HearingPipeline / SarvamTranscriber are
-# imported so that SARVAM_API_KEY is already in os.environ when
-# those modules initialise.
-import os
-from pathlib import Path
-try:
-    from dotenv import load_dotenv
-    # Project-root .env, anchored to this file so it works regardless of CWD
-    _env_path = Path(__file__).resolve().parent.parent / ".env"
-    load_dotenv(dotenv_path=_env_path, override=False)
-except ImportError:
-    pass  # python-dotenv not installed — rely on shell env vars
-# ─────────────────────────────────────────────────────────────
-
 import argparse
 import json
 import sys
@@ -87,13 +72,13 @@ def main() -> None:
           f", language {asr_config.ASR_LANGUAGE}, offline {asr_config.OFFLINE_MODE}")
     print()
 
-    # Initialise the pipeline — this loads the speech model (or validates
-    # the Sarvam API key) and the spaCy NLP model.
+    # Initialise the pipeline — this loads the speech model and the
+    # spaCy NLP model.
     print("Initialising pipeline...")
     try:
         pipeline = HearingPipeline()
     except (EnvironmentError, RuntimeError, ImportError, ValueError) as exc:
-        # e.g. Whisper model not cached offline, or Sarvam requested offline
+        # e.g. Whisper model not cached offline
         print(f"\n[ERROR] {exc}")
         sys.exit(1)
     print("Pipeline ready.\n")

@@ -1,5 +1,7 @@
 # Offline, Multilingual Voice-Driven Object Finder for Visually Impaired Users
 
+> **Phase 2 (TinyReach) in progress on branch `feature/tinyreach` (from 2026-11-07):** a tiny detector and a learned distance model under a microcontroller budget (D-22), in the new `module3_edge/`. Plan: [research/paper_notes/WORK.md](research/paper_notes/WORK.md). This README still describes phase 1, which is frozen at git tag `v1-offline-laptop`; it will be rewritten in milestone M10.
+
 An assistive prototype for blind and low-vision users. You ask for an object by voice, in **Hindi or English** ("Where is my bottle?" / "मेरी बोतल कहाँ है?"). The laptop camera finds it, and short spoken directions in your language ("Bottle, left." / "बोतल, बाईं ओर।") guide you to it until it is within reach. **Everything runs on the device, with no internet connection.**
 
 > [!NOTE]
@@ -80,20 +82,19 @@ NLP-Research/
 │   ├── navigation/             #   navigation controller, per-session latency log
 │   ├── pipeline/               #   bridge to module1_audio (m3_pipeline.py)
 │   ├── config/config.py        #   all vision tunables (env-overridable)
-│   ├── tools/                  #   offline_check.py, detection/open-vocab trials, benchmarks
+│   ├── tools/                  #   offline_check.py
 │   ├── training/               #   15-class YOLOv8n fine-tune (train.py); runs/ is gitignored
-│   ├── notebooks/              #   COCO + RefCOCO inspection, preprocessing, EDA
 │   ├── weights/                #   pretrained and open-vocabulary weights (gitignored)
 │   ├── main.py                 #   detection/navigation entry point (--target, --voice, --navigate)
 │   └── assistant.py            #   voice-first assistant
 ├── research/                   # source of truth for the paper (log, decisions, experiments, claims)
-├── data/                       # gitignored: raw COCO 2014 / RefCOCO, processed CSVs, yolo_dataset/
+├── data/                       # gitignored: raw COCO 2014/2017, NYU Depth V2, processed CSVs, yolo_*/
 ├── requirements.txt            # one environment for the whole project
-├── .env.example                # variable names only (copy to .env)
+├── .env.example                # optional env-var overrides (no secrets needed)
 └── CLAUDE.md                   # working rules for AI-assisted sessions
 ```
 
-Module guides: [module1_audio](module1_audio/README.md) · [module2_vision](module2_vision/README.md) · [training](module2_vision/training/README.md) · [notebooks](module2_vision/notebooks/README.md)
+Module guides: [module1_audio](module1_audio/README.md) · [module2_vision](module2_vision/README.md) · [training](module2_vision/training/README.md)
 
 ## 4. Setup
 
@@ -108,7 +109,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m spacy download en_core_web_sm
 .\.venv\Scripts\python -c "import torch; print('CUDA:', torch.cuda.is_available())"
 ```
-`.env` is needed only for the optional Sarvam cloud backend (`copy .env.example .env`, then add `SARVAM_API_KEY`). Never commit it.
+No `.env` or API key is needed: the Sarvam cloud backend was removed on 2026-11-07 (D-23).
 
 ### 4.2 Models (one-time download, then offline)
 | Model | Size | Where it lives | How to get it |
@@ -162,7 +163,7 @@ Every tunable can be overridden with an environment variable (PowerShell: `$env:
 | Variable | Default | Meaning |
 |---|---|---|
 | `OFFLINE_MODE` | `true` | block model downloads and library network calls |
-| `ASR_BACKEND` | `whisper` | `whisper` (on-device) or `sarvam` (cloud, needs `.env`) |
+| `ASR_BACKEND` | `whisper` | `whisper` (on-device; the only backend since D-23) |
 | `ASR_MODEL_SIZE` | `large-v3` | Whisper size (`small`/`medium` for weaker hardware) |
 | `ASR_LANGUAGE` | `auto` | `hi`, `en`, … (recommended: set it) |
 | `REPLY_LANGUAGE` | `auto` | language of spoken replies (follows the request when a voice exists) |
@@ -171,15 +172,15 @@ Every tunable can be overridden with an environment variable (PowerShell: `$env:
 | `OPEN_VOCAB_PROMPTS` | `keys=bunch of keys;key=bunch of keys` | words given to the open-vocabulary model |
 | `ARRIVAL_AREA_THRESHOLD` / `ARRIVAL_AREA_BY_TARGET` | `0.22` / `watch=0.03;keys=0.09;key=0.09` | box area that counts as "within reach" |
 | `SEARCH_TIMEOUT_S` | `60` | stop after this long without seeing the target |
-| `DATA_DIR` | `<repo>/data` | datasets for training and notebooks |
+| `DATA_DIR` | `<repo>/data` | datasets for training and evaluation |
 
 All values: `module2_vision/config/config.py`, `module1_audio/speech/asr_config.py`, `module1_audio/audio_feedback/tts_config.py`.
 
 ## 7. Tests
 
 ```powershell
-cd module1_audio;  ..\.venv\Scripts\python -m pytest tests -q   # 126 tests
-cd ..\module2_vision; ..\.venv\Scripts\python -m pytest tests -q   # 220 tests
+cd module1_audio;  ..\.venv\Scripts\python -m pytest tests -q   # 74 tests
+cd ..\module2_vision; ..\.venv\Scripts\python -m pytest tests -q   # 210 tests
 ```
 The tests mock the camera, the models and the voice, and a `no_network` fixture fails any test that opens a connection. Hardware behaviour needs a manual run (section 5).
 
@@ -187,9 +188,9 @@ The tests mock the camera, the models and the voice, and a `no_network` fixture 
 
 | Experiment | Command (from the module folder) |
 |---|---|
-| EXP-08 multilingual ASR | `evaluation\record_multilingual.py --language hi --speaker S01`, then `evaluation\multilingual_benchmark.py --backends whisper:large-v3+hint` (run one backend per process; `sarvam --allow-cloud` uses paid credit) |
-| EXP-06/07 open-vocabulary | `tools\openvocab_benchmark.py`; `tools\openvocab_trials.py --target watch --scene "<name>" [--prompts a b]` |
-| EXP-05 detection trials | `tools\detection_trials.py --scene "<name>"` |
+| EXP-08 multilingual ASR | `evaluation\record_multilingual.py --language hi --speaker S01`, then `evaluation\multilingual_benchmark.py --backends whisper:large-v3+hint` (run one backend per process; the Sarvam baseline rows can only be re-run from tag `v1-offline-laptop`) |
+| EXP-05/06/07 trials | trial tools removed in D-23; at tag `v1-offline-laptop` (`tools\detection_trials.py`, `openvocab_benchmark.py`, `openvocab_trials.py`) |
+| EXP-11 clean baseline | `training\evaluate_baseline.py` |
 | EXP-09 offline sessions | scenario sheet: [research/experiments/2026-10-27_offline_end_to_end](research/experiments/2026-10-27_offline_end_to_end/README.md) |
 | EXP-03 training | `training\train.py` (overwrites `runs/train/`) |
 
@@ -198,7 +199,7 @@ Every script writes dated result files and never overwrites earlier runs. Full e
 ## 9. Research record
 
 [`research/`](research/README.md) is the single source of truth for the paper:
-[LOG](research/LOG.md) (what happened, when) · [decisions](research/decisions.md) (D-01 … D-20) · [experiments](research/experiments/) (EXP-01 … EXP-10, each with script, settings, data and caveats) · [claims & limitations](research/paper_notes/claims_and_limitations.md) · [paper outline](research/paper_notes/outline.md) · [roadmap](research/paper_notes/IMPLEMENTATION_ROADMAP.md) · [mentor summary](research/paper_notes/MENTOR_SUMMARY_2026-10-27.md)
+[LOG](research/LOG.md) (what happened, when) · [decisions](research/decisions.md) (D-01 … D-23) · [experiments](research/experiments/) (EXP-03 … EXP-11, each with script, settings, data and caveats) · [claims & limitations](research/paper_notes/claims_and_limitations.md) · [paper outline](research/paper_notes/outline.md) · [phase-2 plan](research/paper_notes/WORK.md)
 
 ## 10. Limitations
 
@@ -218,12 +219,12 @@ Every script writes dated result files and never overwrites earlier runs. Full e
 - **R7:** scripted-room trials and a user study; relative distance cues.
 - **Later:** a phone or glasses version with a smaller speech model or an accelerator.
 
-Details: [IMPLEMENTATION_ROADMAP.md](research/paper_notes/IMPLEMENTATION_ROADMAP.md).
+Superseded by the phase-2 plan: [WORK.md](research/paper_notes/WORK.md) (the old roadmap is at tag `v1-offline-laptop`).
 
 ## 12. Third-party models and libraries
 
 - [Whisper](https://github.com/openai/whisper) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper) / CTranslate2 (MIT)
 - [Ultralytics](https://github.com/ultralytics/ultralytics) YOLOv8n, YOLOE-26 (AGPL-3.0) and the [ultralytics/CLIP](https://github.com/ultralytics/CLIP) fork; MobileCLIP2 text encoder
 - [spaCy](https://spacy.io/) `en_core_web_sm` (MIT)
-- Datasets: [COCO 2014](https://cocodataset.org/) and [RefCOCO](https://github.com/lichengunc/refer)
-- Optional cloud baseline: [Sarvam AI](https://www.sarvam.ai/) Saaras v3
+- Datasets: [COCO 2014/2017](https://cocodataset.org/); [NYU Depth V2](https://cs.nyu.edu/~fergus/datasets/nyu_depth_v2.html) (phase 2)
+- Cloud baseline in EXP-08 (removed since): [Sarvam AI](https://www.sarvam.ai/) Saaras v3
