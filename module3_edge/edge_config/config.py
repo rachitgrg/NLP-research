@@ -72,6 +72,15 @@ BUCKET_HYSTERESIS_M: float = _env_float("BUCKET_HYSTERESIS_M", 0.10)
 EDGE_DETECTOR: str = os.environ.get("EDGE_DETECTOR", "yolo26n")
 EDGE_IMGSZ: int = _env_int("EDGE_IMGSZ", 320)
 
+# ── NYU Depth V2 → distance data (WORK.md M2, D-25) ─────────────
+NYU_RAW_DIR = Path(os.environ.get("NYU_RAW_DIR", str(DATA_DIR / "raw" / "nyu_depth_v2")))   # downloads (read-only)
+NYU_EDGE_DIR = Path(os.environ.get("NYU_EDGE_DIR", str(DATA_DIR / "nyu_edge")))             # images, instances.csv, camera.json
+NYU_MIN_MASK_AREA_PX: int = _env_int("NYU_MIN_MASK_AREA_PX", 100)       # smaller instances are excluded
+NYU_MIN_VALID_FRAC: float = _env_float("NYU_MIN_VALID_FRAC", 0.5)       # share of mask pixels with rawDepth > 0
+NYU_VAL_FRACTION: float = _env_float("NYU_VAL_FRACTION", 0.15)          # of the training images, grouped by scene
+NYU_SPLIT_SEED: int = _env_int("NYU_SPLIT_SEED", 0)
+SIZE_TABLE_MIN_N: int = _env_int("SIZE_TABLE_MIN_N", 10)                # fewer instances → "size unknown"
+
 def add_phase1_to_path() -> None:
     """Make module2_vision/ and module1_audio/ importable.
 

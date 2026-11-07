@@ -40,6 +40,12 @@ scikit-learn==1.7.1
 tqdm==4.70.1
 pillow==12.3.0         # .venv version (already required by ultralytics/matplotlib)
 
+# ── Phase 2 data (module3_edge, WORK.md M2) ────────────────────
+# NYU Depth V2: nyu_depth_v2_labeled.mat is MATLAB v7.3 (HDF5) → h5py;
+# splits.mat is MATLAB 5 → scipy.io.loadmat.  Installed 2026-11-07.
+h5py==3.16.0
+scipy==1.18.1
+
 # ── Shared ────────────────────────────────────────────────────
 numpy==2.5.3
 matplotlib==3.11.2

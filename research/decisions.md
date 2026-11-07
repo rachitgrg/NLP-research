@@ -28,6 +28,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-22 | Phase 2 (TinyReach): tiny detector + own distance model under a microcontroller budget; laptop build first; speech unchanged; cloud rejected | 2026-11-07 | Active (user direction, after mentor review) |
 | D-23 | Phase-1 cleanup scope (M0): deletion groups A–J | 2026-11-07 | Done (user approved) |
 | D-24 | pico-A class set = `EDGE_CLASSES` (49 indoor COCO classes) | 2026-11-07 | Active (plan WORK.md M1) |
+| D-25 | Distance data = NYU Depth V2 (public, depth-camera distances, official split) + a 30-minute own-camera check | 2026-11-07 | Active (user direction); NYU part built in M2 |
 
 ---
 
@@ -196,3 +197,11 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Why:** an indoor assistant doesn't need the removed classes, and the class count costs little in a model this small. Measured pico-A size by class count (`module3_edge/edge_training/pico_a_size_by_classes_2026-11-07.json`, Ultralytics `get_num_params` / `get_flops` at 224): 15 classes 387,266 params / 0.178 GFLOPs; **49 classes 414,228 / 0.196**; 80 classes 475,112 / 0.236.
 - **Data:** train = COCO train2014 images with ≥ 1 kept box (67,705 images, 439,507 boxes); val = all 5,000 COCO val2017 images (932 background, 26,779 boxes, as EXP-11 kept background images). No image id overlap. Build report: `module3_edge/edge_training/build_report_2026-11-07_100402.json`.
 - **Kept for comparison:** the 15-class `data/yolo_dataset` (phase 1, EXP-03) and `data/yolo_val2017_15cls` (EXP-11).
+
+### D-25 · Distance data: NYU Depth V2 + a short own-camera check
+- **Decision (2026-11-07, user direction; WORK.md M2):** the distance model is trained and tested on NYU Depth V2 (labelled set, 1,449 images, depth-camera distances, official 795/654 split, validation = 15 % of the training images grouped by scene), plus a 30-minute own-camera check (M3: 4 objects × 5 distances) instead of recording 12 objects in two rooms.
+- **Why:** less manual work; public data make the result reproducible; typical object sizes come from NYU (`class_sizes_nyu_v1.csv`) instead of hand measuring.
+- **Class mapping:** NYU names → `EDGE_CLASSES`: 32 exact matches automatic; 41 near matches approved by the user on 2026-11-07, 13 rejected (lists in `experiments/2026-11-07_nyu_edge_dataset/README.md`).
+- **Known limit (found in M2):** NYU's raw depth has no readings closer than about 0.71 m (smallest kept instance 0.72 m), so within reach (≤ 0.45 m) cannot be learned or tested on NYU. The own-camera check is the only place it can be measured.
+- **Evidence:** `experiments/2026-11-07_nyu_edge_dataset/` (report, per-class counts, histogram).
+

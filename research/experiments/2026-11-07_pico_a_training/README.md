@@ -2,6 +2,13 @@
 
 **Status: finished 2026-11-07 17:13 (90 epochs, 6.733 h). Final val2017-edge49: mAP50 0.153, mAP50-95 0.0899 (best = last epoch; still improving).**
 
+**Run 2 (started 2026-11-07 23:41, running):** continues from this run's `best.pt` for up to 100 more epochs, patience 30. Record: `run2_2026-11-07/README.md`. Scores go there and in the comparison table below when it ends.
+
+| Run | Start | Epochs | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| 1 | from scratch | 90 | 0.153 | 0.0899 |
+| 2 | run 1 `best.pt` | pending | pending | pending |
+
 | Field | Value |
 |---|---|
 | Goal | Our own tiny detector for the edge profile (D-22): a YOLO26 detection model scaled to a microcontroller budget, trained from scratch on 49 indoor COCO classes (D-24). Compared with stock models in M6 (EXP-15). |

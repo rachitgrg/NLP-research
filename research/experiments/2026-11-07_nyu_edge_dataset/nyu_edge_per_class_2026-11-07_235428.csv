@@ -1,0 +1,768 @@
+nyu_class,edge_class,train,val,test,total
+wall,,1417,249,1347,3013
+picture,,752,141,816,1709
+chair,chair,745,80,638,1463
+floor,,584,101,574,1259
+cabinet,,596,76,533,1205
+pillow,,416,84,461,961
+books,book,235,83,375,693
+paper,,302,50,301,653
+bottle,bottle,298,58,260,616
+book,book,245,38,305,588
+box,,258,55,200,513
+table,dining table,192,45,195,432
+bag,,193,34,193,420
+sofa,couch,163,38,207,408
+clothes,,203,32,169,404
+door,,174,21,154,349
+bed,bed,165,15,157,337
+shelves,,144,52,118,314
+lamp,,158,16,132,306
+counter,,135,18,122,275
+unknown,,131,34,102,267
+desk,,119,15,129,263
+blinds,,124,11,117,252
+cup,cup,129,38,76,243
+towel,,73,21,123,217
+bookshelf,,72,29,112,213
+curtain,,79,9,106,194
+floor mat,,82,15,92,189
+window,,72,10,71,153
+electrical outlet,,60,5,80,145
+bowl,bowl,60,31,47,138
+sink,sink,66,8,63,137
+garbage bin,,66,13,57,136
+night stand,,68,7,58,133
+tissue box,,57,9,63,129
+stuffed animal,teddy bear,54,10,57,121
+person,person,61,23,33,117
+drawer,,66,14,29,109
+ceiling,,43,10,55,108
+plant,potted plant,67,11,30,108
+shoe,,31,16,57,104
+dresser,,41,10,48,99
+vase,vase,47,22,30,99
+light,,35,16,45,96
+jar,,31,40,24,95
+mirror,,50,5,37,92
+backpack,backpack,24,0,60,84
+basket,,29,20,31,80
+toy,,35,2,40,77
+container,,38,7,32,77
+blanket,,31,3,41,75
+printer,,33,11,29,73
+sculpture,,33,2,35,70
+faucet,,30,5,32,67
+toilet,toilet,31,4,31,66
+placemat,,32,9,25,66
+doll,,45,4,17,66
+headboard,,32,4,28,64
+bin,,21,21,21,63
+paper towel,,30,3,29,62
+plate,,31,15,14,60
+stool,,30,14,15,59
+column,,12,28,18,58
+bathtub,,25,3,26,54
+speaker,,27,4,23,54
+candlestick,,29,5,19,53
+flower,,29,3,21,53
+telephone,,32,1,17,50
+remote control,remote,23,1,24,48
+television,tv,28,4,15,47
+computer,,24,2,21,47
+magazine,,20,6,20,46
+plant pot,,23,7,15,45
+refridgerator,refrigerator,18,2,25,45
+alarm clock,clock,18,2,23,43
+ottoman,,22,2,17,41
+monitor,tv,19,2,20,41
+wall decoration,,16,1,24,41
+clock,clock,19,3,19,41
+purse,handbag,14,4,20,38
+cork board,,14,2,22,38
+toilet paper,,16,8,14,38
+hat,,16,0,21,37
+wire,,17,1,19,37
+keyboard,keyboard,18,1,17,36
+pipe,,14,15,7,36
+spice bottle,bottle,31,0,3,34
+microwave,microwave,15,5,14,34
+napkin,,7,18,9,34
+whiteboard,,16,2,16,34
+stove,,11,1,22,34
+tray,,16,3,14,33
+cutting board,,7,10,16,33
+shower curtain,,22,1,8,31
+door knob,,17,2,12,31
+file,,19,1,10,30
+coffee table,,11,3,16,30
+folder,,7,0,22,29
+drying rack,,15,2,12,29
+mask,,17,0,11,28
+sponge,,15,5,8,28
+coffee machine,,15,2,10,27
+dishwasher,,10,4,13,27
+knife rack,,14,3,10,27
+mouse,mouse,14,0,13,27
+thermostat,,12,0,14,26
+light switch,,13,2,11,26
+rug,,16,0,10,26
+apple,apple,11,1,13,25
+trophy,,8,1,16,25
+candle,,12,0,13,25
+oven,oven,13,0,11,24
+room divider,,11,1,12,24
+air conditioner,,14,1,8,23
+notebook,,13,1,9,23
+decorative plate,,8,1,14,23
+towel rod,,10,2,10,22
+fan,,7,5,10,22
+can,,12,2,8,22
+laundry basket,,8,3,11,22
+faucet handle,,7,0,13,20
+air vent,,9,0,11,20
+flower pot,,15,3,2,20
+laptop,laptop,9,1,9,19
+fireplace,,10,2,7,19
+guitar,,6,0,12,18
+show piece,,5,8,4,17
+deoderant,,1,2,13,16
+tea kettle,,6,1,9,16
+piano,,3,4,9,16
+pen,,7,0,9,16
+squeeze tube,,6,1,9,16
+decorative platter,,10,0,5,15
+toothbrush,toothbrush,6,1,8,15
+stereo,,6,2,7,15
+ladder,,9,0,5,14
+toaster oven,,7,2,5,14
+kitchen island,,6,1,7,14
+poster case,,9,2,3,14
+banana,banana,4,2,8,14
+window shelf,,5,4,5,14
+coffee packet,,14,0,0,14
+dvd player,,9,1,4,14
+spice rack,,5,0,9,14
+range hood,,8,0,5,13
+globe,,8,1,3,12
+knife,knife,5,2,5,12
+classroom board,,1,3,8,12
+stapler,,9,1,2,12
+table runner,,10,0,2,12
+tv stand,,7,1,3,11
+piano bench,,4,1,6,11
+cd,,2,0,9,11
+trivet,,5,0,6,11
+heater,,2,3,6,11
+machine,,4,3,4,11
+stove burner,,3,0,8,11
+bench,,4,3,4,11
+napkin holder,,8,1,2,11
+luggage,suitcase,8,1,2,11
+medal,,8,0,3,11
+cable box,,5,1,4,10
+toothbrush holder,,6,1,3,10
+stairs,,8,0,2,10
+tag,,0,10,0,10
+crock pot,,2,0,8,10
+tape dispenser,,7,1,2,10
+toothpaste,,6,0,3,9
+pitcher,,5,0,4,9
+pot,,2,0,7,9
+drawer handle,,5,0,4,9
+menorah,,3,0,6,9
+electric toothbrush,toothbrush,5,0,4,9
+banister,,4,4,1,9
+dvds,,0,0,9,9
+barrel,,2,7,0,9
+sheets,,2,0,7,9
+napkin ring,,0,9,0,9
+hair brush,,4,0,4,8
+dvd,,4,3,1,8
+mail shelf,,5,2,1,8
+sheet music,,1,1,6,8
+stroller,,5,0,3,8
+bunk bed,bed,3,0,5,8
+ball,,6,0,2,8
+step stool,,3,1,4,8
+urn,,3,0,5,8
+picture of fish,,8,0,0,8
+plastic box,,5,2,1,8
+soap,,5,0,3,8
+scissor,scissors,7,0,1,8
+avocado,,8,0,0,8
+mattress,,3,0,5,8
+binder,,2,1,5,8
+baby chair,chair,3,0,4,7
+cell phone,cell phone,3,0,4,7
+soft toy,,7,0,0,7
+salt shaker,,3,1,3,7
+pencil,,3,1,3,7
+dish scrubber,,5,0,2,7
+stand,,3,1,3,7
+crib,,6,0,1,7
+baking dish,,3,0,4,7
+button,,1,0,6,7
+bucket,,2,2,3,7
+suitcase,suitcase,2,1,4,7
+throw,,3,3,1,7
+cannister,,5,0,2,7
+cream,,6,0,1,7
+exit sign,,3,0,4,7
+bookend,,2,0,5,7
+bicycle,,2,1,4,7
+map,,2,0,4,6
+hanger,,6,0,0,6
+blender,,2,0,4,6
+glass,,4,0,2,6
+radiator,,1,0,5,6
+knob,,0,0,6,6
+toaster,toaster,2,1,3,6
+folders,,6,0,0,6
+wine glass,wine glass,0,5,1,6
+hot water heater,,5,1,0,6
+manilla envelope,,4,0,2,6
+chessboard,,4,0,2,6
+dog bowl,bowl,6,0,0,6
+air duct,,2,3,1,6
+vessel,,2,0,4,6
+frying pan,,3,1,2,6
+camera,,6,0,0,6
+board,,5,0,1,6
+onion,,2,0,4,6
+hole puncher,,1,2,3,6
+toy house,,1,0,5,6
+drum,,4,2,0,6
+umbrella,umbrella,4,0,1,5
+flag,,2,0,3,5
+plastic crate,,1,3,1,5
+phone jack,,3,0,2,5
+fire extinguisher,,1,0,4,5
+fruit,,4,0,1,5
+quilt,,1,0,4,5
+mouse pad,,4,0,1,5
+blackboard,,5,0,0,5
+projector screen,,4,0,1,5
+washing machine,,3,1,1,5
+toy car,,2,0,3,5
+sink protector,,4,0,1,5
+scale,,1,0,4,5
+tissue,,2,1,2,5
+console controller,,3,0,2,5
+ironing board,,2,1,2,5
+clothing dryer,,4,1,0,5
+broom,,3,0,2,5
+sheet,,1,2,2,5
+clothing iron,,3,1,1,5
+mantel,,1,2,1,4
+guitar case,,1,0,3,4
+radio,,1,0,3,4
+modem,,3,0,1,4
+water purifier,,1,0,3,4
+pool table,,3,0,1,4
+saucer,,4,0,0,4
+garbage bag,,2,0,2,4
+eraser,,1,0,3,4
+bar of soap,,2,1,1,4
+xbox,,2,0,2,4
+sign,,2,1,1,4
+magnet,,1,0,3,4
+shaver,,0,0,4,4
+motion camera,,4,0,0,4
+glove,,4,0,0,4
+ornamental item,,0,0,4,4
+poster board,,1,0,3,4
+toy kitchen,,1,0,3,4
+basketball,,0,0,4,4
+mail tray,,3,0,1,4
+foosball table,,3,0,1,4
+toilet paper holder,,1,1,2,4
+headphones,,1,0,3,4
+ipod dock,,1,0,3,4
+figurine,,3,0,1,4
+power surge,,4,0,0,4
+soap dish,,2,0,2,4
+toilet brush,,1,1,2,4
+pen stand,,3,0,1,4
+makeup brush,,2,0,2,4
+decorative bottle,bottle,4,0,0,4
+toy truck,,1,0,3,4
+package of bedroom sheets,,0,4,0,4
+calculator,,4,0,0,4
+hangers,,0,0,4,4
+football,,1,0,3,4
+business cards,,3,0,1,4
+jersey,,3,0,0,3
+travel bag,,0,0,3,3
+router,,3,0,0,3
+vegetable peeler,,2,0,1,3
+light bulb,,3,0,0,3
+head phones,,1,0,2,3
+walkie talkie,,2,0,1,3
+glass pane,,0,3,0,3
+pen cup,,3,0,0,3
+furniture,,1,0,2,3
+waffle maker,,1,0,2,3
+sticker,,3,0,0,3
+window frame,,0,0,3,3
+toiletries bag,,2,0,1,3
+tuna cans,,0,0,3,3
+scarf,,0,0,3,3
+flipboard,,2,0,1,3
+wii,,2,0,1,3
+humidifier,,1,1,1,3
+excercise equipment,,3,0,0,3
+trampoline,,3,0,0,3
+display board,,0,0,3,3
+playpen,,0,0,3,3
+ladel,,2,0,1,3
+calendar,,2,0,1,3
+chandelier,,2,0,1,3
+pepper grinder,,2,0,1,3
+projector,,3,0,0,3
+game system,,1,0,2,3
+clothing hanger,,1,0,2,3
+piece of wood,,0,3,0,3
+tumbler,,1,1,1,3
+yoga mat,,0,0,3,3
+sock,,1,0,2,3
+coffee bag,,2,0,1,3
+grapefruit,,0,0,3,3
+utensils,,2,1,0,3
+carton,,1,2,0,3
+paper cutter,,2,0,1,3
+shower knob,,0,0,3,3
+suit jacket,,3,0,0,3
+music stereo,,0,0,3,3
+magazine holder,,1,1,1,3
+belt,,1,0,2,3
+comforter,,2,0,1,3
+bread,,1,0,2,3
+dog,dog,2,0,1,3
+oven mitt,,3,0,0,3
+storage rack,,0,0,3,3
+ping pong table,,3,0,0,3
+crate,,1,1,1,3
+wardrobe,,2,0,1,3
+envelope,,0,1,2,3
+cables,,2,0,1,3
+electronic drumset,,1,0,2,3
+tea pot,,1,0,2,3
+hockey stick,,1,0,2,3
+potato,,2,0,1,3
+crayon,,3,0,0,3
+fax machine,,1,0,2,3
+luggage rack,,3,0,0,3
+sleeping bag,,1,0,2,3
+pencil holder,,3,0,0,3
+yarmulka,,1,0,2,3
+chest,,2,1,0,3
+balloon,,3,0,0,3
+spatula,,1,0,2,3
+flask,,2,0,0,2
+shoe rack,,2,0,0,2
+paper towel dispenser,,1,0,1,2
+clothing detergent,,2,0,0,2
+tent,,0,0,2,2
+pen box,,1,0,1,2
+excercise ball,,1,1,0,2
+tablecloth,,2,0,0,2
+tennis racket,,1,0,1,2
+briefcase,,2,0,0,2
+decanter,,0,2,0,2
+garage door,,0,0,2,2
+casserole dish,,0,2,0,2
+peach,,2,0,0,2
+hair dryer,hair drier,2,0,0,2
+whiteboard eraser,,1,0,1,2
+file holder,,2,0,0,2
+bracelet,,0,0,2,2
+display platter,,0,0,2,2
+doll house,,2,0,0,2
+electric box,,0,2,0,2
+spoon,spoon,1,1,0,2
+toy apple,,0,0,2,2
+yellow pepper,,2,0,0,2
+shorts,,0,0,2,2
+drying stand,,0,1,1,2
+envelopes,,0,1,1,2
+toy rectangle,,2,0,0,2
+foot rest,,0,0,2,2
+decorative dish,,0,0,2,2
+mug holder,,0,0,2,2
+whiteboard marker,,0,0,2,2
+toys rack,,1,0,1,2
+electric mixer,,1,1,0,2
+bag of flour,,2,0,0,2
+cat cage,,1,0,1,2
+window seat,,1,0,1,2
+vacuum cleaner,,1,0,1,2
+soccer ball,,2,0,0,2
+flashlight,,0,0,2,2
+plastic cup of coffee,cup,2,0,0,2
+fruit stand,,1,0,1,2
+window box,,1,0,1,2
+surge protector,,1,0,1,2
+lazy susan,,2,0,0,2
+paper weight,,1,0,1,2
+flashcard,,2,0,0,2
+tub of tupperware,,2,0,0,2
+bedding package,,0,2,0,2
+wine rack,,2,0,0,2
+doily,,2,0,0,2
+toy boat,,0,0,2,2
+toy triangle,,2,0,0,2
+hand sanitizer dispenser,,0,0,2,2
+coat hanger,,1,0,1,2
+hand weight,,2,0,0,2
+server,,2,0,0,2
+dog cage,,0,1,1,2
+decorative egg,,2,0,0,2
+wine bottle,bottle,2,0,0,2
+duster,,0,0,2,2
+drain,,1,0,1,2
+clothing hamper,,2,0,0,2
+candelabra,,1,0,1,2
+antenna,,1,1,0,2
+cell phone charger,,1,0,1,2
+collander,,0,0,2,2
+pineapple,,0,0,2,2
+paper holder,,2,0,0,2
+paper towel holder,,2,0,0,2
+typewriter,,2,0,0,2
+platter,,1,0,1,2
+dish brush,,1,0,1,2
+napkin dispenser,,2,0,0,2
+chart,,0,0,2,2
+chart roll,,2,0,0,2
+shower head,,1,0,1,2
+alarm,,2,0,0,2
+mezuza,,1,0,1,2
+lunch bag,,0,0,2,2
+toilet bowl brush,,2,0,0,2
+shofar,,0,1,1,2
+clipboard,,2,0,0,2
+door frame,,2,0,0,2
+spoon stand,,1,0,1,2
+soap holder,,1,0,1,2
+hand fan,,0,2,0,2
+squash,,1,0,1,2
+razor,,1,1,0,2
+clothing drying rack,,0,1,1,2
+ruler,,1,0,1,2
+butterfly sculpture,,2,0,0,2
+tape,,2,0,0,2
+toy cylinder,,2,0,0,2
+hookah,,0,0,2,2
+fire alarm,,2,0,0,2
+toy chair,,2,0,0,2
+cone,,1,0,1,2
+toy sofa,,2,0,0,2
+tricycle,,2,0,0,2
+wooden planks,,0,1,0,1
+clothing washer,,1,0,0,1
+mens suit,,0,0,1,1
+lectern,,1,0,0,1
+soap box,,0,0,1,1
+beeper,,0,0,1,1
+hamburger bun,,0,0,1,1
+glass container,,0,0,1,1
+ping pong racquet,,1,0,0,1
+karate belts,,1,0,0,1
+laundry detergent jug,,1,0,0,1
+cat bed,,0,0,1,1
+rags,,0,0,1,1
+cream tube,,1,0,0,1
+door curtain,,1,0,0,1
+handle,,0,1,0,1
+lego,,1,0,0,1
+hand blender,,0,0,1,1
+duck,,1,0,0,1
+pen holder,,0,0,1,1
+mellon,,1,0,0,1
+stamp,,0,0,1,1
+toys box,,1,0,0,1
+incense candle,,0,0,1,1
+mantle,,0,0,1,1
+electric toothbrush base,,1,0,0,1
+baby gate,,0,0,1,1
+toy phone,,0,0,1,1
+utensil,,0,0,1,1
+plastic bowl,bowl,0,0,1,1
+face wash cream,,0,0,1,1
+cans of cat food,,0,0,1,1
+shower base,,0,0,1,1
+tea cannister,,1,0,0,1
+toyhouse,,0,0,1,1
+spice stand,,0,0,1,1
+puppy toy,,0,0,1,1
+door lock,,0,0,1,1
+slide,,0,0,1,1
+flower basket,,0,0,1,1
+incense holder,,1,0,0,1
+pizza box,,0,0,1,1
+orange,orange,1,0,0,1
+water dispenser,,0,0,1,1
+contact lens solution bottle,bottle,0,0,1,1
+shaving cream,,1,0,0,1
+cleaning wipes,,1,0,0,1
+floor trim,,0,0,1,1
+food wrapped on a tray,,1,0,0,1
+oil container,,1,0,0,1
+garlic,,0,1,0,1
+wooden pillar,,0,1,0,1
+aluminium foil,,1,0,0,1
+ethernet jack,,0,0,1,1
+cart,,0,0,1,1
+wire rack,,0,0,1,1
+glass box,,1,0,0,1
+scenary,,0,0,1,1
+fruit platter,,1,0,0,1
+music keyboard,,0,0,1,1
+pool ball,,0,0,1,1
+toy doll,,0,0,1,1
+toy horse,,0,0,1,1
+cardboard sheet,,1,0,0,1
+kitchen utensil,,0,0,1,1
+back scrubber,,1,0,0,1
+door way,,0,0,1,1
+rolled carpet,,0,0,1,1
+wire basket,,1,0,0,1
+stick,,0,0,1,1
+torah,,1,0,0,1
+gift wrapping,,0,0,1,1
+soft toy group,,1,0,0,1
+toy cube,,1,0,0,1
+torch,,0,0,1,1
+rolled up rug,,1,0,0,1
+computer disk,,0,0,1,1
+knobs,,0,0,1,1
+matchbox,,1,0,0,1
+lamp shade,,0,1,0,1
+decorative candle,,0,0,1,1
+contact lens case,,1,0,0,1
+rope,,0,1,0,1
+bottle of contact lens solution,bottle,1,0,0,1
+bottle of comet,bottle,1,0,0,1
+glass baking dish,,0,0,1,1
+fruitplate,,1,0,0,1
+storage chest,,1,0,0,1
+life jacket,,1,0,0,1
+lid,,0,0,1,1
+nailclipper,,1,0,0,1
+wall divider,,1,0,0,1
+jeans,,0,0,1,1
+cat house,,1,0,0,1
+photo album,,0,0,1,1
+id card,,1,0,0,1
+telescope,,1,0,0,1
+storage bin,,1,0,0,1
+banana peel,,0,0,1,1
+personal care liquid,,0,0,1,1
+notecards,,0,0,1,1
+hooks,,0,1,0,1
+comb,,0,0,1,1
+gift wrapping roll,,0,1,0,1
+mug hanger,,0,0,1,1
+water cooler,,1,0,0,1
+decoration item,,0,0,1,1
+storage shelvesbooks,,1,0,0,1
+switchbox,,1,0,0,1
+toy box,,0,0,1,1
+orange plastic cap,,0,0,1,1
+bed sheets,,0,1,0,1
+coaster,,0,0,1,1
+ashtray,,1,0,0,1
+shower pipe,,0,0,1,1
+hockey glove,,1,0,0,1
+wooden plank,,0,0,1,1
+hoola hoop,,1,0,0,1
+furnace,,0,1,0,1
+hot dogs,hot dog,0,0,1,1
+globe stand,,1,0,0,1
+light switchreflection,,0,0,1,1
+certificate,,0,0,1,1
+celery,,0,0,1,1
+bean bag,,1,0,0,1
+toy stroller,,0,0,1,1
+grandfather clock,clock,0,0,1,1
+container of skin cream,,1,0,0,1
+placard,,1,0,0,1
+shower hose,,0,0,1,1
+bag of oreo,,0,0,1,1
+plastic rack,,0,0,1,1
+glass pot,,0,0,1,1
+eye glasses,,0,0,1,1
+water filter,,0,0,1,1
+head phone,,1,0,0,1
+desser,,1,0,0,1
+cradle,,1,0,0,1
+shopping baskets,,0,1,0,1
+vhs tapes,,0,0,1,1
+lint comb,,1,0,0,1
+food processor,,1,0,0,1
+boomerang,,1,0,0,1
+coffee grinder,,1,0,0,1
+stack of plates,,1,0,0,1
+educational display,,1,0,0,1
+bag of chips,,0,0,1,1
+toothpaste holder,,1,0,0,1
+stacked bins  boxes,,0,0,1,1
+money,,0,0,1,1
+case,,0,0,1,1
+necklace holder,,1,0,0,1
+jug,,0,0,1,1
+horse toy,,1,0,0,1
+wall hand sanitizer dispenser,,0,0,1,1
+ipad,,1,0,0,1
+toy dog,,0,0,1,1
+conch shell,,1,0,0,1
+wooden utensil,,1,0,0,1
+inkwell,,1,0,0,1
+desk drawer,,0,0,1,1
+stones,,1,0,0,1
+game table,,1,0,0,1
+package of water,,1,0,0,1
+cordless telephone,,0,1,0,1
+dog toy,,0,0,1,1
+litter box,,0,0,1,1
+bottle of liquid,bottle,1,0,0,1
+medicine tube,,0,0,1,1
+toy table,,1,0,0,1
+toilet plunger,,1,0,0,1
+iphone,,1,0,0,1
+oven handle,,0,1,0,1
+soap tray,,1,0,0,1
+green screen,,1,0,0,1
+package of bottled water,,0,0,1,1
+decorative item,,0,0,1,1
+cd disc,,1,0,0,1
+headband,,1,0,0,1
+plastic tray,,0,0,1,1
+kitchen items,,0,0,1,1
+corn,,0,0,1,1
+dish rack,,1,0,0,1
+toys basket,,0,0,1,1
+stacked chairs,,1,0,0,1
+sticks,,0,1,0,1
+dollar bill,,1,0,0,1
+spoon sets,,0,0,1,1
+hand sculpture,,0,0,1,1
+cologne,,1,0,0,1
+plastic tub,,1,0,0,1
+ping pong racket,,1,0,0,1
+box of ziplock bags,,1,0,0,1
+cane,,0,1,0,1
+car,,0,1,0,1
+mailshelf,,0,1,0,1
+bottle of soap,bottle,1,0,0,1
+quill,,1,0,0,1
+shirts in hanger,,1,0,0,1
+key,,1,0,0,1
+tissue roll,,0,1,0,1
+styrofoam object,,1,0,0,1
+wooden toy,,1,0,0,1
+toy chest,,1,0,0,1
+cat,cat,0,0,1,1
+mens tie,tie,0,0,1,1
+toy trucks,,0,0,1,1
+necklace,,0,0,1,1
+cardboard tube,,1,0,0,1
+water carboy,,0,0,1,1
+staple remover,,1,0,0,1
+dog bed,,1,0,0,1
+album,,0,0,1,1
+chart stand,,0,0,1,1
+electrical kettle,,1,0,0,1
+toys shelf,,1,0,0,1
+door facing trimreflection,,0,0,1,1
+toy bottle,,0,1,0,1
+newspapers,,1,0,0,1
+flower box,,1,0,0,1
+letter stand,,1,0,0,1
+paper rack,,1,0,0,1
+bag of bagels,,0,0,1,1
+doorreflection,,0,0,1,1
+kiwi,,0,0,1,1
+cable modem,,1,0,0,1
+photo,,1,0,0,1
+excercise machine,,0,1,0,1
+dolly,,0,1,0,1
+watermellon,,0,0,1,1
+shovel,,0,0,1,1
+tea box,,1,0,0,1
+wooden utensils,,0,1,0,1
+framed certificate,,0,0,1,1
+hanging hooks,,0,1,0,1
+salt container,,0,0,1,1
+ornamental plant,potted plant,1,0,0,1
+cloth drying stand,,0,1,0,1
+lint roller,,1,0,0,1
+papers,,0,0,1,1
+charger and wire,,0,0,1,1
+cap stand,,0,0,1,1
+storage space,,0,0,1,1
+juicer,,0,0,1,1
+sculpture of the chrysler building,,0,0,1,1
+pan,,0,0,1,1
+water fountain,,1,0,0,1
+bag of hot dog buns,,0,0,1,1
+bassinet,,1,0,0,1
+canister,,0,0,1,1
+jacket,,0,0,1,1
+sculpture of the empire state building,,0,0,1,1
+kichen towel,,0,0,1,1
+serving platter,,0,0,1,1
+shoelace,,1,0,0,1
+hammer,,0,0,1,1
+reflection of window shutters,,0,1,0,1
+orange juicer,,0,0,1,1
+toy plane,,0,0,1,1
+glass rack,,1,0,0,1
+tea coaster,,1,0,0,1
+toy shelf,,1,0,0,1
+sifter,,0,0,1,1
+vuvuzela,,1,0,0,1
+fruit basket,,1,0,0,1
+book holder,,0,0,1,1
+box of paper,,1,0,0,1
+suger jar,,0,0,1,1
+circuit breaker box,,0,0,1,1
+cordless phone,,0,0,1,1
+walkietalkie,,0,0,1,1
+toy cuboid,,1,0,0,1
+wire board,,0,0,1,1
+sewing machine,,1,0,0,1
+treadmill,,0,0,1,1
+file container,,1,0,0,1
+bar,,1,0,0,1
+file stand,,1,0,0,1
+watch,,1,0,0,1
+shelf frame,,0,0,1,1
+can of food,,1,0,0,1
+wooden container,,0,0,1,1
+file pad,,0,0,1,1
+pool sticks,,0,0,1,1
+flatbed scanner,,1,0,0,1
+kitchen container plastic,,0,0,1,1
+trolly,,0,1,0,1
+window cover,,0,0,1,1
+trolley,,1,0,0,1
+wall stand,,0,0,1,1
+bottle of ketchup,bottle,1,0,0,1
+toy bin,,1,0,0,1
+serving spoon,spoon,0,0,1,1
+toy cash register,,0,0,1,1
+wallet,,0,0,1,1
+chapstick,,0,0,1,1
+bagel,,0,0,1,1
+serving dish,,0,0,1,1
+surge protect,,1,0,0,1
+shopping cart,,0,0,1,1
+pyramid,,0,0,1,1
+decorative bowl,bowl,0,0,1,1
+water heater,,0,0,1,1
+fork,fork,0,0,1,1
+roll of toilet paper,,0,0,1,1
+paper tray,,1,0,0,1
+toy tree,,1,0,0,1

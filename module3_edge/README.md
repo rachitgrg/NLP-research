@@ -35,6 +35,19 @@ cd module3_edge
 ..\.venv\Scripts\python edge_training\build_coco_subset.py      # data/yolo_coco2014_edge49, data/yolo_val2017_edge49
 ..\.venv\Scripts\python edge_training\train_pico.py --epochs 1 --name timing
 ..\.venv\Scripts\python edge_training\train_pico.py --epochs <N>
+# continue from earlier weights as a new run (EXP-12 run 2)
+..\.venv\Scripts\python edge_training\train_pico.py --epochs 100 --patience 30 --init-weights edge_training\runs\<run>\weights\best.pt --name <new name>
+```
+
+## Commands (M2: NYU Depth V2 → NYU-Edge)
+
+```powershell
+..\.venv\Scripts\python edge_data\nyu_reader.py --preview 0 700        # keys, shapes, preview PNGs in data/nyu_edge/preview
+..\.venv\Scripts\python edge_data\build_nyu_edge.py                    # data/nyu_edge/ (refuses existing output without --force)
+..\.venv\Scripts\python edge_data\nyu_mapping.py candidates            # near matches for the user to approve
+..\.venv\Scripts\python edge_data\nyu_mapping.py write --approve "sofa=couch" ...
+..\.venv\Scripts\python edge_data\build_size_table.py                  # edge_data/class_sizes_nyu_v1.csv (never overwritten)
+..\.venv\Scripts\python edge_data\nyu_edge_report.py --out ..\research\experiments\2026-11-07_nyu_edge_dataset
 ```
 
 Outputs: calibration JSONs and `board_check_*.json` in `edge_calib/` (tracked; frames in `edge_calib/frames/`, gitignored); dataset build reports in `edge_training/build_report_<date_time>.json`; training runs in `edge_training/runs/` (gitignored, copied to `research/experiments/` when recorded).

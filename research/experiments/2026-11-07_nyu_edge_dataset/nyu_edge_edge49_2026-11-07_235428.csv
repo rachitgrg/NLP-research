@@ -1,0 +1,50 @@
+edge_class,train,val,test,total,nyu_names
+person,61,23,33,117,person
+cat,0,0,1,1,cat
+dog,2,0,1,3,dog
+backpack,24,0,60,84,backpack
+umbrella,4,0,1,5,umbrella
+handbag,14,4,20,38,purse
+tie,0,0,1,1,mens tie
+suitcase,10,2,6,18,luggage;suitcase
+bottle,340,58,264,662,bottle;bottle of comet;bottle of contact lens solution;bottle of hand wash liquid;bottle of ketchup;bottle of liquid;bottle of listerine;bottle of perfume;bottle of soap;coke bottle;contact lens solution bottle;decorative bottle;spice bottle;wine bottle
+wine glass,0,5,1,6,wine glass
+cup,131,38,76,245,cup;measuring cup;plastic cup of coffee
+fork,0,0,1,1,fork
+knife,5,2,5,12,knife
+spoon,1,1,1,3,serving spoon;spoon
+bowl,66,31,49,146,bowl;decorative bowl;dog bowl;plastic bowl
+banana,4,2,8,14,banana
+apple,11,1,13,25,apple
+sandwich,0,0,0,0,
+orange,1,0,0,1,orange
+broccoli,0,0,0,0,
+carrot,0,0,0,0,
+hot dog,0,0,1,1,hot dogs
+pizza,0,0,0,0,
+donut,0,0,0,0,
+cake,0,0,0,0,cake
+chair,748,80,642,1470,baby chair;chair;plastic chair
+couch,163,38,207,408,sofa
+potted plant,68,11,30,109,ornamental plant;plant
+bed,168,15,162,345,bed;bunk bed
+dining table,192,45,195,432,table
+toilet,31,4,31,66,toilet
+tv,47,6,35,88,monitor;television
+laptop,9,1,9,19,laptop
+mouse,14,0,13,27,mouse
+remote,23,1,24,48,remote control
+keyboard,18,1,17,36,keyboard
+cell phone,3,0,4,7,cell phone
+microwave,15,5,14,34,microwave
+oven,13,0,11,24,oven
+toaster,2,1,3,6,toaster
+sink,66,8,63,137,sink
+refrigerator,18,2,25,45,refridgerator
+book,480,121,680,1281,book;books
+clock,37,5,43,85,alarm clock;clock;grandfather clock
+vase,47,22,30,99,vase
+scissors,7,0,1,8,scissor
+teddy bear,54,10,57,121,stuffed animal
+hair drier,2,0,0,2,hair dryer
+toothbrush,11,1,12,24,electric toothbrush;toothbrush

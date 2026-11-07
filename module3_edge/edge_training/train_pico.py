@@ -1,6 +1,7 @@
 # edge_training/train_pico.py
 # ─────────────────────────────────────────────────────────────
-# Module 3 – train pico-A (pico_a.yaml, 49 classes) from scratch
+# Module 3 – train pico-A (pico_a.yaml, 49 classes) from scratch, or
+# from earlier pico-A weights (--init-weights, EXP-12 run 2)
 # (WORK.md M1 6d–e, EXP-12).  Ask the user before every run.
 #
 # 1. Writes pico_data.yaml (make_data_yaml.py) and checks the data exist.
@@ -14,6 +15,9 @@
 #   ..\.venv\Scripts\python edge_training\train_pico.py --epochs 1 --name timing   # timing test
 #   ..\.venv\Scripts\python edge_training\train_pico.py --epochs <N>                # full run
 #   ..\.venv\Scripts\python edge_training\train_pico.py --resume <name>             # continue an interrupted run
+#   ..\.venv\Scripts\python edge_training\train_pico.py --epochs <N> --init-weights <best.pt> --patience 30 --name <new>
+#       new run that starts from earlier pico-A weights (passed to Ultralytics
+#       as pretrained=<path>; fresh optimizer and LR schedule, not a resume)
 # Output: edge_training/runs/<name>/ (gitignored; Ultralytics weights,
 # results.csv, args.yaml).  Never overwrites: refuses an existing name.
 # ─────────────────────────────────────────────────────────────
@@ -22,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import platform
 import subprocess
@@ -89,6 +94,45 @@ def use_local_amp_weights() -> None:
         ul_utils.WEIGHTS_DIR = MODULE2_ROOT / "weights"
 
 
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_init_weights(path: Path) -> dict:
+    """Refuse initial weights that are not a pico-A checkpoint for EDGE_CLASSES.
+
+    Ultralytics transfers weights by matching layer names and shapes and
+    silently skips the rest, so a wrong file would start mostly untrained."""
+    from ultralytics.nn.tasks import load_checkpoint
+    from ultralytics.utils.torch_utils import get_num_params
+
+    path = Path(path)
+    if not path.is_file():
+        raise SystemExit(f"--init-weights: {path} not found")
+    model, ckpt = load_checkpoint(path)
+    names = model.names if isinstance(model.names, list) else [model.names[i] for i in sorted(model.names)]
+    if names != list(EDGE_CLASSES):
+        raise SystemExit(f"--init-weights: {path} has {len(names)} classes that differ from EDGE_CLASSES")
+    params = get_num_params(model)
+    expected = model_size(224)["params"]
+    if params != expected:
+        raise SystemExit(f"--init-weights: {path} has {params:,} params, pico-A has {expected:,}")
+    return {"path": str(path), "sha256": sha256(path), "bytes": path.stat().st_size, "params": params,
+            "checkpoint_epoch": ckpt.get("epoch"), "checkpoint_date": ckpt.get("date")}
+
+
+def train_kwargs(args: argparse.Namespace, data_yaml: Path) -> dict:
+    """Arguments for YOLO(pico_a.yaml).train(); pretrained = initial weights path or False (from scratch)."""
+    return {"data": str(data_yaml), "epochs": args.epochs, "imgsz": args.imgsz, "batch": args.batch,
+            "workers": args.workers, "seed": args.seed, "project": args.project, "name": args.name,
+            "pretrained": str(Path(args.init_weights).resolve()) if args.init_weights else False,
+            "patience": args.patience, "exist_ok": False, "device": args.device}
+
+
 def resume_run(project: Path, name: str) -> None:
     """Continue an interrupted run (same settings, from its last saved epoch); logged in its meta file."""
     last = project / name / "weights" / "last.pt"
@@ -109,7 +153,7 @@ def resume_run(project: Path, name: str) -> None:
 
 def main() -> None:
     today = dt.date.today().isoformat()
-    parser = argparse.ArgumentParser(description="Train pico-A (49 classes) from scratch.")
+    parser = argparse.ArgumentParser(description="Train pico-A (49 classes) from scratch or from earlier pico-A weights.")
     parser.add_argument("--epochs", type=int, help="required for a new run")
     parser.add_argument("--resume", metavar="NAME", help="continue an interrupted run from runs/NAME/weights/last.pt")
     parser.add_argument("--imgsz", type=int, default=224)
@@ -119,6 +163,10 @@ def main() -> None:
     parser.add_argument("--project", default=str(RUNS_DIR))
     parser.add_argument("--name", default=f"pico_a_49c_224_{today}")
     parser.add_argument("--device", default=None, help="0 / cpu (default: Ultralytics auto)")
+    parser.add_argument("--init-weights", metavar="PT", default=None,
+                        help="start from these pico-A weights (e.g. an earlier run's best.pt) instead of from scratch")
+    parser.add_argument("--patience", type=int, default=100,
+                        help="early stop after N epochs without val mAP50-95 improvement (Ultralytics default 100)")
     args = parser.parse_args()
 
     if args.resume:
@@ -140,6 +188,9 @@ def main() -> None:
     print(f"pico-A: {size['params']:,} params, {size['gflops']} GFLOPs at {args.imgsz} "
           f"({size['gflops_224']} at 224; Ultralytics/THOP, 2 × MACs)")
     check_size(size)
+    init = check_init_weights(Path(args.init_weights)) if args.init_weights else None
+    if init:
+        print(f"initial weights: {init['path']} (epoch {init['checkpoint_epoch']}, sha256 {init['sha256'][:12]}...)")
 
     use_local_amp_weights()
     Path(args.project).mkdir(parents=True, exist_ok=True)
@@ -150,6 +201,7 @@ def main() -> None:
         "data_yaml": data_yaml.name,
         "dataset_build_report": latest_build_report(),
         "model_size": size,
+        "init_weights": init,
         "started": dt.datetime.now().isoformat(timespec="seconds"),
         "git_commit": _git_commit(),
         "versions": _versions(),
@@ -161,9 +213,7 @@ def main() -> None:
     from ultralytics import YOLO
 
     model = YOLO(str(MODEL_CFG))
-    model.train(data=str(data_yaml), epochs=args.epochs, imgsz=args.imgsz, batch=args.batch,
-                workers=args.workers, seed=args.seed, project=args.project, name=args.name,
-                pretrained=False, exist_ok=False, device=args.device)
+    model.train(**train_kwargs(args, data_yaml))
 
 
 if __name__ == "__main__":

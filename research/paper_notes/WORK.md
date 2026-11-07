@@ -22,7 +22,7 @@ _Written 2026-11-07. Follow it milestone by milestone. Read §1–§4 before sta
 ## 2. Environment facts (verified 2026-11-07, re-check if unsure)
 
 - Python 3.13 root `.venv`: torch 2.11.0+cu128, torchvision 0.26.0, ultralytics 8.4.172, faster-whisper 1.2.1, onnxruntime 1.31.0, opencv 5.0.0, matplotlib 3.11.2, numpy.
-- **Not installed:** `onnx`, `onnxslim`, `pycocotools`, `pandas`, `scikit-learn`, `transformers`, `h5py`, `scipy`. Use numpy/torch/csv instead of pandas and sklearn.
+- **Not installed:** `onnx`, `onnxslim`, `pycocotools`, `pandas`, `scikit-learn`, `transformers`. (`h5py` 3.16.0 and `scipy` 1.18.1 installed in M2, 2026-11-07.) Use numpy/torch/csv instead of pandas and sklearn.
 - Hardware: RTX 3050 6 GB laptop GPU, Ryzen 5 7640HS, built-in webcam (index 0).
 - Data (gitignored, under `data/`):
   - `yolo_dataset/` (COCO train2014, 15 classes, `images/train` + `images/val`; hard links to `raw/coco2014`)

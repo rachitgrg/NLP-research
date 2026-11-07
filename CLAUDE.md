@@ -4,7 +4,7 @@ Assistive object finder for visually impaired users: voice request → camera de
 Research record (source of truth for the paper): `research/` (start at `research/README.md`).
 
 **Phase 2 (TinyReach, from 2026-11-07, branch `feature/tinyreach`):** our own tiny detector (pico-A, 49 indoor COCO classes) and distance model under a microcontroller budget, laptop build first; speech unchanged (D-22). Plan, milestone by milestone: `research/paper_notes/WORK.md` (its §1 rules apply: one milestone at a time, then wait for the user's OK). Reasoning: `research/paper_notes/EXPLANATION.md`. Phase 1 is frozen at tag `v1-offline-laptop`.
-Next free IDs: **D-24, EXP-12, C25** (check the files before using one).
+Next free IDs: **D-26, EXP-13, C25** (check the files before using one).
 
 ## Layout
 - `module1_audio/`: all sound. Mic capture, speech → English (on-device Whisper, `speech/transcriber_factory.py`; the only backend since D-23), spaCy rule parser, EXP-08 multilingual benchmark (`evaluation/`), speech output (`audio_feedback/`, settings in `audio_feedback/tts_config.py`). Entry: `main.py`.
@@ -12,11 +12,11 @@ Next free IDs: **D-24, EXP-12, C25** (check the files before using one).
   - `training/`: `train.py` (15-class YOLOv8n fine-tune), `test_model.py`, `evaluate_baseline.py` (EXP-11), `runs/` (gitignored; `runs/train/weights/best.pt` is the default model).
   - `weights/` (gitignored): `yolov8n.pt`, `yolo26n.pt`, `yoloe-26s-seg.pt` + `mobileclip2_b.ts` (open vocabulary).
 - `module3_edge/` (phase 2, created in M1): every package name starts with `edge_` (`edge_config`, `edge_calib`, `edge_data`, `edge_distance`, `edge_detectors`, `edge_bench`, `edge_export`, `edge_training`, `edge_voice`, `edge_runtime`) so none clashes with a module1/module2 package. Layout: `research/paper_notes/WORK.md` §4.
-- `data/` (gitignored, override with the `DATA_DIR` env var): `raw/coco2014`, `raw/coco2017` (val2017 + annotations), `raw/nyu_depth_v2` (read-only downloads), `processed/coco_processed.csv` (phase-1 `train.py` input), `yolo_dataset/` (hard links + labels from `train.py`), `yolo_val2017_15cls/`, `yolo_val2017_coco80/`.
+- `data/` (gitignored, override with the `DATA_DIR` env var): `raw/coco2014`, `raw/coco2017` (val2017 + annotations), `raw/nyu_depth_v2` (read-only downloads), `nyu_edge/` (NYU-Edge: images, instances, camera, mapping; M2), `processed/coco_processed.csv` (phase-1 `train.py` input), `yolo_dataset/` (hard links + labels from `train.py`), `yolo_val2017_15cls/`, `yolo_val2017_coco80/`.
 - `research/`: paper source of truth. See *Research record* below.
 
 ## Environment
-- Use the root `.venv` (Python 3.13, CUDA torch, voice + vision deps): `.\.venv\Scripts\python`. Phase-1 training ran under the global Python 3.13 (pandas, scikit-learn are not in `.venv`; phase 2 uses numpy/torch/csv instead). Also not installed: `onnx`, `onnxslim`, `pycocotools`, `transformers`, `h5py`, `scipy`.
+- Use the root `.venv` (Python 3.13, CUDA torch, voice + vision deps): `.\.venv\Scripts\python`. Phase-1 training ran under the global Python 3.13 (pandas, scikit-learn are not in `.venv`; phase 2 uses numpy/torch/csv instead). Also not installed: `onnx`, `onnxslim`, `pycocotools`, `transformers`. `h5py` and `scipy` were installed for M2 (NYU Depth V2) on 2026-11-07.
 - Secrets: none needed since the Sarvam backend was removed (D-23). A root `.env` may still exist: never read, print, commit or copy it.
 - Offline by default (D-16): `OFFLINE_MODE=true` blocks model downloads and library network calls. Speech settings: `ASR_BACKEND` (whisper), `ASR_MODEL_SIZE`, `ASR_LANGUAGE` (`module1_audio/speech/asr_config.py`); replies: `REPLY_LANGUAGE` (`module2_vision/config/config.py`, phrases in `guidance/phrases.py`). To fetch a new model once, set `OFFLINE_MODE=false` (ask first: it is a download).
 
@@ -27,14 +27,14 @@ Next free IDs: **D-24, EXP-12, C25** (check the files before using one).
 - Multilingual ASR (EXP-08): record with `cd module1_audio; ..\.venv\Scripts\python evaluation\record_multilingual.py --language hi --speaker S01`, run `evaluation\multilingual_benchmark.py --backends whisper:large-v3 whisper:large-v3+hint`. Writes dated `evaluation/runs/multilingual_<date_time>.*`.
 - Open-vocabulary weights and the text encoder live in `module2_vision/weights/`; `OpenVocabDetector` (YOLOE text prompt only since D-23) downloads text encoders there, not to Ultralytics' global folder. The phase-1 trial tools (`detection_trials.py`, `openvocab_*.py`) and the Stage-1 cloud ASR benchmark are at tag `v1-offline-laptop`.
 - Training: `cd module2_vision\training; python train.py` (ask first; overwrites `runs/train/`)
-- Phase 2 (module3_edge, commands in `module3_edge/README.md`): calibration `edge_calib\calibrate_camera.py --pattern 7x7 --square-mm <mm> --camera-name "<name>"` then `edge_calib\check_board_distance.py --calib <json>` (`--pattern` = inner corners, default 9x6; 7x7 = the user's wooden 8×8 chess board); 49-class data `edge_training\build_coco_subset.py` (refuses non-empty output without `--force`); pico-A `edge_training\train_pico.py --epochs <N>` (ask first; never overwrites a run name).
+- Phase 2 (module3_edge, commands in `module3_edge/README.md`): calibration `edge_calib\calibrate_camera.py --pattern 7x7 --square-mm <mm> --camera-name "<name>"` then `edge_calib\check_board_distance.py --calib <json>` (`--pattern` = inner corners, default 9x6; 7x7 = the user's wooden 8×8 chess board); 49-class data `edge_training\build_coco_subset.py` (refuses non-empty output without `--force`); pico-A `edge_training\train_pico.py --epochs <N>` (ask first; never overwrites a run name; `--init-weights <best.pt> --patience <N>` starts a new run from earlier pico-A weights, EXP-12 run 2); NYU-Edge (M2) `edge_data\build_nyu_edge.py` → `data/nyu_edge/`, then `edge_data\nyu_mapping.py`, `edge_data\build_size_table.py` (writes `edge_data/class_sizes_nyu_v1.csv`, refuses to overwrite).
 - Clean detector baseline (R2): `cd module2_vision\training; ..\..\.venv\Scripts\python evaluate_baseline.py` (needs `data/raw/coco2017/val2017` + `annotations/instances_val2017.json`; writes dated `training/eval/baseline_val2017_<date_time>.*`)
 - Paper tables/figures: `.\.venv\Scripts\python research\results\scripts\generate_offline_tables.py --out <scratch>` (tables 09–11) and `generate_architecture_figure.py` (fig_14); without `--out` they rewrite committed outputs (ask first)
 
 ## Tests
 - `cd module1_audio; ..\.venv\Scripts\python -m pytest tests -q` (74 tests on 2026-11-07)
 - `cd module2_vision; ..\.venv\Scripts\python -m pytest tests -q` (210 tests on 2026-11-07)
-- `cd module3_edge; ..\.venv\Scripts\python -m pytest tests -q` (52 tests on 2026-11-07)
+- `cd module3_edge; ..\.venv\Scripts\python -m pytest tests -q` (74 tests on 2026-11-07, after M2)
 - Tests mock the camera, YOLO, Whisper and TTS. The `no_network` fixture (both conftests) fails a test that opens a connection. Hardware behaviour needs a manual run; `assistant.py --scenario <name>` logs per-stage timings to `tools/results/session_latency_<date>.csv`.
 
 ## Conventions

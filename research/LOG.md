@@ -4,6 +4,17 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-07 — M2 done: NYU Depth V2 prepared (D-25); pico-A run 2 started (EXP-12)
+- **NYU Depth V2 verified:** sizes match (`nyu_depth_v2_labeled.mat` 2,972,037,809 B, `splits.mat` 2,626 B, toolbox zip 30,990 B); SHA-256 recorded. Toolbox extracted and read as text only. Dataset page fetched: `rawDepths` = projected onto the RGB plane, Kinect non-linearity removed, metres, not filled; `depths` = filled (Levin et al. colorization). h5py 3.16.0 + scipy 1.18.1 installed (user approved), pinned in `requirements.txt`.
+- **Reader:** `module3_edge/edge_data/nyu_reader.py`. MATLAB v7.3 axes are reversed in h5py (`images` 1449×3×640×480 → transpose); previews of images 0 and 700 **confirmed by the user**.
+- **Built `data/nyu_edge/`** (`build_nyu_edge.py`, 70 s): 1,449 PNGs, `camera.json` (parsed from `camera_params.m`: fx 518.858, fy 519.470), crop region rows 44–470 / cols 40–600 (from `get_projection_mask.m`), splits 673 train / 122 val (scene-grouped, 32 scenes) / 654 test (795 + 654 asserted), **25,077 kept instances** (9,547 excluded for < 50 % valid depth, 440 for < 100 px; every exclusion listed).
+- **Finding:** no kept instance is closer than **0.72 m** (raw depth floor ≈ 0.71 m in a 29-image sample); 0 instances within reach (≤ 0.45 m), 12 below 0.75 m. 82 instances at exactly 10.0 m (= `maxDepth`, likely clipped), flagged for M4. Consequence: within-reach accuracy can only come from the own-camera check (M3), whose planned distances start at 0.50 m. Raised with the user in the M2 report.
+- **Mapping (user approved):** 32 exact + 41 near matches → 73 NYU names on 44 EDGE classes; no NYU data for sandwich, broccoli, carrot, pizza, donut, cake.
+- **Size table:** `module3_edge/edge_data/class_sizes_nyu_v1.csv` (train split, no border boxes, n ≥ 10): sizes for 24 of 49 EDGE classes (e.g. bottle 0.186 × 0.075 m, cup 0.118 × 0.090 m); laptop and cell phone unknown (too few instances).
+- **Report:** `experiments/2026-11-07_nyu_edge_dataset/` (README, `nyu_edge_report_2026-11-07_235428.json`, per-class CSVs, distance histogram). **D-25** recorded. Not frozen yet (NYU-Edge v1 = M4).
+- **pico-A run 2 (EXP-12, user approved):** from run 1's `best.pt` (708/708 tensors transferred), 100 epochs, patience 30, same data and settings; new `--init-weights` / `--patience` options in `train_pico.py` (+5 tests). Started 23:41 in the background; ≈190 s/epoch. `experiments/2026-11-07_pico_a_training/run2_2026-11-07/`.
+- **Tests:** module1 74, module2 210, module3 52 → 74 (17 NYU-Edge, 5 train_pico). Next IDs: D-26, EXP-13, C25.
+
 ## 2026-11-07 — M1 done: pico-A trained (EXP-12), calibration accepted
 - **pico-A 90-epoch run finished** 17:13 (6.733 h measured vs 5.6 h estimated; slower while the laptop was in use; no interruption). Final validation of `best.pt` (= epoch 90) on `yolo_val2017_edge49`: **mAP50 0.153, mAP50-95 0.0899**, P 0.425, R 0.161. Still rising at the last epoch (not converged). Best classes toilet / bed / pizza / tv / person (mAP50-95 0.23–0.32); 8 classes with recall 0 (handbag, wine glass, spoon, remote, toaster, scissors, hair drier, toothbrush). Artifacts: `experiments/2026-11-07_pico_a_training/` (results.csv, args.yaml, meta, curves, `per_class_val2017_edge49_2026-11-07.csv`). Weights gitignored in `module3_edge/edge_training/runs/`. No claim yet; the comparison is M6 (EXP-15).
 - Calibration and the board check are in the entry below. Tests: module1 74, module2 210, module3 52.
