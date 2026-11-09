@@ -67,6 +67,7 @@ module2_vision/weights/
 # =========================
 module3_edge/edge_training/runs/
 module3_edge/edge_distance/runs/
+module3_edge/edge_bench/runs/
 module3_edge/edge_calib/frames/
 
 # =========================

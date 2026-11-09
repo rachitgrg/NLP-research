@@ -135,31 +135,42 @@ def match_detections(instances: list[dict], detections: list[dict], iou_min: flo
     return sorted(out)
 
 
-def nyu_detector_rows(sizes: SizeTable, detections_csv: Path, v1: Path = NYU_EDGE_VERSION_DIR,
-                      split: str = "test") -> tuple[dict, dict]:
-    """Rows from YOLO26n boxes matched to NYU outlines (49 classes); also match counts."""
-    cam, crop = nyu_camera(v1)
-    by_img: dict[str, list[dict]] = {}
-    for r in _read(detections_csv):
-        by_img.setdefault(r["image_index"], []).append(
-            {"class_name": r["class_name"], "confidence": float(r["confidence"]),
-             "bbox": [float(r[k]) for k in ("x1", "y1", "x2", "y2")]})
+def nyu_instances_49(v1: Path = NYU_EDGE_VERSION_DIR, split: str = "test") -> dict[str, list[dict]]:
+    """{image_index: [instance]} for the instances of the 49 classes in a split."""
     insts: dict[str, list[dict]] = {}
     for r in nyu_instances(v1):
         if r["split"] == split and r["edge_class"]:
             insts.setdefault(r["image_index"], []).append(
                 {"box": [float(r[k]) for k in ("x1", "y1", "x2", "y2")], "edge_class": r["edge_class"],
                  "distance": float(r["distance_m"]), "key": f"{r['image_index']}:{r['class_name']}:{r['instance_id']}"})
+    return insts
+
+
+def nyu_detector_rows_from(dets_by_img: dict[str, list[dict]], sizes: SizeTable, v1: Path = NYU_EDGE_VERSION_DIR,
+                           split: str = "test", min_conf: float = 0.0) -> tuple[dict, dict]:
+    """Rows from detector boxes (conf ≥ min_conf) matched to NYU outlines (49 classes); also match counts."""
+    cam, crop = nyu_camera(v1)
     recs, n_inst = [], 0
-    for img, inst in insts.items():
+    for img, inst in nyu_instances_49(v1, split).items():
         n_inst += len(inst)
-        dets = by_img.get(img, [])
+        dets = [d for d in dets_by_img.get(img, []) if d["confidence"] >= min_conf]
         for i, j, v in match_detections(inst, dets):
             d = dets[j]
             recs.append({"box": d["bbox"], "edges": crop_edges(d["bbox"], crop), "conf": d["confidence"],
                          "distance": inst[i]["distance"], "cls": inst[i]["edge_class"],
                          "edge_class": inst[i]["edge_class"], "split": split, "key": inst[i]["key"]})
     return make_rows(recs, sizes, "edge49", cam), {"instances_49": n_inst, "matched": len(recs)}
+
+
+def nyu_detector_rows(sizes: SizeTable, detections_csv: Path, v1: Path = NYU_EDGE_VERSION_DIR,
+                      split: str = "test") -> tuple[dict, dict]:
+    """Rows from detect_nyu.py's YOLO26n boxes matched to NYU outlines (49 classes); also match counts."""
+    by_img: dict[str, list[dict]] = {}
+    for r in _read(detections_csv):
+        by_img.setdefault(r["image_index"], []).append(
+            {"class_name": r["class_name"], "confidence": float(r["confidence"]),
+             "bbox": [float(r[k]) for k in ("x1", "y1", "x2", "y2")]})
+    return nyu_detector_rows_from(by_img, sizes, v1, split)
 
 
 # ── OwnCheck v1 ───────────────────────────────────────────────

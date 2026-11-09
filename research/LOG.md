@@ -4,6 +4,21 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-10 — M6 started: detector-comparison code ready, EXP-11 cross-check passed (EXP-15)
+- **New code:**
+  - `edge_detectors/wrappers.py`: Ultralytics + torchvision, exact 49-name mapping, refuses downloads while offline.
+  - `edge_bench/evaluate_detectors.py`: Ultralytics' matching and AP, tested equal.
+  - `edge_bench/profile_models.py`: FlopCounterMode, latency; refuses while the GPU is busy.
+  - `edge_bench/detection_distance.py`: detection rate per distance band + M5 distance per detector.
+  - `edge_bench/plot_tradeoff.py`.
+  - `rows.py` refactor; module3 tests 128 → 139.
+- **Cross-check passed:** stock YOLOv8n at 640, val2017, 15 classes: mAP50 0.4894 vs EXP-11's 0.496 (±0.01). 49 classes: mAP50 0.4562, mAP50-95 0.3222.
+- **Fixed during testing:** profiling first counted the unfused training model (pico 414 K params); it now uses the network `predict()` runs (354,365).
+- **Observed in a smoke test (not a result):** pico-A run 2's scores mostly fall below the app's 0.25, so final runs report 0.25 and 0.10.
+- **Torchvision weights downloaded** (user approved): SSDLite320 (14.1 MB) and Faster R-CNN R50-FPN v2 (175.2 MB), hashes checked, into `module2_vision/weights/torch`. The optional MobileNet-320 was not downloaded.
+- **Waiting for:** pico-A run 3 to finish and an idle GPU for latency.
+- Record: `experiments/2026-11-10_detector_comparison/README.md`.
+
 ## 2026-11-10 — M5: distance model and baselines (EXP-14), C25–C27, D-29 draft
 - **New code** in `module3_edge/edge_distance/`:
   - `baselines.py` (B0 area rule)
