@@ -2,12 +2,14 @@
 
 **Status: finished 2026-11-07 17:13 (90 epochs, 6.733 h). Final val2017-edge49: mAP50 0.153, mAP50-95 0.0899 (best = last epoch; still improving).**
 
-**Run 2 (started 2026-11-07 23:41, running):** continues from this run's `best.pt` for up to 100 more epochs, patience 30. Record: `run2_2026-11-07/README.md`. Scores go there and in the comparison table below when it ends.
+**Run 2 (2026-11-07 23:41 → 2026-11-08 10:37, finished):** continued from this run's `best.pt` for 100 more epochs, patience 30 (early stopping never triggered; best = last epoch). Record: `run2_2026-11-07/README.md`. Run 2 is the better run so far; M6 uses the better run and says which.
+
+**Run-3 design (2026-11-09):** candidate sizes for the board budget (D-27) and run 2 validated at 320 without retraining: `run3_design_2026-11-09/README.md`.
 
 | Run | Start | Epochs | mAP50 | mAP50-95 |
 |---|---|---|---|---|
 | 1 | from scratch | 90 | 0.153 | 0.0899 |
-| 2 | run 1 `best.pt` | pending | pending | pending |
+| 2 | run 1 `best.pt` | 100 (190 in total) | 0.168 | 0.0998 |
 
 | Field | Value |
 |---|---|

@@ -37,9 +37,9 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-27_offline_end_to_end/` | EXP-09 offline end-to-end sessions (C19): run 1 + re-run done 2026-10-27: 10/10 arrived in the final configuration after the D-20 fix, network off confirmed; C19 passed |
 | `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24 |
 | `experiments/2026-10-28_informal_demo_sessions/` | informal demo-session logs (2026-10-27 to 10-30); not scripted, not citable |
-| `experiments/2026-11-07_pico_a_training/` | EXP-12 pico-A (49 classes, from scratch, 414 K params): 90 epochs, 6.7 h; val2017-edge49 mAP50 0.153, mAP50-95 0.090 (still rising); per-class CSV, curves, data build report; run 2 (from run 1's best.pt, patience 30) in `run2_2026-11-07/` |
+| `experiments/2026-11-07_pico_a_training/` | EXP-12 pico-A (49 classes, from scratch, 414 K params): 90 epochs, 6.7 h; val2017-edge49 mAP50 0.153, mAP50-95 0.090 (still rising); per-class CSV, curves, data build report; run 2 (from run 1's best.pt, patience 30; mAP50-95 0.0998) in `run2_2026-11-07/`; run-3 design (board fit D-27, candidate sizes, run 2 at 320) in `run3_design_2026-11-09/` |
 | `experiments/2026-11-07_nyu_edge_dataset/` | NYU-Edge (M2, D-25): NYU Depth V2 labelled set → 25,077 instances with distance (673/122/654 images train/val/test), class mapping (user approved), size table for 24 of 49 classes; no instance closer than 0.72 m |
-| `experiments/2026-11-07_owncheck/` | own-camera check (M3): `SETUP.md` (camera setup sheet); protocol and data follow in M3 |
+| `experiments/2026-11-07_owncheck/` | own-camera check (M3): `SETUP.md` (camera setup sheet), `PROTOCOL.md` (4 objects bottle/cup/book/remote × 7 distances 0.30–2.00 m + 5 empty); `README.md`: session S1 recorded 2026-11-09 (33/33 placements, deviations accepted by the user); labels follow |
 | `paper/2026-10-27_draft_v1/` | phase-1 **paper draft v1** (IEEE LaTeX: `main.tex`, `references.bib`, `figures/`); README lists sources and open `[VERIFY]` items |
 | `results/MANIFEST.md` | figure/table → script, inputs, caveats |
 | `results/tables/` | tables 09–11 (EXP-08, EXP-09, EXP-10; 2026-10-27) (Markdown) |

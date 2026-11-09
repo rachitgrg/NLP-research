@@ -81,6 +81,21 @@ NYU_VAL_FRACTION: float = _env_float("NYU_VAL_FRACTION", 0.15)          # of the
 NYU_SPLIT_SEED: int = _env_int("NYU_SPLIT_SEED", 0)
 SIZE_TABLE_MIN_N: int = _env_int("SIZE_TABLE_MIN_N", 10)                # fewer instances → "size unknown"
 
+# ── Own-camera check (WORK.md M3, OwnCheck) ─────────────────────
+OWNCHECK_DIR = Path(os.environ.get("OWNCHECK_DIR", str(EDGE_DATA_DIR / "owncheck")))
+# User decision 2026-11-08: 0.30 and 0.40 m added so within reach (≤ REACH_DISTANCE_M) is tested.
+OWNCHECK_DISTANCES_M: tuple[float, ...] = tuple(
+    float(v) for v in os.environ.get("OWNCHECK_DISTANCES_M", "0.30,0.40,0.50,0.75,1.00,1.50,2.00").split(","))
+OWNCHECK_N_EMPTY: int = _env_int("OWNCHECK_N_EMPTY", 5)                 # placements with no object
+RECORD_SECONDS: float = _env_float("RECORD_SECONDS", 2.0)               # per placement
+RECORD_EVERY_N: int = _env_int("RECORD_EVERY_N", 3)                     # save every Nth frame
+EDGE_WARN_MARGIN_PX: int = _env_int("EDGE_WARN_MARGIN_PX", 2)           # box this close to the frame edge = cut off
+OWNCHECK_DETECTOR_WEIGHTS = Path(os.environ.get("OWNCHECK_DETECTOR_WEIGHTS",
+                                                str(MODULE2_ROOT / "weights" / "yolo26n.pt")))
+OWNCHECK_DETECT_IMGSZ: int = _env_int("OWNCHECK_DETECT_IMGSZ", 640)     # recorder warning + autolabel
+OWNCHECK_DETECT_CONF: float = _env_float("OWNCHECK_DETECT_CONF", 0.10)
+OWNCHECK_DETECTOR_DEVICE: str = os.environ.get("OWNCHECK_DETECTOR_DEVICE", "cpu")  # GPU stays free for training
+
 def add_phase1_to_path() -> None:
     """Make module2_vision/ and module1_audio/ importable.
 

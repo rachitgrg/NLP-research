@@ -1,6 +1,6 @@
 # EXP-12 run 2 · pico-A continued from run 1's best.pt
 
-**Status: running (started 2026-11-07 23:41:39).** Final scores, the stopping epoch and the comparison with run 1 are added when it ends. It must finish before M6 (M6 needs the GPU free for speed measurements); M6 uses the better of runs 1 and 2 and says which.
+**Status: finished.** Started 2026-11-07 23:41:39, ended 2026-11-08 10:37 ("100 epochs completed in 10.931 hours"). It ran all 100 epochs: early stopping (patience 30) never triggered, and the best epoch is the last one (100).
 
 | Field | Value |
 |---|---|
@@ -18,4 +18,18 @@
 - About 190 s per epoch (epochs 1–3, cumulative 614.7 s). **Estimate** for 100 epochs: 100 × 190 s ≈ 5.3 h → about 05:00 on 2026-11-08, earlier if early stopping triggers.
 
 ## Results
-_Pending._ Run 1 for comparison (val2017-edge49, imgsz 224): mAP50 0.153, mAP50-95 0.0899 (`../README.md`).
+Recorded 2026-11-09 from `runs/pico_a_49c_224_2026-11-07_run2/results.csv` and the final validation in `…_run2_stdout.log` (copies here: `results.csv`, `args.yaml`, `results.png`, `BoxPR_curve.png`, `confusion_matrix_normalized.png`, per class `per_class_val2017_edge49_run2_2026-11-09.csv`).
+
+Validation: `data/yolo_val2017_edge49` (5,000 images, 26,779 instances), imgsz 224, Ultralytics defaults (conf 0.001, iou 0.7), same as run 1.
+
+| Run | Start | Epochs | Precision | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|---|---|
+| 1 | from scratch | 90 | 0.425 | 0.161 | 0.153 | 0.0899 |
+| 2 | run 1 `best.pt` | 100 (190 in total) | 0.424 | 0.180 | 0.168 | 0.0998 |
+
+- `best.pt` (epoch 100): 1,153,093 bytes, SHA-256 `1da2928a1fa247801b439724040f802f09787118a39e5684ad3a5b26ac009285`.
+- Course: mAP50-95 dropped to 0.0383 at epoch 3 (warm-up back to lr 0.01), first passed run 1's 0.0899 at epoch 67, and kept rising to 0.0998 at epoch 100. The last 10 epochs (mosaic off, lr → 0.0001) gave +0.005 (0.0947 at epoch 91 → 0.0998). Still rising at the end.
+- Per class: mAP50-95 higher than run 1 for 41 of 49 classes. Own-check objects: bottle 0.028 → 0.032, cup 0.055 → 0.062, remote 0.004 → 0.007, book 0.0039 → 0.0035. Nine classes stay below mAP50 0.02 (handbag, wine glass, knife, spoon, remote, toaster, book, hair drier, toothbrush): small objects at 224 px.
+- Wall time: 10.9 h. Typical epochs took 179 s (mean of the epochs under 400 s), but epochs 47 and 48 took 4,521 s and 17,062 s (about 6 h together). The cause is not recorded (likely the laptop sleeping or the GPU being busy; not verified). That pause is why it ended at 10:37 instead of the ~05:00 estimate.
+
+**Conclusion:** run 2 is better than run 1 on recall, mAP50 and mAP50-95 (mAP50-95 +0.010, +11 % relative; precision unchanged, 0.424 vs 0.425) and is the current best pico-A. M6 uses run 2's `best.pt` unless a later run beats it. Absolute accuracy is still low (mAP50 0.168), and small objects (book, remote, utensils) are close to undetectable at 224 px. Comparison with stock models comes in M6 (EXP-15); no claim yet.

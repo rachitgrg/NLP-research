@@ -48,7 +48,7 @@ _Written 2026-11-07. Follow it milestone by milestone. Read §1–§4 before sta
 
 ## 3. IDs to use next
 
-Decisions start at **D-22**, experiments at **EXP-12**, claims at **C25** (after merging `paper/prep`, which holds D-21, EXP-11, C23, C24). Check the files after the merge and use the next free number.
+_(Renumbered 2026-11-08: D-26 = NYU distance filter. Renumbered again 2026-11-09: D-27 = chip budget (both boards), D-28 = optional online mode; the M5 arrival draft is now D-29, the M6 detector choice D-30.)_ Decisions start at **D-22**, experiments at **EXP-12**, claims at **C25** (after merging `paper/prep`, which holds D-21, EXP-11, C23, C24). Check the files after the merge and use the next free number.
 
 ## 4. Target layout (after M1)
 
@@ -240,23 +240,26 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
 
 ## M3: Own-camera check (Day 3)
 
-**Needs from the user:** about 30 minutes. 4 everyday objects whose types are in `EDGE_CLASSES` **and** have a size in `class_sizes_nyu_v1.csv` (check the table from M2 first and tell the user which types qualify; e.g. bottle, cup, book, laptop if present), a tape measure, a table, the calibrated laptop camera from M1. *(Optional, 2 minutes: measure each object's height and width with a ruler; this lets M5 compare "typical size" with "exact size".)*
+**Needs from the user:** about 30 minutes. 4 everyday objects whose types are in `EDGE_CLASSES` **and** have a size in `class_sizes_nyu_v1.csv` (check the table from M2 first and tell the user which types qualify; e.g. bottle, cup, book, laptop if present). **Chosen 2026-11-08: bottle, cup, book, remote** (laptop and cell phone have no NYU size)., a tape measure, a table, the calibrated laptop camera from M1. *(Optional, 2 minutes: measure each object's height and width with a ruler; this lets M5 compare "typical size" with "exact size".)*
 
 **Steps**
-1. `edge_data/make_schedule.py` writes `data/edge_dataset/owncheck/schedule.csv`: 4 objects × 5 distances (0.50, 0.75, 1.00, 1.50, 2.00 m), object centred in the image, upright = 20 rows, plus 5 `empty` rows (no object). Columns: `placement_id, object_id, class_name, distance_m, done`. One object at a time, nearest to farthest.
+1. `edge_data/make_schedule.py` writes `data/edge_dataset/owncheck/schedule.csv`: 4 objects × 7 distances (0.30, 0.40, 0.50, 0.75, 1.00, 1.50, 2.00 m; **0.30 and 0.40 added 2026-11-08, user decision**, because NYU has no instance closer than 0.72 m, so within reach ≤ 0.45 m can only be tested here; `OWNCHECK_DISTANCES_M`), object centred in the image, upright = 28 rows, plus 5 `empty` rows (no object). Columns: `placement_id, object_id, class_name, distance_m, done`. One object at a time, nearest to farthest.
 2. `edge_data/record_placements.py --session <name>` (the user runs it):
    - Opens the camera at the calibrated resolution (refuse if it differs from the calibration JSON), shows the live view with a centre line and the next schedule row in large text.
    - Keys: **SPACE** = record 2 s and save every 3rd frame (~10 JPEGs) to `data/edge_dataset/owncheck/<session>/<placement_id>/`; **R** = redo the last placement; **S** = skip; **Q** = save and quit. Resumes at the first not-done row.
    - Appends to `data/edge_dataset/owncheck/placements.csv`: schedule columns plus `session, camera_height_m, surface_height_m, n_frames, timestamp, calib_file, notes` (per-session values asked once at start).
    - Separate the logic from the window so it can be tested with a fake camera.
+   - **Added 2026-11-08 (user):** a live YOLO26n box for the target (CPU) and a red warning when it touches the image edge (object cut off or out of view at 0.30 m on the fixed-focus webcam); the user moves the object until it goes away. Recorded per attempt as `edge_warning`. R makes a new attempt (`<placement>/a<k>/`); the latest attempt counts.
 3. `PROTOCOL.md` in `research/experiments/<date>_owncheck/`: camera level (phone level app), taped down; distance = horizontal tape distance from the point under the camera lens to the object's **centre**.
-4. The user records the 25 placements.
+4. The user records the 33 placements (28 + 5 empty).
 5. `edge_data/autolabel.py`: YOLO26n at 640, conf ≥ 0.10, highest-confidence box of the target class per frame → `labels.csv` (`frame_path, placement_id, x1, y1, x2, y2, conf, box_source, status`). Empty placements: any detection is recorded as a false positive.
-6. `edge_data/review_boxes.py`: the user checks frame 1 of each of the 20 placements (**A** accept, **D** redraw with `cv2.selectROI`, **X** unusable), written to a new `labels_reviewed.csv` (never edit `labels.csv` in place).
+6. `edge_data/review_boxes.py`: the user checks frame 1 of each of the 28 object placements (**A** accept, **D** redraw with `cv2.selectROI`, **X** unusable), written to a new `labels_reviewed.csv` (never edit `labels.csv` in place).
 7. If the user measured the objects, write `edge_data/objects.csv` (`object_id, class_name, height_m, width_m, depth_m, description`), filled only from the user's numbers.
 8. Tests: schedule counts, recorder logic with a fake camera, autolabel selection with fake detections.
 
-**Acceptance:** 25 placements recorded (or skips listed); labels written and the 20 frame-1 boxes reviewed; commit `M3` (code + protocol only).
+**Amended 2026-11-09 (after S1, user accepted the deviations):** step 5 picks the target-class box nearest the image centre column (not the highest-confidence one), ignores `person`, and excludes real objects (side-table cup) from the empty-placement false alarms; 0.30 m reported separately. Details: `research/experiments/2026-11-07_owncheck/README.md`.
+
+**Acceptance:** 33 placements recorded (or skips listed); labels written and the 28 frame-1 boxes reviewed; commit `M3` (code + protocol only).
 
 ---
 
@@ -264,7 +267,7 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
 
 **Steps**
 1. `edge_data/freeze_datasets.py` writes manifests (counts per split/class/distance band, SHA-256 of every CSV, camera files, date, git commit):
-   - `data/nyu_edge/manifest.json`: dataset version **`NYU-Edge v1`**
+   - `data/nyu_edge/manifest.json`: dataset version **`NYU-Edge v1`**. **Before freezing, apply D-26** (user decision 2026-11-08): drop the 82 instances at exactly 10.0 m (clipped `maxDepth`) and every instance with distance > 5.0 m (`NYU_MAX_DISTANCE_M`, env-overridable); list each dropped instance with its reason (`distance_eq_max_depth`, `distance_gt_max`) next to the M2 exclusions.
    - `data/edge_dataset/owncheck/manifest.json`: dataset version **`OwnCheck v1`**
    - **Never change a frozen version; a fix creates v2.**
 2. Dataset README updates for both (counts, exclusions, review fraction, known issues). Add **EXP-13** (data for the distance model) and a LOG entry.
@@ -295,6 +298,7 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
    - Loss: L1 on log distance. Adam lr 1e-3, weight decay 1e-4, ≤ 300 epochs, early stopping on val, seed 0.
    - Save `edge_distance/runs/<date>/model.pt` + `config.json`.
    - Train on the NYU training split (boxes from the hand-drawn outlines), select on the scene-grouped validation part. Also train a variant with box jitter (random ±10 % on each box edge) so the model is used to looser detector boxes; report both.
+   - **Close-range guard (user decision 2026-11-08).** NYU has no training instance closer than about 0.72 m (M2), so the learned correction must not be trusted below that. Add `CLOSE_RANGE_GUARD_M` (default = the smallest NYU-Edge v1 training distance, about 0.75 m; env-overridable) to `edge_config`: when the prior `best_prior` is below it, use the prior alone, or blend linearly from the prior (at and below a lower bound) to the model (at the guard); implement both modes and test them. In step 5 evaluate ours **with and without the guard** on all three test sets, **per distance band** (at least < 0.45, 0.45–0.75, 0.75–1.25, 1.25–2, 2–5 m). State the limitation (no close-range training data; guard behaviour measured only on OwnCheck's 0.30–0.75 m placements) in EXP-14 and `claims_and_limitations.md`.
 5. `edge_distance/eval_distance.py`, for B0, B1, B2 and ours, on three test sets: (i) NYU test split with outline boxes; (ii) NYU test split with YOLO26n boxes (640 px, matched to outlines at IoU ≥ 0.5, 49-class overlap only); (iii) the OwnCheck v1 frames with the reviewed boxes and the own camera's calibration. Report:
    - MAE (m), median absolute error, AbsRel, RMSE, δ<1.25
    - **within-reach** precision/recall/F1 (true distance ≤ 0.45 m)
@@ -305,7 +309,7 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
    - (a) **leave-one-class-out** on NYU: for each 49-class-overlap class with ≥ 30 training instances, train without that class and test on its test instances, so the model is shown working on object types it never saw;
    - (b) only if the user measured the 4 own-check objects in M3: "typical size" (NYU table) vs "exact size" for the prior on OwnCheck (report both).
 7. _(Optional, ask first: download ~100 MB + installs `transformers`.)_ Depth Anything V2 metric-indoor small as an upper reference.
-8. **EXP-14** README: script, config, dataset versions (NYU-Edge v1, OwnCheck v1), metrics, conclusion, caveats (NYU: one Kinect camera, depth sensor noise, scene types; OwnCheck: 4 objects, 5 distances, one room; n per bucket). Add claims C25+ only for measured results. Add a **D-26** draft: arrival by distance replaces D-07/D-20 (final once M9 confirms).
+8. **EXP-14** README: script, config, dataset versions (NYU-Edge v1, OwnCheck v1), metrics, conclusion, caveats (NYU: one Kinect camera, depth sensor noise, scene types, nothing closer than 0.72 m; OwnCheck: 4 objects, 7 distances, one room; n per bucket). Add claims C25+ only for measured results. Add a **D-29** draft: arrival by distance replaces D-07/D-20 (final once M9 confirms).
 
 **Acceptance:** all four methods evaluated on the same test rows; results file saved; ours is better than B2 on MAE **or** the report says plainly that it isn't; tests pass; commit `M5`.
 
@@ -344,7 +348,7 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
    - training data differs (COCO 2017 train, 118 K images, 80 classes vs our COCO 2014 train subset, 49 classes, from scratch)
    - Faster R-CNN is a reference, not deployable
    - val2017 is the stock models' standard validation set
-8. Draft **D-27** (default detector for the edge profile): the smallest model whose NYU-test detection rate for instances at ≤ 2 m (49-class overlap) is within 10 points of YOLO26n at 320, and that also finds all 4 own-check objects at ≤ 2 m. If none qualifies, YOLO26n at 320. The user confirms.
+8. Draft **D-30** (default detector for the edge profile): the smallest model whose NYU-test detection rate for instances at ≤ 2 m (49-class overlap) is within 10 points of YOLO26n at 320, and that also finds all 4 own-check objects at ≤ 2 m. If none qualifies, YOLO26n at 320. The user confirms.
 
 **Acceptance:** one comparison table with every model × size; the EXP-11 cross-check passes; plots saved; commit `M6`.
 
@@ -417,7 +421,7 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
    - Measured: time from "speak now" to first touch, success within 60 s, number of wrong reaches (observer count), rating 1–5 ("how easy was it to find").
    - Store `pilot_results.csv` with participant IDs only (no names). Simple consent sheet text in the README.
 3. Analysis script: per-condition median time, success rate, wrong reaches, paired differences per participant, and Wilcoxon signed-rank only if n ≥ 6 (implement it or use `scipy` if installed; check first, and ask before installing). Otherwise report descriptive numbers only.
-4. READMEs for EXP-17 and EXP-18; finalise **D-26** (distance arrival) based on the results; add claims labelled "pilot, blindfolded sighted participants".
+4. READMEs for EXP-17 and EXP-18; finalise **D-29** (distance arrival) based on the results; add claims labelled "pilot, blindfolded sighted participants".
 
 **Acceptance:** 12 sessions logged; pilot data for every participant who took part; analysis files saved; commit `M9`.
 

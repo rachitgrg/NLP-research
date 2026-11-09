@@ -37,6 +37,10 @@ cd module3_edge
 ..\.venv\Scripts\python edge_training\train_pico.py --epochs <N>
 # continue from earlier weights as a new run (EXP-12 run 2)
 ..\.venv\Scripts\python edge_training\train_pico.py --epochs 100 --patience 30 --init-weights edge_training\runs\<run>\weights\best.pt --name <new name>
+# run 3 (candidate B, train2014 + val2014 − val2017, 320 px; one long run from scratch)
+..\.venv\Scripts\python edge_training\build_coco_run3.py      # data/yolo_coco2017train_edge49 (needs data/raw/coco2014/val2014)
+..\.venv\Scripts\python edge_training\train_pico.py --config pico_a_r3 --train-set coco2017train --imgsz 320 --epochs 1 --name timing_r3
+..\.venv\Scripts\python edge_training\train_pico.py --config pico_a_r3 --train-set coco2017train --imgsz 320 --epochs 200 --patience 50
 ```
 
 ## Commands (M2: NYU Depth V2 → NYU-Edge)

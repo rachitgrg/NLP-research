@@ -119,22 +119,26 @@ def ensure_empty(out_dir: Path, force: bool) -> None:
         raise SystemExit(f"{out_dir} is not empty. Ask the user, then re-run with --force.")
 
 
-def write_split(out_dir: Path, split: str, images_dir: Path, labels: dict[str, list[str]]) -> dict:
-    """Write labels, link images and an image list.  Returns link/copy counts."""
+def write_split(out_dir: Path, split: str, images_dir: Path | dict[str, Path], labels: dict[str, list[str]]) -> dict:
+    """Write labels, link images and an image list.  Returns link/copy counts.
+
+    images_dir: one source folder, or a source folder per file name (run-3
+    set: train2014 and val2014 images)."""
     img_dir, lbl_dir = out_dir / "images" / split, out_dir / "labels" / split
     img_dir.mkdir(parents=True, exist_ok=True)
     lbl_dir.mkdir(parents=True, exist_ok=True)
     counts = Counter()
     for fn, lines in labels.items():
         dst = img_dir / fn
+        src = (images_dir[fn] if isinstance(images_dir, dict) else images_dir) / fn
         if dst.exists():
             counts["already_present"] += 1
         else:
             try:
-                os.link(images_dir / fn, dst)
+                os.link(src, dst)
                 counts["linked"] += 1
             except OSError:
-                shutil.copy2(images_dir / fn, dst)
+                shutil.copy2(src, dst)
                 counts["copied"] += 1
         (lbl_dir / (Path(fn).stem + ".txt")).write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
     (out_dir / f"{split}.txt").write_text("".join(f"./images/{split}/{fn}\n" for fn in sorted(labels)), encoding="utf-8")

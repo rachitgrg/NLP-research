@@ -4,6 +4,91 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-09 — EXP-12 run 3 started (250 epochs, laptop)
+- The user approved the full run: pico-A run-3 config (candidate B), 320 px, train2014 + val2014 − val2017 (96,662 images), from scratch, 250 epochs, patience 50, RTX 3050.
+- Started 23:40:07 as a separate process (PID 58944); estimate about 22 h.
+- Run name `pico_a_r3_49c_320_2026-11-09`. Record: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md` §4.
+
+## 2026-11-09 — Run-3 data built; timing test started
+- **val2014:**
+  - downloaded (6,645,013,297 B; resumed once after a low-memory stop);
+  - size, entry names and CRC checked;
+  - 40,504 images unpacked to `data/raw/coco2014/val2014/`.
+- **`build_coco_run3.py`:** `data/yolo_coco2017train_edge49/` with 96,662 images and 624,524 boxes, all hard-linked. Report: `module3_edge/edge_training/build_report_run3_2026-11-09_230253.json`.
+- **1-epoch timing test** (user approved): `train_pico.py --config pico_a_r3 --train-set coco2017train --imgsz 320 --epochs 1 --name timing_r3_2026-11-09`.
+  - **314 s per epoch** (RTX 3050, batch 64, 1.78 GB GPU memory) → 200 epochs ≈ 17.4 h, 250 ≈ 21.8 h (up to +20 % while the laptop is in use).
+  - Image loading is probably the limit (Ultralytics' "slow image access" warning).
+  - The full run waits for the user's OK.
+
+## 2026-11-09 — Run-3 setup: one long run on the laptop, data builder and config written
+- **User decisions:**
+  - Train run 3 on the laptop (RTX 3050) now, not wait 5 days for the cluster's single A100. The A100 is kept for side runs; the MacBook Air M5 is not used for training.
+  - One long run from scratch, about 200 epochs: not a continuation of run 2.
+  - val2014 image download approved (6.6 GB, running).
+- **Code:**
+  - `edge_training/pico_a_r3.yaml` (candidate B: 709,492 params, 635,341 deployed)
+  - `edge_training/build_coco_run3.py` (train2014 + val2014 − val2017)
+  - `train_pico.py --config / --train-set` options
+  - `make_data_yaml.py` run-3 path
+  - module3 tests 100 → 106
+- **Dry run on the annotations:** 96,662 training images, 624,524 boxes (+43 % images); no val2017 id in the training set.
+- **Next:** unpack val2014, build the data, a 1-epoch timing test, then the run (needs the user's OK). Record: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md` §4.
+
+## 2026-11-09 — M3: user review of S1 done
+- **Object placements:** 28/28 usable (27 accepted, P28 redrawn, none unusable).
+- **Empty placements:** the user's answers were inconsistent across frames for the side-table cup and the pen holder ("vase"). Rule agreed with the user:
+  - cup and bed = real objects
+  - pen holder `vase` and chess-board `book` = false alarms
+
+  The rule is applied in the analysis; `labels_reviewed_2026-11-09_201132.csv` stays unedited.
+- **Training hardware (discussion, no decision yet):** the cluster has a single A100 (access in about 5 days). Laptop estimate for run 3: about 1.5–2 days (not measured). The user also has a MacBook Air M5.
+- Record: `experiments/2026-11-07_owncheck/README.md` §Review.
+
+## 2026-11-09 — M3: autolabel run on S1; review tool ready
+- New `module3_edge/edge_data/autolabel.py` (target = box of the target class nearest the centre column; ignores `person` on empty placements) and `edge_data/review_boxes.py` (user review of frame 1). 9 new tests (`tests/test_owncheck_labels.py`); module3 91 → 100, all passing.
+- **YOLO26n@640 on S1 (803 frames, CPU):**
+  - Bottle, cup and book: a target box in every frame.
+  - Remote: 21/21 frames at 0.30 and 0.40 m; then 8/21 (0.50 m), 14/21 (0.75), 18/21 (1.00), 21/22 (1.50), 9/21 (2.00), with confidences 0.11–0.22.
+  - Empty placements: 474 boxes (cup, book, bed, vase); the cup and the bed are real objects.
+  - Not reviewed yet; not a pico-A result.
+- Record: `experiments/2026-11-07_owncheck/README.md` (Autolabel section). Files: `data/edge_dataset/owncheck/S1/labels_2026-11-09_182642.*` (gitignored).
+
+## 2026-11-09 — M3: own-camera session S1 recorded (deviations accepted)
+- The user recorded all 33 placements (28 objects + 5 empty), none skipped: 38 attempts (P01 ×3, P02, P27, P28 ×2), 803 frames, edge warning never fired. Lens 0.26 m, stand top 0.12 m (as entered), level 0°. Data gitignored in `data/edge_dataset/owncheck/S1/`.
+- **Deviations, found by Claude on a sample of frames:**
+  - Hand-held objects at 0.30 m.
+  - The remote is held in every clip checked.
+  - The user is partly in view in some frames.
+  - The stand is books, and the target book lies flat.
+  - Leftover bottle on the bed; a cup and bottle on the side table, including in the empty placements.
+- **The user decided not to re-record** (hands and objects are supports). The autolabel step will therefore pick the target-class box nearest the centre line (not the highest-confidence box), ignore `person`, and exclude real objects from the empty-placement false-alarm count.
+- **User observations:**
+  - At 0.30 m the frame is too small for the objects, so 0.30 m results will be reported separately.
+  - The live YOLO26n preview found every object except the remote when far (informal, not measured).
+- Record: `experiments/2026-11-07_owncheck/README.md` (new), `SETUP.md` filled in. Next M3 steps (autolabel, review) need the user's OK.
+
+## 2026-11-09 — Operator support on ESP32-S3 and Grove Vision AI V2 (web check)
+- All pico-A operators are supported by ESP-DL (ESP32-S3) and by Vela 5.2.0 for the Ethos-U55 (Grove V2), except the end-to-end box selection: **TopK is supported by neither the Ethos-U55 nor TensorFlow Lite Micro**, and Gather not by the Ethos-U55. Plan: export without the in-graph selection and do it in firmware (1,680 anchors at 256 × 320; no NMS needed).
+- On the ESP32-S3, speed is the binding limit: Espressif's ESPDet-Pico runs at ≈ 0.75 s per GFLOP (126 ms at 0.17 GFLOPs); YOLO11n at 320 takes 6.2 s. Estimate for candidate B at 256 × 320: ≈ 0.22 s (≈ 1 s if it behaves like YOLO11n). Not measured.
+- Record and source URLs: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md` §3. No code, no tools installed.
+
+## 2026-11-09 — Run-3 design: board budget (D-27), online mode (D-28), candidate sizes, run 2 at 320
+- **User decisions:** (1) one long training run instead of a third continued run, with more data (COCO 2017 train equivalent = train2014 + val2014 − val2017: +28,957 images, ≈185 K boxes for the 49 classes, counted from `instances_val2014.json`; val2014 images not downloaded yet) and a 320 px input; to be trained on the college cluster (access in about 5 days). (2) **D-27:** every on-device model must fit both the ESP32-S3 (512 KB SRAM + PSRAM) and the Grove Vision AI V2 (2.5 MB SRAM, no PSRAM). (3) **D-28:** optional online mode that uses the strongest available model when connected, our models otherwise (amends D-22; conditions proposed, to be confirmed).
+- **Candidate sizes** (`module3_edge/edge_training/profile_candidates.py`, new, 6 tests): deploy params, GFLOPs and an int8 working-memory estimate for 7 pico-A variants + stock YOLO26n at 224, 256 × 320 and 320. Peak memory is always at the first layer (input + first conv), so widening only the deep layers (`max_channels` 1024) costs no working memory. Fit both boards: current pico-A, B (deep ×2, 635 K deploy params, 0.30 GFLOPs) and E (B with 2 blocks, 766 K, 0.36 GFLOPs) at 256 × 320 (409,600 B peak). Plain 1.5× width does not fit the ESP32-S3 SRAM; stock YOLO26n does not fit the Grove V2. 320 × 240 is not a valid input (stride 32), so the QVGA frame is padded to 256 × 320.
+- **Run 2 at 320 without retraining** (`module3_edge/edge_training/val_sizes.py`, new): mAP50-95 0.1008 (224) → 0.1063 (320), recall 0.178 → 0.202; small/mid objects gain (bottle 0.030 → 0.048, cup 0.063 → 0.083), large ones lose (bed, dining table, cat), as expected from the 224 training size.
+- Record: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md`. Planned decision IDs shifted again in `WORK.md` (arrival draft D-29, detector D-30). No training, no claim.
+
+## 2026-11-09 — EXP-12 run 2 finished: pico-A mAP50-95 0.0998 (run 1: 0.0899)
+- pico-A run 2 (continued from run 1's `best.pt`, 100 epochs, patience 30) ran all 100 epochs; early stopping never triggered and the best epoch is the last one. Final validation on `yolo_val2017_edge49` at 224: P 0.424, R 0.180, mAP50 0.168, mAP50-95 0.0998 (run 1: 0.425 / 0.161 / 0.153 / 0.0899). 41 of 49 classes improved; book, remote, utensils, toothbrush, hair drier stay below mAP50 0.02.
+- Still rising at the end (+0.005 mAP50-95 in the last 10 epochs). Epochs 47–48 took ~6 h together (pause, cause not recorded), so it ended 2026-11-08 10:37, not ~05:00 as estimated.
+- Run 2 is the better run; M6 will use its `best.pt` unless a later run beats it. Record: `experiments/2026-11-07_pico_a_training/run2_2026-11-07/README.md` (results.csv, args.yaml, per-class CSV copied there). M3 paused at the user's request (recorder ready, nothing recorded yet).
+
+## 2026-11-08 — M3 started: user decisions, D-26, recorder ready
+- **User decisions (after the M2 report):** (1) own-camera check distances 0.30, 0.40, 0.50, 0.75, 1.00, 1.50, 2.00 m (0.30 and 0.40 added so within reach is tested; NYU has nothing below 0.72 m) → 28 placements + 5 empty; recorder warns when the box touches the image edge. (2) M5 gets a close-range guard (prior alone or blended below ≈ 0.75 m), reported with and without it. (3) **D-26:** drop the 82 instances at 10.0 m and all beyond 5.0 m before freezing NYU-Edge v1 (M4). (4) Objects: bottle, cup, book, remote (all have a NYU size). WORK.md M3–M5 updated; planned decision numbers shifted (arrival draft D-27, detector D-28).
+- **Code:** `edge_data/make_schedule.py` (checks each object has a size), `edge_data/record_placements.py` (logic separate from the window; live YOLO26n on CPU via module2's `YOLODetector`, edge warning, attempts per placement); config `OWNCHECK_*`, `RECORD_*`, `EDGE_WARN_MARGIN_PX`. Tests module3 74 → 85.
+- **Schedule written:** `data/edge_dataset/owncheck/schedule.csv` (33 rows). Smoke test: camera opens at 640 × 480, YOLO26n on CPU ≈ 63 ms per frame (median of 10; no frame saved).
+- **Protocol:** `experiments/2026-11-07_owncheck/PROTOCOL.md`. Geometry note: at 0.30 m the camera sees only ±0.136 m around lens height (vertical half-angle ≈ 24° from fy), so objects go on a stand with their centre near lens height; the camera is not tilted.
+
 ## 2026-11-07 — M2 done: NYU Depth V2 prepared (D-25); pico-A run 2 started (EXP-12)
 - **NYU Depth V2 verified:** sizes match (`nyu_depth_v2_labeled.mat` 2,972,037,809 B, `splits.mat` 2,626 B, toolbox zip 30,990 B); SHA-256 recorded. Toolbox extracted and read as text only. Dataset page fetched: `rawDepths` = projected onto the RGB plane, Kinect non-linearity removed, metres, not filled; `depths` = filled (Levin et al. colorization). h5py 3.16.0 + scipy 1.18.1 installed (user approved), pinned in `requirements.txt`.
 - **Reader:** `module3_edge/edge_data/nyu_reader.py`. MATLAB v7.3 axes are reversed in h5py (`images` 1449×3×640×480 → transpose); previews of images 0 and 700 **confirmed by the user**.

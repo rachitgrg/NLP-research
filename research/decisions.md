@@ -29,6 +29,9 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-23 | Phase-1 cleanup scope (M0): deletion groups A–J | 2026-11-07 | Done (user approved) |
 | D-24 | pico-A class set = `EDGE_CLASSES` (49 indoor COCO classes) | 2026-11-07 | Active (plan WORK.md M1) |
 | D-25 | Distance data = NYU Depth V2 (public, depth-camera distances, official split) + a 30-minute own-camera check | 2026-11-07 | Active (user direction); NYU part built in M2 |
+| D-26 | NYU-Edge distance filter: drop instances at 10.0 m (clipped) and beyond 5.0 m | 2026-11-08 | Active (user decision); applied before freezing NYU-Edge v1 (M4) |
+| D-27 | Chip budget: every on-device model must fit both ESP32-S3 (512 KB SRAM + PSRAM) and Grove Vision AI V2 (2.5 MB SRAM, no PSRAM) | 2026-11-09 | Active (user decision); run-3 configuration pending the user's choice |
+| D-28 | Optional online mode: when a connection is available, requests go to the strongest available model; otherwise the on-device models | 2026-11-09 | Active (user decision); amends D-22's "cloud rejected" for this fallback only; conditions to confirm |
 
 ---
 
@@ -176,6 +179,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Why:** the mentor's review rejected the offline laptop version as not novel (all models pre-built) and not deployable on a microcontroller, and asked for a model of our own, e.g. for distance. EXP-11 showed the 15-class fine-tune gave no gain over stock YOLOv8n (C24), and D-20 showed that box area is not distance.
 - **Plan and reasoning:** `paper_notes/WORK.md` (milestones M0–M10), `paper_notes/EXPLANATION.md`.
 - **Supersedes:** the "offline as USP" framing of D-16.
+- **Amended by D-28 (2026-11-09):** an optional online mode may use a stronger remote model; the on-device path stays the default and the research contribution.
 
 ### D-23 · Phase-1 cleanup scope (M0)
 - **Decision (2026-11-07, user approved the list):** phase 1 was committed on `main` and tagged `v1-offline-laptop`; work continues on `feature/tinyreach` (with `paper/prep` merged). Removed from the working tree (all kept at the tag and in the user's backup zip):
@@ -205,3 +209,24 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Known limit (found in M2):** NYU's raw depth has no readings closer than about 0.71 m (smallest kept instance 0.72 m), so within reach (≤ 0.45 m) cannot be learned or tested on NYU. The own-camera check is the only place it can be measured.
 - **Evidence:** `experiments/2026-11-07_nyu_edge_dataset/` (report, per-class counts, histogram).
 
+### D-26 · NYU-Edge: drop clipped and far instances
+- **Decision (2026-11-08, user):** before NYU-Edge v1 is frozen (M4), drop (a) the 82 instances whose distance is exactly 10.0 m, the file's `maxDepth`, i.e. a clipped sensor maximum, not a real distance; (b) every instance farther than 5.0 m. Training and evaluation use only distances ≤ 5.0 m. Dropped instances stay listed with their reason (`excluded_instances` file), not deleted.
+- **Why:** the 10.0 m values are not measurements; beyond 5 m the Kinect depth is less reliable, and the assistant's use is 0.3–3 m.
+- **Threshold:** `NYU_MAX_DISTANCE_M = 5.0` (env-overridable), added in M4.
+- **Evidence:** M2 report `experiments/2026-11-07_nyu_edge_dataset/` (82 instances at 10.0 m: clothes 17, wall 16, column 12, door 7, ceiling 5).
+
+### Related user decisions, 2026-11-08 (recorded in WORK.md, not separate D-entries)
+- Own-camera check distances extended with 0.30 and 0.40 m (M3), so within reach is tested at all.
+- M5 adds a close-range guard: below about 0.75 m (smallest NYU training distance) the distance comes from the physics prior alone or blends towards it; results reported with and without the guard.
+
+### D-27 · Chip budget: fit both boards
+- **Decision (2026-11-09, user):** the boards available are an ESP32-S3 (512 KB internal SRAM + up to 8 MB external PSRAM) and a Grove Vision AI V2 (2.5 MB internal SRAM, no PSRAM) (user's figures; datasheets fetched and cited in M7). Every on-device model must fit **both**.
+- **Fit rule used:** peak activation memory (int8) ≤ 512 KiB, so activations stay in the ESP32-S3's internal SRAM, **and** int8 weights + peak activations ≤ 2.5 MiB (Grove V2 holds everything in SRAM).
+- **Evidence:** `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/` (candidate sizes, working-memory estimates). The peak is at the first layer, so it depends on input size and first-layer channels only. Configurations that fit: current pico-A, "deep ×2" (`max_channels` 1024) and "deep ×2, 2 blocks" at 224 or 256 × 320; a plain 1.5× width does not fit at 256 × 320; stock YOLO26n does not fit the Grove V2 (weights + activations 2.85 MB at 224).
+- **Consequence:** the camera frame is QVGA (320 × 240) padded to **256 × 320**, because 240 is not a multiple of the model stride 32. The run-3 configuration (B or E, trained at 320) is the user's choice (pending).
+
+### D-28 · Optional online mode
+- **Decision (2026-11-09, user):** the assistant may offer an online mode. When a connection is available, a request goes straight to the strongest available model; without a connection it uses our on-device models (pico-A + distance model), as before.
+- **Why (user):** the stronger models can be used when available; the on-device path covers the offline case and the small objects pico-A misses.
+- **Amends:** D-22's "cloud services are rejected" for this optional mode only. The on-device path stays the default and the research contribution.
+- **Conditions proposed by Claude, to be confirmed by the user:** (1) online mode is opt-in, with the user told that camera frames leave the device; (2) every result reported for the paper (M6–M9) is measured with the network off, so it is attributable to our models; (3) the remote model and its version are logged per session.
