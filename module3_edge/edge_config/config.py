@@ -80,6 +80,23 @@ NYU_MIN_VALID_FRAC: float = _env_float("NYU_MIN_VALID_FRAC", 0.5)       # share 
 NYU_VAL_FRACTION: float = _env_float("NYU_VAL_FRACTION", 0.15)          # of the training images, grouped by scene
 NYU_SPLIT_SEED: int = _env_int("NYU_SPLIT_SEED", 0)
 SIZE_TABLE_MIN_N: int = _env_int("SIZE_TABLE_MIN_N", 10)                # fewer instances → "size unknown"
+NYU_MAX_DISTANCE_M: float = _env_float("NYU_MAX_DISTANCE_M", 5.0)        # D-26: farther instances dropped in v1
+NYU_EDGE_VERSION_DIR = NYU_EDGE_DIR / "v1"                                 # frozen NYU-Edge v1 (M4)
+SIZE_TABLE_PATH = MODULE_ROOT / "edge_data" / os.environ.get("SIZE_TABLE_FILE", "class_sizes_nyu_v2.csv")
+
+# Distance bands for reporting (WORK.md M5): (name, lower m, upper m], first includes 0
+DISTANCE_EVAL_BANDS: tuple[tuple[str, float, float], ...] = (
+    ("lt_0.45", 0.0, 0.45), ("0.45-0.75", 0.45, 0.75), ("0.75-1.25", 0.75, 1.25),
+    ("1.25-2", 1.25, 2.0), ("2-5", 2.0, 5.0), ("gt_5", 5.0, float("inf")),
+)
+
+
+def distance_band(d: float) -> str:
+    """Name of the DISTANCE_EVAL_BANDS band containing d (lower < d ≤ upper; 0 goes to the first)."""
+    for name, lo, hi in DISTANCE_EVAL_BANDS:
+        if (lo < d <= hi) or (d == 0.0 and lo == 0.0):
+            return name
+    raise ValueError(f"negative distance {d}")
 
 # ── Own-camera check (WORK.md M3, OwnCheck) ─────────────────────
 OWNCHECK_DIR = Path(os.environ.get("OWNCHECK_DIR", str(EDGE_DATA_DIR / "owncheck")))

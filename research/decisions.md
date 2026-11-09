@@ -29,7 +29,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-23 | Phase-1 cleanup scope (M0): deletion groups A–J | 2026-11-07 | Done (user approved) |
 | D-24 | pico-A class set = `EDGE_CLASSES` (49 indoor COCO classes) | 2026-11-07 | Active (plan WORK.md M1) |
 | D-25 | Distance data = NYU Depth V2 (public, depth-camera distances, official split) + a 30-minute own-camera check | 2026-11-07 | Active (user direction); NYU part built in M2 |
-| D-26 | NYU-Edge distance filter: drop instances at 10.0 m (clipped) and beyond 5.0 m | 2026-11-08 | Active (user decision); applied before freezing NYU-Edge v1 (M4) |
+| D-26 | NYU-Edge distance filter: drop instances at 10.0 m (clipped) and beyond 5.0 m | 2026-11-08 | Active (user decision); applied in NYU-Edge v1 (M4, 2026-11-09: 2,180 instances dropped) |
 | D-27 | Chip budget: every on-device model must fit both ESP32-S3 (512 KB SRAM + PSRAM) and Grove Vision AI V2 (2.5 MB SRAM, no PSRAM) | 2026-11-09 | Active (user decision); run-3 configuration pending the user's choice |
 | D-28 | Optional online mode: when a connection is available, requests go to the strongest available model; otherwise the on-device models | 2026-11-09 | Active (user decision); amends D-22's "cloud rejected" for this fallback only; conditions to confirm |
 

@@ -18,6 +18,9 @@
 #   ..\.venv\Scripts\python edge_data\build_size_table.py
 # Output: module3_edge/edge_data/class_sizes_nyu_v1.csv (tracked in git;
 # refuses to overwrite — a change is a new version, v2).
+# v2 (M4, 2026-11-09): the same rule on the frozen NYU-Edge v1 instances
+# (D-26 applied, nothing beyond 5.0 m):
+#   ..\.venv\Scripts\python edge_data\build_size_table.py --instances <NYU_EDGE_DIR>\v1\instances_v1.csv --out edge_data\class_sizes_nyu_v2.csv
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -93,14 +96,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Class size table from NYU Depth V2 training instances.")
     parser.add_argument("--dir", default=str(NYU_EDGE_DIR))
     parser.add_argument("--out", default=str(OUT_DEFAULT))
+    parser.add_argument("--instances", default=None, help="instances CSV (default <dir>/instances.csv)")
     args = parser.parse_args()
     data, out = Path(args.dir), Path(args.out)
+    inst_path = Path(args.instances) if args.instances else data / "instances.csv"
     if out.exists():
         raise SystemExit(f"{out} exists; a changed table is a new version (e.g. class_sizes_nyu_v2.csv).")
 
     cam = json.loads((data / "camera.json").read_text(encoding="utf-8"))
     mapping = load_mapping(data / "nyu_to_edge49.csv")
-    with open(data / "instances.csv", newline="", encoding="utf-8") as f:
+    with open(inst_path, newline="", encoding="utf-8") as f:
         instances = list(csv.DictReader(f))
     rows = size_rows(instances, cam["fx_rgb"], cam["fy_rgb"], mapping, SIZE_TABLE_MIN_N)
     builds = sorted(data.glob("build_nyu_edge_*.json"))
@@ -108,11 +113,11 @@ def main() -> None:
                             cwd=MODULE_ROOT).stdout.strip()
 
     with open(out, "w", newline="", encoding="utf-8") as f:
-        f.write("# class_sizes_nyu_v1: typical object height/width (m) from NYU Depth V2 labelled set\n"
+        f.write(f"# {out.stem}: typical object height/width (m) from NYU Depth V2 labelled set\n"
                 "# script: module3_edge/edge_data/build_size_table.py; "
                 f"date {dt.datetime.now().isoformat(timespec='seconds')}; git {commit}\n"
-                f"# data: NYU-Edge build {builds[-1].name if builds else '?'}; instances.csv sha256 "
-                f"{_sha256(data / 'instances.csv')}; nyu_to_edge49.csv sha256 {_sha256(data / 'nyu_to_edge49.csv')}\n"
+                f"# data: NYU-Edge build {builds[-1].name if builds else '?'}; {inst_path.name} sha256 "
+                f"{_sha256(inst_path)}; nyu_to_edge49.csv sha256 {_sha256(data / 'nyu_to_edge49.csv')}\n"
                 f"# rows: training split only, no border-touching boxes; real = box px * rawDepth median / f "
                 f"(fx {cam['fx_rgb']:.4f}, fy {cam['fy_rgb']:.4f}, camera.json); SIZE_TABLE_MIN_N {SIZE_TABLE_MIN_N}\n")
         w = csv.DictWriter(f, fieldnames=COLUMNS)

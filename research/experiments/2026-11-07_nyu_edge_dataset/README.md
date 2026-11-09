@@ -100,3 +100,6 @@ Download URLs: WORK.md M2. Toolbox extracted to `data/raw/nyu_depth_v2/toolbox/`
 
 ## Reproduce
 From `module3_edge/`: `edge_data\nyu_reader.py --preview 0 700`, `edge_data\build_nyu_edge.py` (about 70 s), `edge_data\nyu_mapping.py candidates`, `edge_data\nyu_mapping.py write --approve …` (the 41 pairs above), `edge_data\build_size_table.py`, `edge_data\nyu_edge_report.py --out ..\research\experiments\2026-11-07_nyu_edge_dataset`.
+
+## Frozen
+NYU-Edge v1 frozen 2026-11-09 (M4) with D-26 applied: `data/nyu_edge/v1/`, manifest in `experiments/2026-11-09_distance_data_v1/` (EXP-13). Size table v2 built from it.

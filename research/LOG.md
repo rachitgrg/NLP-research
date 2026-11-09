@@ -4,6 +4,22 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-09 — M4: NYU-Edge v1 and OwnCheck v1 frozen (EXP-13), size table v2, distance features
+- **`edge_data/freeze_datasets.py` (new):** both datasets frozen with manifests (SHA-256 of every file, image/frame digests). A frozen version is never changed.
+- **NYU-Edge v1:** 22,897 instances after D-26, which dropped 82 at 10.0 m and 2,098 beyond 5 m.
+  - Splits: train 10,591 / val 1,998 / test 10,308.
+  - Nothing ≤ 0.45 m; 12 instances in 0.45–0.75 m.
+- **OwnCheck v1:**
+  - 28 usable placements, 594 object frames, 104 empty frames.
+  - Empty-placement detections judged by the agreed rule: 303 real, 163 false alarms, 8 unjudged, 3 person.
+- **Size table v2** (`class_sizes_nyu_v2.csv`): the same rule as v1 on NYU-Edge v1, so D-26 applies. 49-class sizes move by 1–4 % (bed width +9.7 %); still 24/49 classes with a size. v1 kept; `SIZE_TABLE_PATH` → v2.
+- **New code:**
+  - `edge_distance/features.py`: 17 features (box geometry, edge flags, log pinhole priors, confidence, class size, size-unknown fallback = median size).
+  - Config: `NYU_MAX_DISTANCE_M`, `DISTANCE_EVAL_BANDS`, `distance_band()`.
+  - Tests: module3 106 → 118.
+- **Found:** NYU's remote size describes a remote lying flat, but in S1 the remote was upright, so its height prior will be off (an M5 caveat).
+- Record: `experiments/2026-11-09_distance_data_v1/` (EXP-13). Run 3 at epoch 3 (mAP50-95 0.026, warm-up), about 290 s/epoch.
+
 ## 2026-11-09 — EXP-12 run 3 started (250 epochs, laptop)
 - The user approved the full run: pico-A run-3 config (candidate B), 320 px, train2014 + val2014 − val2017 (96,662 images), from scratch, 250 epochs, patience 50, RTX 3050.
 - Started 23:40:07 as a separate process (PID 58944); estimate about 22 h.

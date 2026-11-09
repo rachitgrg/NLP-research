@@ -70,3 +70,6 @@ The live preview (YOLO26n, CPU, in the recorder) **detected every object at ever
 
 ## Caveats
 One camera, one room, one session, one person, 4 objects; distances by tape (about ±1 cm, an estimate); objects on a stand of books on a bed, hand-held at 0.30 m and for the remote. Not yet labelled; no result yet.
+
+## Frozen
+OwnCheck v1 frozen 2026-11-09 (M4): `data/edge_dataset/owncheck/v1/`, manifest copied to `experiments/2026-11-09_distance_data_v1/owncheck_v1_manifest.json` (EXP-13).
