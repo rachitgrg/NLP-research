@@ -32,6 +32,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-26 | NYU-Edge distance filter: drop instances at 10.0 m (clipped) and beyond 5.0 m | 2026-11-08 | Active (user decision); applied in NYU-Edge v1 (M4, 2026-11-09: 2,180 instances dropped) |
 | D-27 | Chip budget: every on-device model must fit both ESP32-S3 (512 KB SRAM + PSRAM) and Grove Vision AI V2 (2.5 MB SRAM, no PSRAM) | 2026-11-09 | Active (user decision); run-3 configuration pending the user's choice |
 | D-28 | Optional online mode: when a connection is available, requests go to the strongest available model; otherwise the on-device models | 2026-11-09 | Active (user decision); amends D-22's "cloud rejected" for this fallback only; conditions to confirm |
+| D-29 | Arrival by estimated distance (≤ 0.45 m, ours + close-range guard "prior") replaces the area rule of D-07/D-20 | 2026-11-10 | **Draft** (EXP-14); final once M8/M9 confirm it in the assistant |
 
 ---
 
@@ -230,3 +231,8 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Why (user):** the stronger models can be used when available; the on-device path covers the offline case and the small objects pico-A misses.
 - **Amends:** D-22's "cloud services are rejected" for this optional mode only. The on-device path stays the default and the research contribution.
 - **Conditions proposed by Claude, to be confirmed by the user:** (1) online mode is opt-in, with the user told that camera frames leave the device; (2) every result reported for the paper (M6–M9) is measured with the network off, so it is attributable to our models; (3) the remote model and its version are logged per session.
+
+### D-29 · Arrival by estimated distance (draft)
+- **Proposal (2026-11-10, from EXP-14):** "within reach" = estimated distance ≤ `REACH_DISTANCE_M` (0.45 m) for `ARRIVAL_CONFIRM_FRAMES` frames in a row. Distance = pinhole prior × learned correction (plain model) with the close-range guard in "prior" mode (prior alone below 0.75 m). It would replace the box-area rule of D-07 / D-20.
+- **Why:** on OwnCheck v1 the area rule finds 1 of 8 within-reach placements (recall 0.125), the distance estimate 4 of 8 (precision 0.67); distance MAE 0.51 m vs 0.86 m (area fit). On NYU the learned correction is the most accurate of all methods (C25).
+- **Not final:** OwnCheck is small (n = 28) and recall 0.5 is low; M8 wires it into the assistant and M9 tests it end to end. Until then D-07/D-20 stay active.

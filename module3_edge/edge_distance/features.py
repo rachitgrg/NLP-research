@@ -30,7 +30,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
 
-from edge_distance.priors import best_prior, pinhole_distance, pinhole_distance_w, touches_edge
+import numpy as np
+
+from edge_distance.priors import Prior, pinhole_distance, pinhole_distance_w, touches_edge
 
 FEATURE_NAMES: tuple[str, ...] = (
     "cx", "cy", "w", "h", "aspect", "log_area", "edge_l", "edge_r", "edge_t", "edge_b",
@@ -89,20 +91,52 @@ class SizeTable:
 
 
 def box_features(bbox: list[float] | tuple[float, ...], size: Size, cam: Camera, confidence: float = 1.0,
-                 margin_px: float = 1.0) -> list[float]:
-    """Feature vector (order FEATURE_NAMES) for one box [x1, y1, x2, y2] in pixels."""
+                 margin_px: float = 1.0, edges: dict[str, bool] | None = None) -> list[float]:
+    """Feature vector (order FEATURE_NAMES) for one box [x1, y1, x2, y2] in pixels.
+
+    edges: which sides are cut off ({left, right, top, bottom}); default =
+    touching the image edge.  NYU passes its crop-region flags instead,
+    because NYU images have an invalid border outside the crop."""
     x1, y1, x2, y2 = (float(v) for v in bbox)
     bw, bh = x2 - x1, y2 - y1
     if bw <= 0 or bh <= 0:
         raise ValueError(f"empty box {bbox}")
     W, H = cam.width, cam.height
-    edges = touches_edge((x1, y1, x2, y2), W, H, margin_px)
+    if edges is None:
+        edges = touches_edge((x1, y1, x2, y2), W, H, margin_px)
     prior_h = pinhole_distance(bh, size.height_m, cam.fy)
     prior_w = pinhole_distance_w(bw, size.width_m, cam.fx)
-    prior_best = best_prior((x1, y1, x2, y2), size.height_m, size.width_m, cam.fx, cam.fy, W, H, margin_px)
+    use_w = (edges["top"] or edges["bottom"]) and not (edges["left"] or edges["right"])   # = best_prior's rule
+    prior_best = Prior(prior_w if use_w else prior_h, "width" if use_w else "height")
     return [
         (x1 + x2) / 2 / W, (y1 + y2) / 2 / H, bw / W, bh / H, bw / bh, math.log(bw * bh / (W * H)),
         float(edges["left"]), float(edges["right"]), float(edges["top"]), float(edges["bottom"]),
         math.log(prior_h), math.log(prior_w), math.log(prior_best.distance_m), float(confidence),
         size.height_m, size.width_m, float(not size.known),
     ]
+
+
+def features_array(boxes: np.ndarray, size_h: np.ndarray, size_w: np.ndarray, size_unknown: np.ndarray,
+                   confidence: np.ndarray, edges: np.ndarray, cam: Camera) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Vectorised box_features for N boxes (same values, tested).
+
+    boxes (N, 4) x1 y1 x2 y2 px; edges (N, 4) bool left, right, top, bottom.
+    Returns (features (N, 17) float32, best prior distance (N,) metres).
+    """
+    b = np.asarray(boxes, dtype=np.float64)
+    bw, bh = b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]
+    if np.any(bw <= 0) or np.any(bh <= 0):
+        raise ValueError("empty box in input")
+    W, H = float(cam.width), float(cam.height)
+    e = np.asarray(edges, dtype=bool)
+    prior_h = size_h * cam.fy / bh
+    prior_w = size_w * cam.fx / bw
+    use_w = (e[:, 2] | e[:, 3]) & ~(e[:, 0] | e[:, 1])
+    prior_best = np.where(use_w, prior_w, prior_h)
+    feats = np.column_stack([
+        (b[:, 0] + b[:, 2]) / 2 / W, (b[:, 1] + b[:, 3]) / 2 / H, bw / W, bh / H, bw / bh,
+        np.log(bw * bh / (W * H)), e[:, 0], e[:, 1], e[:, 2], e[:, 3],
+        np.log(prior_h), np.log(prior_w), np.log(prior_best), confidence, size_h, size_w, size_unknown,
+    ]).astype(np.float32)
+    return feats, prior_best

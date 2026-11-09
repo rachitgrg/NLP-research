@@ -4,6 +4,31 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-10 — M5: distance model and baselines (EXP-14), C25–C27, D-29 draft
+- **New code** in `module3_edge/edge_distance/`:
+  - `baselines.py` (B0 area rule)
+  - `model.py` (1,665-param MLP + close-range guard)
+  - `rows.py`, `train_distance.py`, `detect_nyu.py` (YOLO26n on NYU test)
+  - `metrics.py`, `eval_distance.py`
+  - config: `CLOSE_RANGE_*`, `DISTANCE_RUNS_DIR`
+  - tests: module3 118 → 128
+- **Training:** CPU, about 10 s per model; runs `edge_distance/runs/2026-11-10_000949_{plain,jitter}` (gitignored).
+- **Results (MAE in metres, ours vs pinhole B2 vs area B0):**
+
+  | Test set | ours | B2 | B0 |
+  |---|---|---|---|
+  | NYU test, 49 classes | 0.52 | 1.35 | 0.61 |
+  | NYU, YOLO26n boxes | 0.49 | 0.98 | 0.53 |
+  | OwnCheck (guard "prior") | 0.51 | 0.68 | 0.86 |
+
+  - LOCO: 15/16 held-out classes beat B2.
+  - The guard is needed on our camera: without it, within-reach recall is 0.
+  - B2 alone is best at ≤ 0.75 m.
+  - The OwnCheck gain is mostly the flat book.
+  - Jitter gives no benefit.
+- Claims C25–C27 added; limitation 14; D-29 (arrival by distance) recorded as a **draft**.
+- Record: `experiments/2026-11-10_distance_model/`.
+
 ## 2026-11-09 — M4: NYU-Edge v1 and OwnCheck v1 frozen (EXP-13), size table v2, distance features
 - **`edge_data/freeze_datasets.py` (new):** both datasets frozen with manifests (SHA-256 of every file, image/frame digests). A frozen version is never changed.
 - **NYU-Edge v1:** 22,897 instances after D-26, which dropped 82 at 10.0 m and 2,098 beyond 5 m.
