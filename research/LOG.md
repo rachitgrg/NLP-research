@@ -4,6 +4,14 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-12 — M7 started: Grove V2 feasibility probe (EXP-16)
+- pico-A r3 and stock YOLO26n exported at 256 × 320 to int8 TFLite and compiled with Vela 5.2.0 using Himax's WiseEye2 config (`ethos-u55-64`, weights in flash, arena in SRAM).
+- **Both run 100 % on the NPU.** Vela estimates: pico-A 43.8 ms / 641 KiB SRAM; YOLO26n 95.0 ms / 673 KiB SRAM. Both are inside the 200 ms target; SRAM is not the limit.
+- Not final: calibration on val2017 images, no int8 accuracy yet, latency is Vela's estimate (no camera, pre/post-processing).
+- Windows workarounds: Ultralytics refuses TFLite export on Windows, so `onnx2tf` is called directly; `onnx2tf` would download a pickled sample file unless local test data is passed (always passed).
+- Consequence: a YOLO26n-sized model fits the Grove, so run 4 can start from pretrained YOLO26n (user to decide).
+- Record: `experiments/2026-11-12_chip_fit/README.md`.
+
 ## 2026-11-12 — D-31: target the Grove Vision AI V2 only (supersedes D-27)
 - User decisions after EXP-15: keep a chip budget and improve pico-A (no switch to a stock detector); M6 committed with D-30 open (`e12aaeb`); no own-camera photo collection; fit one board, the better one, with the biggest model that fits.
 - Board comparison (web sources in `decisions.md` D-31): Grove V2 has an Ethos-U55 NPU and about 2.4 MB SRAM + 16 MB flash; the ESP32-S3 has no NPU (YOLO11n at 320 = 6.2 s per frame). Recommended: Grove V2. **User confirmed** Grove V2, a latency target of ≥ 5 FPS (≤ 200 ms per frame), and the start of M7, after checking the board can be worn (camera on glasses via a CSI flex cable; board, XIAO controller and battery on the temple or in a clip; about 0.35–0.41 W reported for the module running YOLO).
