@@ -4,6 +4,17 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-12 — M6 runs complete (EXP-15); D-30 open
+- All M6 runs done with pico-A run 3 weights: 10 detector × size settings (pico-A r3 224/320, YOLO26n 224/320/640, YOLOv8n 640, phase-1 best.pt, SSDLite320, Faster R-CNN MobileNet-320, Faster R-CNN R50 v2).
+- **Download (user approved 2026-11-12):** Faster R-CNN MobileNet-320 weights, 77,844,807 B, hash prefix `907ea3f9` checked, into `module2_vision/weights/torch`.
+- **Key numbers** (mAP50-95 val2017-49 / NYU ≤ 2 m detection at 0.25 / GFLOPs): pico-A 320 0.166 / 0.280 / 0.30; YOLO26n 320 0.265 / 0.424 / 1.08; YOLO26n 640 0.357 / 0.493 / 4.09; SSDLite 0.189 / 0.389 / 1.17.
+- pico-A sits on the same accuracy-per-GFLOP line as YOLO26n; it is smaller, not less efficient. Fastest on one CPU thread (10.5 ms).
+- **OwnCheck:** pico-A never finds the book or the remote (any distance, conf 0.25 or 0.10); bottle and cup are found. No deployable model finds all 4 objects at 0.25.
+- **Distance MAE barely depends on the detector:** 0.40–0.48 m for every model on the 353 NYU instances all matched.
+- **D-30:** the written rule rejects pico-A and falls back to YOLO26n 320, which breaks D-27 (chip budget). Recorded as open; the user decides.
+- First run attempt stopped at the not-yet-downloaded MobileNet-320 before writing results; rerun with explicit `--models`.
+- Record: `experiments/2026-11-10_detector_comparison/README.md` (merged CSVs, figures).
+
 ## 2026-11-12 — EXP-12 run 3 finished: pico-A r3 mAP50-95 0.171 (best pico-A)
 - Run `pico_a_r3_49c_320_2026-11-09`: candidate B (635,341 deployed params), 320 px, train2014 + val2014 − val2017 (96,662 images), from scratch, all 250 epochs in 20.1 h (2026-11-09 23:40 → 2026-11-10 19:47); early stopping never triggered.
 - Final validation of `best.pt` (epoch 249) on val2017-edge49: P 0.459, R 0.274, **mAP50 0.267, mAP50-95 0.171** (run 2: 0.168 / 0.0998). Better for all 49 classes; bottle 0.032 → 0.074, cup 0.062 → 0.122, remote 0.007 → 0.031, book 0.0035 → 0.021.

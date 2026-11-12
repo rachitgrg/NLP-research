@@ -1,0 +1,102 @@
+model,class_name,band,instances,detected
+frcnn_mnv3_320,apple,0.75-1.25,6,1
+frcnn_mnv3_320,apple,1.25-2,5,0
+frcnn_mnv3_320,apple,2-5,2,0
+frcnn_mnv3_320,backpack,0.75-1.25,1,0
+frcnn_mnv3_320,backpack,1.25-2,5,3
+frcnn_mnv3_320,backpack,2-5,43,11
+frcnn_mnv3_320,banana,0.75-1.25,5,1
+frcnn_mnv3_320,banana,1.25-2,3,1
+frcnn_mnv3_320,bed,0.75-1.25,15,11
+frcnn_mnv3_320,bed,1.25-2,73,62
+frcnn_mnv3_320,bed,2-5,74,58
+frcnn_mnv3_320,book,0.75-1.25,18,3
+frcnn_mnv3_320,book,1.25-2,168,33
+frcnn_mnv3_320,book,2-5,478,44
+frcnn_mnv3_320,bottle,0.45-0.75,1,1
+frcnn_mnv3_320,bottle,0.75-1.25,32,13
+frcnn_mnv3_320,bottle,1.25-2,83,20
+frcnn_mnv3_320,bottle,2-5,144,16
+frcnn_mnv3_320,bowl,0.75-1.25,9,4
+frcnn_mnv3_320,bowl,1.25-2,13,5
+frcnn_mnv3_320,bowl,2-5,26,1
+frcnn_mnv3_320,cat,2-5,1,1
+frcnn_mnv3_320,cell phone,0.75-1.25,1,0
+frcnn_mnv3_320,cell phone,1.25-2,2,0
+frcnn_mnv3_320,cell phone,2-5,1,0
+frcnn_mnv3_320,chair,0.45-0.75,2,1
+frcnn_mnv3_320,chair,0.75-1.25,44,28
+frcnn_mnv3_320,chair,1.25-2,160,119
+frcnn_mnv3_320,chair,2-5,408,224
+frcnn_mnv3_320,clock,0.75-1.25,1,0
+frcnn_mnv3_320,clock,1.25-2,8,0
+frcnn_mnv3_320,clock,2-5,30,3
+frcnn_mnv3_320,couch,0.75-1.25,5,3
+frcnn_mnv3_320,couch,1.25-2,60,51
+frcnn_mnv3_320,couch,2-5,128,105
+frcnn_mnv3_320,cup,0.45-0.75,1,1
+frcnn_mnv3_320,cup,0.75-1.25,16,1
+frcnn_mnv3_320,cup,1.25-2,23,0
+frcnn_mnv3_320,cup,2-5,36,0
+frcnn_mnv3_320,dining table,0.75-1.25,17,7
+frcnn_mnv3_320,dining table,1.25-2,75,53
+frcnn_mnv3_320,dining table,2-5,93,38
+frcnn_mnv3_320,dog,2-5,1,1
+frcnn_mnv3_320,fork,0.75-1.25,1,0
+frcnn_mnv3_320,handbag,0.75-1.25,1,1
+frcnn_mnv3_320,handbag,1.25-2,9,2
+frcnn_mnv3_320,handbag,2-5,10,3
+frcnn_mnv3_320,hot dog,0.75-1.25,1,0
+frcnn_mnv3_320,keyboard,1.25-2,6,3
+frcnn_mnv3_320,keyboard,2-5,11,0
+frcnn_mnv3_320,knife,0.75-1.25,3,1
+frcnn_mnv3_320,knife,1.25-2,1,0
+frcnn_mnv3_320,knife,2-5,1,0
+frcnn_mnv3_320,laptop,0.75-1.25,2,2
+frcnn_mnv3_320,laptop,1.25-2,2,0
+frcnn_mnv3_320,laptop,2-5,5,2
+frcnn_mnv3_320,microwave,0.75-1.25,3,3
+frcnn_mnv3_320,microwave,1.25-2,2,2
+frcnn_mnv3_320,microwave,2-5,9,6
+frcnn_mnv3_320,mouse,0.75-1.25,1,0
+frcnn_mnv3_320,mouse,1.25-2,3,0
+frcnn_mnv3_320,mouse,2-5,9,0
+frcnn_mnv3_320,oven,0.75-1.25,1,1
+frcnn_mnv3_320,oven,1.25-2,6,3
+frcnn_mnv3_320,oven,2-5,4,3
+frcnn_mnv3_320,person,0.75-1.25,1,1
+frcnn_mnv3_320,person,1.25-2,5,5
+frcnn_mnv3_320,person,2-5,25,22
+frcnn_mnv3_320,potted plant,0.75-1.25,1,1
+frcnn_mnv3_320,potted plant,1.25-2,4,4
+frcnn_mnv3_320,potted plant,2-5,19,10
+frcnn_mnv3_320,refrigerator,0.75-1.25,2,2
+frcnn_mnv3_320,refrigerator,1.25-2,5,5
+frcnn_mnv3_320,refrigerator,2-5,16,12
+frcnn_mnv3_320,remote,0.75-1.25,3,0
+frcnn_mnv3_320,remote,1.25-2,10,0
+frcnn_mnv3_320,remote,2-5,11,0
+frcnn_mnv3_320,scissors,1.25-2,1,0
+frcnn_mnv3_320,sink,0.75-1.25,13,12
+frcnn_mnv3_320,sink,1.25-2,26,21
+frcnn_mnv3_320,sink,2-5,24,4
+frcnn_mnv3_320,spoon,0.75-1.25,1,0
+frcnn_mnv3_320,suitcase,1.25-2,1,1
+frcnn_mnv3_320,suitcase,2-5,4,2
+frcnn_mnv3_320,teddy bear,1.25-2,13,1
+frcnn_mnv3_320,teddy bear,2-5,44,7
+frcnn_mnv3_320,tie,1.25-2,1,0
+frcnn_mnv3_320,toaster,0.75-1.25,1,0
+frcnn_mnv3_320,toaster,1.25-2,1,0
+frcnn_mnv3_320,toaster,2-5,1,0
+frcnn_mnv3_320,toilet,0.75-1.25,5,5
+frcnn_mnv3_320,toilet,1.25-2,14,12
+frcnn_mnv3_320,toilet,2-5,12,7
+frcnn_mnv3_320,toothbrush,0.75-1.25,10,0
+frcnn_mnv3_320,toothbrush,1.25-2,1,0
+frcnn_mnv3_320,toothbrush,2-5,1,0
+frcnn_mnv3_320,tv,0.75-1.25,1,0
+frcnn_mnv3_320,tv,1.25-2,11,7
+frcnn_mnv3_320,tv,2-5,19,15
+frcnn_mnv3_320,vase,2-5,24,3
+frcnn_mnv3_320,wine glass,2-5,1,0

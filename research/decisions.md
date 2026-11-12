@@ -33,6 +33,7 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-27 | Chip budget: every on-device model must fit both ESP32-S3 (512 KB SRAM + PSRAM) and Grove Vision AI V2 (2.5 MB SRAM, no PSRAM) | 2026-11-09 | Active (user decision); run-3 configuration pending the user's choice |
 | D-28 | Optional online mode: when a connection is available, requests go to the strongest available model; otherwise the on-device models | 2026-11-09 | Active (user decision); amends D-22's "cloud rejected" for this fallback only; conditions to confirm |
 | D-29 | Arrival by estimated distance (≤ 0.45 m, ours + close-range guard "prior") replaces the area rule of D-07/D-20 | 2026-11-10 | **Draft** (EXP-14); final once M8/M9 confirm it in the assistant |
+| D-30 | Default detector for the edge profile | 2026-11-12 | **Open, user decision pending** (EXP-15): the M6 rule picks YOLO26n 320, which breaks D-27 |
 
 ---
 
@@ -236,3 +237,9 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Proposal (2026-11-10, from EXP-14):** "within reach" = estimated distance ≤ `REACH_DISTANCE_M` (0.45 m) for `ARRIVAL_CONFIRM_FRAMES` frames in a row. Distance = pinhole prior × learned correction (plain model) with the close-range guard in "prior" mode (prior alone below 0.75 m). It would replace the box-area rule of D-07 / D-20.
 - **Why:** on OwnCheck v1 the area rule finds 1 of 8 within-reach placements (recall 0.125), the distance estimate 4 of 8 (precision 0.67); distance MAE 0.51 m vs 0.86 m (area fit). On NYU the learned correction is the most accurate of all methods (C25).
 - **Not final:** OwnCheck is small (n = 28) and recall 0.5 is low; M8 wires it into the assistant and M9 tests it end to end. Until then D-07/D-20 stay active.
+
+### D-30 · Default detector for the edge profile (open)
+- **Rule written in WORK.md M6 step 8:** the smallest model whose NYU-test detection rate at ≤ 2 m is within 10 points of YOLO26n 320 and that finds all 4 OwnCheck objects at ≤ 2 m; otherwise YOLO26n 320.
+- **Result (EXP-15, 2026-11-12):** pico-A r3 at 320 does not qualify (0.280 vs 0.424 at conf 0.25; 0.433 vs 0.527 at 0.10, but never finds the book or the remote). No deployable model finds all 4 objects at conf 0.25. The fallback, YOLO26n 320, **does not fit the D-27 chip budget** on paper (2.85 MB weights + activations at 224; 700 KiB peak activations at 256 × 320).
+- **Conflict to resolve (user):** keep D-27 and improve the on-chip model, or relax D-27 / split the profiles (laptop vs chip). Options and a recommendation are in the 2026-11-12 LOG entry.
+
