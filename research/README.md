@@ -37,7 +37,7 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-27_offline_end_to_end/` | EXP-09 offline end-to-end sessions (C19): run 1 + re-run done 2026-10-27: 10/10 arrived in the final configuration after the D-20 fix, network off confirmed; C19 passed |
 | `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24 |
 | `experiments/2026-10-28_informal_demo_sessions/` | informal demo-session logs (2026-10-27 to 10-30); not scripted, not citable |
-| `experiments/2026-11-12_chip_fit/` | EXP-16 (M7, in progress): Grove V2 probe — pico-A r3 and YOLO26n int8 at 256 × 320 run 100 % on the Ethos-U55 (Vela est. 43.8 ms / 95.0 ms, ≈ 0.65 MB SRAM) |
+| `experiments/2026-11-12_chip_fit/` | EXP-16 (M7): Grove V2 chip fit — pico-A r3 / YOLO26n / distance MLP int8, 100 % on the Ethos-U55 (Vela est. 53.5 / 113.8 / 0.02 ms); int8 accuracy (mAP50-95 0.162 → 0.147, 0.252 → 0.240; distance MAE 0.544 → 0.546 m); converter fixes; C28–C29 |
 | `experiments/2026-11-10_detector_comparison/` | EXP-15 (M6): 10 detector × size settings on val2017-49, NYU ≤ 2 m and OwnCheck at conf 0.25 / 0.10, params/GFLOPs/latency, distance MAE per detector; pico-A r3 320 mAP50-95 0.166 vs YOLO26n 320 0.265 at 28 % of the GFLOPs; pico fails the D-30 rule (book/remote never found); D-30 open |
 | `experiments/2026-11-10_distance_model/` | EXP-14 (M5): distance model (1,665-param correction of the pinhole prior) vs area rule and pinhole on NYU-Edge v1 test, YOLO26n boxes and OwnCheck v1; LOCO; C25–C27; D-29 draft |
 | `experiments/2026-11-09_distance_data_v1/` | EXP-13 (M4): NYU-Edge v1 (D-26 applied; 22,897 instances, train/val/test 10,591/1,998/10,308) and OwnCheck v1 (28 placements) frozen with manifests; size table v2 |
@@ -73,3 +73,5 @@ Documents written before 2026-10-21 use the old paths. They were left unchanged 
 | `module-1/.env` | `.env` (project root; unused since D-23) |
 | `research/tables/`, `research/generate_*.py` | `research/results/tables/`, `research/results/scripts/` |
 | `PROJECT_AUDIT.md`, `IMPLEMENTATION_ROADMAP.md`, `STAGE_1_RESEARCH_AUDIT.md` (root) | `research/`, `research/paper_notes/`, `research/experiments/2026-09-16_asr_benchmark/` (all removed 2026-11-07, D-23) |
+
+Related-work scan and novelty check (2026-11-12): `paper_notes/related_work_2026-11-12.md`.

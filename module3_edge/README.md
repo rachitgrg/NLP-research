@@ -55,3 +55,16 @@ cd module3_edge
 ```
 
 Outputs: calibration JSONs and `board_check_*.json` in `edge_calib/` (tracked; frames in `edge_calib/frames/`, gitignored); dataset build reports in `edge_training/build_report_<date_time>.json`; training runs in `edge_training/runs/` (gitignored, copied to `research/experiments/` when recorded).
+
+## Commands (M7: chip fit on the Grove Vision AI V2, D-31, EXP-16)
+Run from `module3_edge/` with the chip environment (`.venv-chip`: TensorFlow, onnx2tf, Vela).
+```
+..\.venv-chip\Scripts\python edge_export\export_models.py --pico edge_training\runs\pico_a_r3_49c_320_2026-11-09\weights\best.pt
+..\.venv-chip\Scripts\python edge_bench\evaluate_detectors.py --export-dir edge_export\out\<stamp> --device cpu --out ..\research\experiments\2026-11-12_chip_fit --models grove_pico_r3_onnx_fp32 grove_pico_r3_tflite_int8 ...
+..\.venv-chip\Scripts\python edge_bench\detection_distance.py --export-dir edge_export\out\<stamp> --device cpu --conf 0.25 --out ..\research\experiments\2026-11-12_chip_fit --models ...
+..\.venv-chip\Scripts\python edge_export\distance_int8.py --export-dir edge_export\out\<stamp>
+..\.venv\Scripts\python edge_export\chip_fit_report.py --export-dir edge_export\out\<stamp> --detectors <csv> --detection-distance <json> --distance-int8 <json>
+```
+- Detectors are exported with the head cut before decoding (six outputs); `edge_detectors/raw_export.py` decodes and runs NMS like the board firmware.
+- `grove.split_concat_conv` rewrites Concat → 1×1 Conv (exact) to avoid an onnx2tf 2.3.15 bug.
+- onnx2tf always gets a local test array; without it, it downloads sample data.

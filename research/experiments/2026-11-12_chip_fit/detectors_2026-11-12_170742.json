@@ -1,0 +1,56 @@
+{
+  "script": "module3_edge/edge_bench/evaluate_detectors.py",
+  "date": "2026-11-12T17:13:59",
+  "git_commit": "ae62fba",
+  "pico_weights": "",
+  "images": 5000,
+  "max_images": null,
+  "device": "cpu",
+  "settings": {
+    "score_threshold": 0.001,
+    "max_det": 300,
+    "app_conf": 0.25,
+    "iou_thresholds": "0.50:0.95",
+    "ultralytics_nms_iou": 0.7,
+    "matching": "Ultralytics match_predictions rule"
+  },
+  "export_dir": "edge_export\\out\\2026-11-12_170135",
+  "weights": {
+    "grove_pico_r3_onnx_fp32": {
+      "file": "pico_r3.onnx",
+      "sha256": "8b69ecf28a614e0a6e14478c1e819081bf52c95014ce2e632f35edb0d3238ec5"
+    },
+    "grove_pico_r3_tflite_fp32": {
+      "file": "pico_r3_float32.tflite",
+      "sha256": "28a2299235912c303bcb150d5d7c24c780390edceeb894102a8c461d60105674"
+    },
+    "grove_pico_r3_tflite_int8": {
+      "file": "pico_r3_full_integer_quant.tflite",
+      "sha256": "755a9185451a953ea3564c5dbf7f14313364175b500809b2a4719af7065af4df"
+    },
+    "grove_yolo26n_onnx_fp32": {
+      "file": "yolo26n.onnx",
+      "sha256": "579f6534a7fc3d43d8dbceeadabe590b8aed361968a3e80b1a80f2f6fd1da351"
+    },
+    "grove_yolo26n_tflite_fp32": {
+      "file": "yolo26n_float32.tflite",
+      "sha256": "d1574bcf2332ea677ab13212c0e92189fb4faba788e7a7ef5322de976938689a"
+    },
+    "grove_yolo26n_tflite_int8": {
+      "file": "yolo26n_full_integer_quant.tflite",
+      "sha256": "8a3da0f76a54c9399e7a81c5001d23b51b25df8a0ea9a767d843fa464b85e06c"
+    }
+  },
+  "cross_check_exp11": null,
+  "predictions_dir": "edge_bench\\runs\\2026-11-12_170742",
+  "versions": {
+    "torch": "2.11.0+cpu",
+    "torchvision": "0.26.0+cpu",
+    "ultralytics": "8.4.172",
+    "opencv": "5.0.0"
+  },
+  "files": {
+    "detectors": "detectors_2026-11-12_170742.csv",
+    "detectors_per_class": "detectors_per_class_2026-11-12_170742.csv"
+  }
+}

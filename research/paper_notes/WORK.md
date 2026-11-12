@@ -356,6 +356,8 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
 
 ## M7: Chip-fit report (Day 7)
 
+**Amended 2026-11-12 (D-31, user):** one board only, the Grove Vision AI V2. The int8 path is TFLite (onnx2tf) + Vela (`.venv-chip`), not onnxruntime QDQ; budgets are Vela's SRAM/flash/latency against D-31. YOLOE and SSDLite exports skipped (not chip candidates). Done: EXP-16.
+
 **Needs from the user:** approval to install `onnx` and `onnxslim` (versions shown by `pip index versions` or by Ultralytics' requirement message; pin the exact versions in `requirements.txt`).
 
 **Steps**

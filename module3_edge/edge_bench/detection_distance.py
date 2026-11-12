@@ -93,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--conf", type=float, default=APP_CONF, help="operating confidence")
     ap.add_argument("--distance-runs", default=None, help="M5 run stamp (default: latest)")
     ap.add_argument("--out", type=Path, default=None, help="output folder (default: the EXP-15 folder; use a scratch folder for smoke tests)")
+    ap.add_argument("--export-dir", type=Path, default=None,
+                    help="edge_export/out/<stamp> (adds the grove_<model>_<variant> board models, EXP-16)")
     args = ap.parse_args(argv)
     out_dir = args.out or OUT_DIR
 
@@ -100,9 +102,9 @@ def main(argv: list[str] | None = None) -> int:
 
     from edge_distance.eval_distance import latest_runs, load_model
 
-    names = [n for n in (args.models or list(model_specs(None))) if n != "best15_640"]   # 15 classes only
+    names = [n for n in (args.models or list(model_specs(None, args.export_dir))) if n != "best15_640"]   # 15 classes only
     pico = pico_weights(args.pico, any(n.startswith("pico") for n in names))
-    specs = model_specs(pico)
+    specs = model_specs(pico, args.export_dir)
     sizes = SizeTable.load(SIZE_TABLE_PATH)
     runs = latest_runs(args.distance_runs)
     dmodel = load_model(runs["plain"])
@@ -195,7 +197,8 @@ def main(argv: list[str] | None = None) -> int:
     _write_csv(paths["detection_owncheck"], own_rows)
     _write_csv(paths["detection_distance"], dist_rows)
     meta = {"script": "module3_edge/edge_bench/detection_distance.py", "date": dt.datetime.now().isoformat(timespec="seconds"),
-            "pico_weights": str(pico) if pico else "", "conf": args.conf, "near_m": NEAR_M,
+            "pico_weights": str(pico) if pico else "", "export_dir": str(args.export_dir) if args.export_dir else "",
+            "conf": args.conf, "near_m": NEAR_M,
             "distance_model": runs["plain"].name, "distance_method": "plain MLP, close-range guard 'prior'",
             "nyu": "NYU-Edge v1 test, 49-class instances, IoU >= 0.5 one-to-one", "owncheck": "OwnCheck v1 object frames",
             "common_matched_instances": len(common), "summary": summary,

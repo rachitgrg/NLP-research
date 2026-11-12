@@ -4,6 +4,25 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-12 — M7 done: chip fit on the Grove Vision AI V2 (EXP-16), C28–C29
+- **New code** (`module3_edge/`):
+  - `edge_export/grove.py`: letterbox, raw-head export, Concat→Conv rewrite, onnx2tf int8, Vela.
+  - `edge_export/export_models.py`, `distance_int8.py`, `chip_fit_report.py`.
+  - `edge_detectors/raw_export.py`: runs .onnx/.tflite like the board.
+  - `--export-dir` in `evaluate_detectors.py` and `detection_distance.py`.
+  - Tests: module3 139 → 147.
+- **Two converter problems found and fixed:**
+  - onnx2tf 2.3.15 garbles the C3k Concat (`/m/model.6/m.0/Concat`: inputs exact, output off by up to 6.5; found by tapping every block). Fixed by rewriting each Concat → 1×1 Conv as a sum of convs (exact). TFLite fp32 then equals ONNX to 1e-5.
+  - Int8 boxes collapsed to 0 with in-graph decoding. The head is now cut before decoding (six outputs, own int8 scales); decoding + NMS run on the CPU.
+- **Results** (int8, 256 × 320, Vela estimates; calibration 200 NYU-Edge v1 training images):
+  - pico-A r3: 53.5 ms, 641 KiB SRAM, 708 KiB flash; mAP50-95 0.162 → 0.147 int8; NYU ≤ 2 m 0.279 → 0.259.
+  - YOLO26n: 113.8 ms, 1,122 KiB SRAM, 2,345 KiB flash; 0.252 → 0.240; 0.424 → 0.398.
+  - Distance MLP (features standardised on the CPU): 0.024 ms; NYU MAE 0.544 → 0.546 m.
+  - All 100 % on the NPU; both detectors fit D-31.
+- The board-format fp32 detectors score below M6's PyTorch numbers (pico 0.162 vs 0.166, YOLO26n 0.252 vs 0.265): fixed letterbox and one-to-many head + NMS instead of Ultralytics' rect input and one-to-one head.
+- Claims C28–C29, limitation 15. Not measured on the board.
+- Record: `experiments/2026-11-12_chip_fit/README.md`, `chip_fit_2026-11-12_171618.md`.
+
 ## 2026-11-12 — M7 started: Grove V2 feasibility probe (EXP-16)
 - pico-A r3 and stock YOLO26n exported at 256 × 320 to int8 TFLite and compiled with Vela 5.2.0 using Himax's WiseEye2 config (`ethos-u55-64`, weights in flash, arena in SRAM).
 - **Both run 100 % on the NPU.** Vela estimates: pico-A 43.8 ms / 641 KiB SRAM; YOLO26n 95.0 ms / 673 KiB SRAM. Both are inside the 200 ms target; SRAM is not the limit.

@@ -153,7 +153,29 @@ def pico_weights(path: str | None, needed: bool) -> Path | None:
     return p.resolve()
 
 
-def model_specs(pico: Path | None) -> dict[str, dict]:
+EXPORT_VARIANTS = ("onnx_fp32", "tflite_fp32", "tflite_int8")
+
+
+def export_specs(export_dir: Path | None) -> dict[str, dict]:
+    """Board models from an edge_export/out/<stamp>/manifest.json (EXP-16): grove_<model>_<variant>,
+    run by ExportedDetector at the board's fixed input size."""
+    if export_dir is None:
+        return {}
+    man = json.loads((Path(export_dir) / "manifest.json").read_text(encoding="utf-8"))
+    specs = {}
+    for model, m in man["models"].items():
+        if "names" not in m:                       # the distance MLP
+            continue
+        for v in EXPORT_VARIANTS:
+            p = Path(m["files"][v]["path"])
+            specs[f"grove_{model}_{v}"] = {"kind": "exported", "path": p if p.is_absolute() else MODULE_ROOT / p,
+                                           "names": m["names"], "hw": tuple(man["input_hw"]),
+                                           "strides": tuple(m.get("strides", (8, 16, 32))),
+                                           "imgsz": "x".join(map(str, man["input_hw"]))}
+    return specs
+
+
+def model_specs(pico: Path | None, export_dir: Path | None = None) -> dict[str, dict]:
     w = MODULE2_ROOT / "weights"
     best15 = MODULE2_ROOT / "training" / "runs" / "train" / "weights" / "best.pt"
     specs = {
@@ -168,6 +190,7 @@ def model_specs(pico: Path | None) -> dict[str, dict]:
         "frcnn_r50_v2": {"kind": "torchvision", "name": "frcnn_r50_v2"},
         "frcnn_mnv3_320": {"kind": "torchvision", "name": "frcnn_mnv3_320"},
     }
+    specs.update(export_specs(export_dir))
     for s in specs.values():
         s["label_sets"] = ["phase1_15"] if s.get("keep") == PHASE1_15 else ["edge49", "phase1_15"]
     return specs
@@ -178,6 +201,10 @@ def build(spec: dict, device: str):
 
     if spec["kind"] == "ultralytics":
         return UltralyticsDetector(spec["path"], spec["imgsz"], keep=spec.get("keep"), device=device)
+    if spec["kind"] == "exported":
+        from edge_detectors.raw_export import ExportedDetector
+
+        return ExportedDetector(spec["path"], spec["names"], spec["hw"], keep=spec.get("keep"), strides=spec["strides"])
     return TorchvisionDetector(spec["name"], device=device)
 
 
@@ -224,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-images", type=int, default=None, help="first N images only (quick check)")
     ap.add_argument("--device", default="0")
     ap.add_argument("--out", type=Path, default=None, help="output folder (default: the EXP-15 folder; use a scratch folder for smoke tests)")
+    ap.add_argument("--export-dir", type=Path, default=None,
+                    help="edge_export/out/<stamp> (adds the grove_<model>_<variant> board models, EXP-16)")
     args = ap.parse_args(argv)
     out_dir = args.out or OUT_DIR
 
@@ -232,9 +261,9 @@ def main(argv: list[str] | None = None) -> int:
     import torchvision
     import ultralytics
 
-    names = args.models or list(model_specs(None))
+    names = args.models or list(model_specs(None, args.export_dir))
     pico = pico_weights(args.pico, any(n.startswith("pico") for n in names))
-    specs = model_specs(pico)
+    specs = model_specs(pico, args.export_dir)
     unknown = [n for n in names if n not in specs]
     if unknown:
         raise SystemExit(f"unknown models {unknown}; choose from {list(specs)}")
@@ -283,6 +312,7 @@ def main(argv: list[str] | None = None) -> int:
             "images": len(images), "max_images": args.max_images, "device": args.device,
             "settings": {"score_threshold": 0.001, "max_det": 300, "app_conf": APP_CONF, "iou_thresholds": "0.50:0.95",
                          "ultralytics_nms_iou": 0.7, "matching": "Ultralytics match_predictions rule"},
+            "export_dir": str(args.export_dir) if args.export_dir else "",
             "weights": weights_info, "cross_check_exp11": cross, "predictions_dir": str(run_dir.relative_to(MODULE_ROOT)),
             "versions": {"torch": torch.__version__, "torchvision": torchvision.__version__,
                          "ultralytics": ultralytics.__version__, "opencv": cv2.__version__},

@@ -70,6 +70,7 @@ module3_edge/edge_training/runs/
 module3_edge/edge_distance/runs/
 module3_edge/edge_bench/runs/
 module3_edge/edge_calib/frames/
+module3_edge/edge_export/out/
 
 # =========================
 # Items staged for deletion review (tracked files inside stay tracked)
