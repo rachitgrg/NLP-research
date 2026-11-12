@@ -4,12 +4,15 @@
 
 **Run 2 (2026-11-07 23:41 → 2026-11-08 10:37, finished):** continued from this run's `best.pt` for 100 more epochs, patience 30 (early stopping never triggered; best = last epoch). Record: `run2_2026-11-07/README.md`. Run 2 is the better run so far; M6 uses the better run and says which.
 
+**Run 3 (2026-11-09 23:40 → 2026-11-10 19:47, finished):** candidate B at 320 px on train2014 + val2014 − val2017, 250 epochs from scratch: mAP50-95 **0.171** (best epoch 249), better than run 2 for all 49 classes; the best pico-A, used in M6. Record: `run3_2026-11-09/README.md`.
+
 **Run-3 design (2026-11-09):** candidate sizes for the board budget (D-27) and run 2 validated at 320 without retraining: `run3_design_2026-11-09/README.md`.
 
 | Run | Start | Epochs | mAP50 | mAP50-95 |
 |---|---|---|---|---|
 | 1 | from scratch | 90 | 0.153 | 0.0899 |
 | 2 | run 1 `best.pt` | 100 (190 in total) | 0.168 | 0.0998 |
+| 3 | from scratch, candidate B (635 K deployed), 320 px, 96.7 K images | 250 | 0.267 | **0.171** |
 
 | Field | Value |
 |---|---|

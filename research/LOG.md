@@ -4,6 +4,14 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-12 — EXP-12 run 3 finished: pico-A r3 mAP50-95 0.171 (best pico-A)
+- Run `pico_a_r3_49c_320_2026-11-09`: candidate B (635,341 deployed params), 320 px, train2014 + val2014 − val2017 (96,662 images), from scratch, all 250 epochs in 20.1 h (2026-11-09 23:40 → 2026-11-10 19:47); early stopping never triggered.
+- Final validation of `best.pt` (epoch 249) on val2017-edge49: P 0.459, R 0.274, **mAP50 0.267, mAP50-95 0.171** (run 2: 0.168 / 0.0998). Better for all 49 classes; bottle 0.032 → 0.074, cup 0.062 → 0.122, remote 0.007 → 0.031, book 0.0035 → 0.021.
+- Still rising slowly at epoch 250 (not converged). Small objects stay weak (spoon, hair drier below mAP50 0.02).
+- Three changes at once vs run 2 (width, input size, data), so the gain is not attributed to one of them. No claim yet; M6 (EXP-15) decides fitness for the assistant.
+- Run 3 replaces run 2 as the pico-A weights for M6. GPU now idle, so M6 latency can run.
+- Record: `experiments/2026-11-07_pico_a_training/run3_2026-11-09/README.md` (results.csv, args, meta, curves, per-class CSV).
+
 ## 2026-11-10 — M6 started: detector-comparison code ready, EXP-11 cross-check passed (EXP-15)
 - **New code:**
   - `edge_detectors/wrappers.py`: Ultralytics + torchvision, exact 49-name mapping, refuses downloads while offline.
