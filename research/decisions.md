@@ -30,10 +30,11 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 | D-24 | pico-A class set = `EDGE_CLASSES` (49 indoor COCO classes) | 2026-11-07 | Active (plan WORK.md M1) |
 | D-25 | Distance data = NYU Depth V2 (public, depth-camera distances, official split) + a 30-minute own-camera check | 2026-11-07 | Active (user direction); NYU part built in M2 |
 | D-26 | NYU-Edge distance filter: drop instances at 10.0 m (clipped) and beyond 5.0 m | 2026-11-08 | Active (user decision); applied in NYU-Edge v1 (M4, 2026-11-09: 2,180 instances dropped) |
-| D-27 | Chip budget: every on-device model must fit both ESP32-S3 (512 KB SRAM + PSRAM) and Grove Vision AI V2 (2.5 MB SRAM, no PSRAM) | 2026-11-09 | Active (user decision); run-3 configuration pending the user's choice |
+| D-27 | Chip budget: every on-device model must fit both ESP32-S3 (512 KB SRAM + PSRAM) and Grove Vision AI V2 (2.5 MB SRAM, no PSRAM) | 2026-11-09 | **Superseded by D-31** (2026-11-12) |
 | D-28 | Optional online mode: when a connection is available, requests go to the strongest available model; otherwise the on-device models | 2026-11-09 | Active (user decision); amends D-22's "cloud rejected" for this fallback only; conditions to confirm |
 | D-29 | Arrival by estimated distance (≤ 0.45 m, ours + close-range guard "prior") replaces the area rule of D-07/D-20 | 2026-11-10 | **Draft** (EXP-14); final once M8/M9 confirm it in the assistant |
 | D-30 | Default detector for the edge profile | 2026-11-12 | **Open, user decision pending** (EXP-15): the M6 rule picks YOLO26n 320, which breaks D-27 |
+| D-31 | Target one board, the better one for vision: Grove Vision AI V2 (Ethos-U55 NPU); the detector may grow to what fits it; keep improving pico-A, no own-photo data | 2026-11-12 | Active (user decisions 2026-11-12: Grove V2 confirmed; latency target ≥ 5 FPS, ≤ 200 ms per frame); fit numbers measured with Vela in M7 |
 
 ---
 
@@ -242,4 +243,13 @@ One entry per decision: what was decided, why, the evidence, and the date. If a 
 - **Rule written in WORK.md M6 step 8:** the smallest model whose NYU-test detection rate at ≤ 2 m is within 10 points of YOLO26n 320 and that finds all 4 OwnCheck objects at ≤ 2 m; otherwise YOLO26n 320.
 - **Result (EXP-15, 2026-11-12):** pico-A r3 at 320 does not qualify (0.280 vs 0.424 at conf 0.25; 0.433 vs 0.527 at 0.10, but never finds the book or the remote). No deployable model finds all 4 objects at conf 0.25. The fallback, YOLO26n 320, **does not fit the D-27 chip budget** on paper (2.85 MB weights + activations at 224; 700 KiB peak activations at 256 × 320).
 - **Conflict to resolve (user):** keep D-27 and improve the on-chip model, or relax D-27 / split the profiles (laptop vs chip). Options and a recommendation are in the 2026-11-12 LOG entry.
+
+### D-31 · Target the better board only (supersedes D-27)
+- **Decision (2026-11-12, user):** keep a microcontroller budget and keep improving pico-A (not a switch to a stock detector), but fit **one** board, the better one, and let the model grow to what fits it. No own-camera photo collection for training (option C in the 2026-11-12 LOG entry declined).
+- **Board: Grove Vision AI V2** (user confirmed 2026-11-12, after checking it can be worn, e.g. on glasses):
+  - Himax WiseEye2 HX6538: Cortex-M55 400 MHz + 150 MHz, **Ethos-U55 NPU** up to 400 MHz, about 2.4 MB on-chip SRAM, 16 MB external flash (Seeed spec list via CNX Software, 2024-01-19).
+  - The ESP32-S3 has no NPU (vector instructions on two 240 MHz LX7 cores); Espressif's YOLO11n at 320 takes 6,184 ms per frame (run-3 design §3).
+  - Vela's `Shared_Sram` mode (the U55 mode) reads weights from flash and keeps only the tensor arena in SRAM (Arm Vela docs). So D-27's "weights + activations ≤ 2.5 MiB" was stricter than the Grove needs.
+- **New fit rule (finalised in M7 from Vela's reports):** Vela-compiled int8 model, `Shared_Sram`: arena ≤ the SRAM left after firmware and camera buffers (to be measured), weights in flash, and **≤ 200 ms per frame (≥ 5 FPS), user decision 2026-11-12**. Operators must map to the NPU (TopK/Gather in firmware, D-27 note).
+- **Consequence:** stock YOLO26n (peak activations ≈ 0.7–0.9 MB at 256 × 320 / 320) is no longer excluded on memory; the size limit becomes NPU latency. pico-A's next run can start from pretrained YOLO26 weights at a larger scale.
 

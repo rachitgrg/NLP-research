@@ -4,6 +4,11 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-12 — D-31: target the Grove Vision AI V2 only (supersedes D-27)
+- User decisions after EXP-15: keep a chip budget and improve pico-A (no switch to a stock detector); M6 committed with D-30 open (`e12aaeb`); no own-camera photo collection; fit one board, the better one, with the biggest model that fits.
+- Board comparison (web sources in `decisions.md` D-31): Grove V2 has an Ethos-U55 NPU and about 2.4 MB SRAM + 16 MB flash; the ESP32-S3 has no NPU (YOLO11n at 320 = 6.2 s per frame). Recommended: Grove V2. **User confirmed** Grove V2, a latency target of ≥ 5 FPS (≤ 200 ms per frame), and the start of M7, after checking the board can be worn (camera on glasses via a CSI flex cable; board, XIAO controller and battery on the temple or in a clip; about 0.35–0.41 W reported for the module running YOLO).
+- Found: Vela's U55 memory mode keeps weights in flash, only the arena in SRAM, so D-27's rule overstated the Grove's limit. Stock YOLO26n is no longer ruled out on memory; NPU latency becomes the limit. To be measured with Vela in M7.
+
 ## 2026-11-12 — M6 runs complete (EXP-15); D-30 open
 - All M6 runs done with pico-A run 3 weights: 10 detector × size settings (pico-A r3 224/320, YOLO26n 224/320/640, YOLOv8n 640, phase-1 best.pt, SSDLite320, Faster R-CNN MobileNet-320, Faster R-CNN R50 v2).
 - **Download (user approved 2026-11-12):** Faster R-CNN MobileNet-320 weights, 77,844,807 B, hash prefix `907ea3f9` checked, into `module2_vision/weights/torch`.
