@@ -1,0 +1,34 @@
+# requirements-chip.txt — separate environment .venv-chip (Python 3.13)
+# ─────────────────────────────────────────────────────────────
+# TFLite int8 export + Arm Vela compiler for the Grove Vision AI V2
+# (Himax WiseEye2, Ethos-U55): WORK.md M7, D-27.  Installed 2026-11-10
+# (user approved).  Kept apart from .venv because TensorFlow needs
+# protobuf < 7 while .venv has protobuf 7.x.
+#
+# Rebuild:
+#   py -3.13 -m venv .venv-chip
+#   .venv-chip\Scripts\python -m pip install --index-url https://pypi.org/simple ^
+#       --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-chip.txt
+#   .venv-chip\Scripts\python -m pip install --no-deps onnx2tf==2.3.15
+# onnx2tf goes in last with --no-deps (as Ultralytics' exporter does): its
+# own pins (numpy 1.26.4, TF 2.19) have no Python 3.13 Windows wheels.
+# Ultralytics 8.4.172 on Python 3.13 asks for onnx2tf >= 2.3.0, < 2.3.16.
+# ─────────────────────────────────────────────────────────────
+torch==2.11.0+cpu
+torchvision==0.26.0+cpu
+ultralytics==8.4.172
+tensorflow==2.21.0
+tf_keras==2.21.0
+keras==3.15.1
+ai-edge-litert==2.3.0
+sng4onnx==2.0.1
+onnx_graphsurgeon==0.6.1
+protobuf==6.33.6
+onnx==1.21.0
+onnxslim==0.1.99
+onnxruntime==1.31.0
+ml_dtypes==0.6.0
+numpy==2.5.4
+h5py==3.14.0
+ethos-u-vela==5.2.0
+# onnx2tf==2.3.15   (install separately with --no-deps, see above)

@@ -12,6 +12,18 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 - Run 3 replaces run 2 as the pico-A weights for M6. GPU now idle, so M6 latency can run.
 - Record: `experiments/2026-11-07_pico_a_training/run3_2026-11-09/README.md` (results.csv, args, meta, curves, per-class CSV).
 
+## 2026-11-10 — M7 toolchains installed (user approved A + B)
+- **A, main `.venv`:** `onnx` 1.21.0 and `onnxslim` 0.1.99, plus `ml_dtypes` 0.6.0 as a dependency.
+  - 1.21.0 is the newest `onnx` with a Python 3.13 Windows wheel (1.23.2 has none).
+  - The dry run showed no change to installed packages.
+  - Pinned in `requirements.txt` with the existing `onnxruntime` 1.31.0.
+- **B, new `.venv-chip` (Python 3.13):** TFLite int8 export plus Arm Vela 5.2.0 for the Grove Vision AI V2 (Ethos-U55).
+  - Packages: tensorflow 2.21.0, tf_keras 2.21.0, ai-edge-litert 2.3.0, onnx2tf 2.3.15, protobuf 6.33.6, CPU torch 2.11.0, ultralytics 8.4.172.
+  - Separate because TensorFlow needs protobuf < 7; `.venv` keeps 7.36.2 (checked after the install).
+  - `onnx2tf`'s own pins (numpy 1.26.4, TF 2.19) have no Python 3.13 Windows wheels; pip tried to build numpy from source and failed. So `onnx2tf` was installed with `--no-deps`, as Ultralytics' exporter does.
+  - Versions and rebuild steps: `requirements-chip.txt`. All imports and `vela --version` checked.
+- **C not installed:** ESP32-S3 / esp-ppq would need a second Python (3.11 or 3.12).
+
 ## 2026-11-10 — M6 started: detector-comparison code ready, EXP-11 cross-check passed (EXP-15)
 - **New code:**
   - `edge_detectors/wrappers.py`: Ultralytics + torchvision, exact 49-name mapping, refuses downloads while offline.

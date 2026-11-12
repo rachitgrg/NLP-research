@@ -46,6 +46,16 @@ pillow==12.3.0         # .venv version (already required by ultralytics/matplotl
 h5py==3.16.0
 scipy==1.18.1
 
+# ── Phase 2 export (module3_edge, WORK.md M7) ──────────────────
+# ONNX export + int8 quantisation.  Installed 2026-11-10 (user approved).
+# onnx 1.21.0 = newest with a Python 3.13 Windows wheel (1.23.2 has none).
+onnx==1.21.0
+onnxslim==0.1.99
+onnxruntime==1.31.0
+ml_dtypes==0.6.0       # pulled in by onnx
+# The TFLite / Vela toolchain (Grove Vision AI V2) lives in a separate
+# environment, .venv-chip: see requirements-chip.txt.
+
 # ── Shared ────────────────────────────────────────────────────
 numpy==2.5.3
 matplotlib==3.11.2
