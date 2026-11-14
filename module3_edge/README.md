@@ -70,16 +70,20 @@ Run from `module3_edge/` with the chip environment (`.venv-chip`: TensorFlow, on
 - onnx2tf always gets a local test array; without it, it downloads sample data.
 
 ## Commands (M7b–M10, code written 2026-11-14; each run needs the user's OK)
+Done 2026-11-14: run-4a timing test (6.4 min/epoch with `--no-pin-memory`), distill dry-run, feature cache with pico-A r3 (`edge_distance/runs/features_2026-11-14_203532`), clips en + hi, EXP-17/18 sheets.
 ```
-..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 1 --name timing_r4a          # timing test (run 4a)
-..\.venv\Scripts\python edge_training\train_run4.py distill --teacher <4a best.pt> --epochs 200 --dry-run
+# --no-pin-memory: pinned memory crashes validation on this laptop (CUDA "resource already mapped")
+..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 1 --no-pin-memory --name timing_r4a   # timing test (run 4a)
+..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 100 --patience 30 --no-pin-memory      # run 4a
+..\.venv\Scripts\python edge_training\train_run4.py distill --teacher <4a best.pt> --epochs 200 --no-pin-memory [--dry-run]   # run 4b
 ..\.venv\Scripts\python edge_distance\build_feature_cache.py --detector <best.pt>
 ..\.venv\Scripts\python edge_distance\train_feature_head.py --features edge_distance\runs\features_<stamp>
 ..\.venv\Scripts\python edge_distance\eval_feature_head.py --features <cache> --run edge_distance\runs\<stamp>_feathead
-..\.venv\Scripts\python edge_voice\render_clips.py --languages en          # Hindi: after review, --hindi-approved
+..\.venv\Scripts\python edge_voice\render_clips.py --languages en hi --hindi-approved   # Hindi approved by the user 2026-11-14
 ..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --target bottle --no-obstacles
 ..\.venv\Scripts\python edge_pilot\make_sheets.py sessions --out ..\research\experiments\2026-11-14_end_to_end_edge
 ..\.venv\Scripts\python edge_pilot\make_sheets.py pilot --participants 6 --out ..\research\experiments\2026-11-14_blindfolded_pilot
+..\.venv\Scripts\python edge_pilot\analyse.py sessions --log <session_latency CSV> --observations <observations.csv> --out <same folder>
 ..\.venv\Scripts\python edge_pilot\analyse.py pilot --results <pilot_results.csv> --out <same folder>
 ```
 - `edge_runtime/`: DistanceLocator (SpatialLocator interface + distance, bucket hysteresis, distance/area arrival), estimators (M5 geometry, EXP-20 feature head), GuidanceEvent (< 100 B JSON) + EventBus, the entry point.

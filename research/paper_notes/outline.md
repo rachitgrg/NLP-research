@@ -1,40 +1,45 @@
-# Paper outline (draft, updated 2026-10-27)
+# Paper outline: phase 2, TinyReach (draft, 2026-11-14)
 
-The previous outline (Stage 1, Sarvam cloud recognition, EXP-01–05 only) is in git history. This version reflects the system as of 2026-10-27: offline, Hindi + English, closed-set + open-vocabulary detection.
+Replaces the phase-1 outline, kept as `outline_phase1_2026-10-27.md`. Written before run 4, EXP-20, M8 live, EXP-17 and EXP-18: sections that depend on them say so. Cite only what `claims_and_limitations.md` lists; every number must pass `results/scripts/check_numbers.py`.
 
-**Working title (to decide with the mentor):** *An Offline, Multilingual Voice-Driven Object Finder with Real-Time Spoken Guidance for Visually Impaired Users*.
-⚠ Don't use "audio-visual grounding": the system detects named objects; it does not resolve referring expressions (`../decisions.md` D-08). The Stage-1 title used "grounding".
+**Working title (to decide with the mentor):** *TinyReach: On-Device Object Distance for Reach Guidance of Visually Impaired Users on a Microcontroller NPU*.
 
-**Contribution to claim (only the measured combination, see `claims_and_limitations.md`):** a laptop prototype that takes a spoken request in Hindi or English, recognises it fully on-device, finds the object with a closed-set detector plus an open-vocabulary fallback, and guides the user to it by voice in the same language, with no network connection (C19). Don't claim "first offline assistant".
+**Framing** (`related_work_2026-11-12.md` §4–5): an on-device reach-guidance model, **not** a new detector and **not** the first distance head (Dist-YOLO 2022, DisNet 2018, EdgeYOLO+Depth). No "first"; "to our knowledge, no prior work …" only after the full-text review.
 
-1. **Introduction**
-   - Problem: finding everyday objects without sight; cloud assistants need a connection and mostly English.
-   - Contributions: (a) offline multilingual pipeline (C19, C20); (b) hybrid closed-set + open-vocabulary detection (C13–C15); (c) evaluation of the offline/cloud accuracy gap (C21) and CPU feasibility (C18, C22).
-2. **Related work:** assistive vision apps (Seeing AI, Lookout, Be My Eyes), object finding for blind users (Find My Things, NaviSense, AIDEN), open-vocabulary detection (YOLO-World, YOLOE), Indian-language ASR (Vistaar, IndicVoices). Draft: `related_work_draft.md`.
-3. **System** (architecture figure: `fig_14_system_architecture.png`)
-   - 3.1 Speech: faster-whisper large-v3, translate to English, language given (D-15); spaCy rule parser (D-02); target normalisation and aliases.
-   - 3.2 Vision: fine-tuned YOLOv8n, 15 classes (D-03, D-05); YOLOE-26s text-prompt fallback for other objects (D-13), prompt map (D-14); target threshold + temporal smoothing (D-06).
-   - 3.3 Guidance: 5 image-space zones, arrival by box area with a per-object threshold (D-07, D-20), confirmation over 5 frames, obstacle warnings, spoken replies in the user's language (D-17).
-   - 3.4 Offline design: `OFFLINE_MODE`, pre-flight check, all models on disk (D-16).
-4. **Data**
-   - COCO 2014 subset for the 15 classes; split and its known leakage (D-04, `../dataset/README.md`).
-   - EXP-08 speech set: 120 clips, 3 speakers × 20 requests × Hindi/English, quiet room (D-18, D-19).
-   - RefCOCO statistics only if R6 is done (use the corrected counts, C8).
+**Contributions (each tied to evidence):**
+1. Per-object metric distance from one RGB camera: a class-size pinhole prior with a small learned correction and a close-range guard (C25–C27, EXP-14); plus the feature-aware head that adds the detector's own neck features (EXP-20, **not run**).
+2. The whole perception path fits a microcontroller NPU (Grove Vision AI V2, Ethos-U55, int8): detector and distance model compile 100 % to the NPU within the 200 ms budget, with small int8 loss (C28–C29, EXP-16; Vela estimates, **not measured on the board**).
+3. Evaluation for reaching, not just mAP: detection rate and distance error per near-range band (≤ 2 m), on NYU-Edge v1 and a tape-measured own-camera check (EXP-13, EXP-15).
+4. Integration into the offline Hindi/English voice assistant with clip-based speech, plus a blindfolded pilot of distance vs no-distance guidance (M8, EXP-17, EXP-18, **not run**).
+
+## Sections
+1. **Introduction:** finding and reaching objects without sight; phones and depth sensors cost money, power and connectivity; mentor's requirement (microcontroller, own model). Contributions above.
+2. **Related work:** box-based distance (DisNet, Dist-YOLO, Zhu & Fang, size priors); depth on MCUs (µPyD-Net); assistive finding/reaching (NaviSense, DLWV2, haptic reaching studies); tiny detectors. Source: `related_work_2026-11-12.md` (abstract level, §6 must be read in full first) and the phase-1 `related_work_draft.md`.
+3. **System** (`fig_20_phase2_architecture.png`)
+   - 3.1 Hardware target and budget: Grove Vision AI V2, ≤ 200 ms per frame, memory model (D-27 → D-31).
+   - 3.2 Detector: 49 indoor COCO classes (`edge_training/classes.py`); pico-A from scratch (EXP-12) and run 4 from pretrained weights (EXP-19, **not run**); D-30 decides the default.
+   - 3.3 Distance: pinhole prior from the size table (v2), learned log-correction, close-range guard (D-29 draft); feature-aware head (EXP-20).
+   - 3.4 Guidance: zones, distance buckets with hysteresis, distance arrival vs area arrival, events < 100 B, pre-rendered clips (M8).
+   - 3.5 Board path: letterbox, raw head + CPU decoding/NMS, converter fixes (Concat → Conv), int8 calibration (EXP-16).
+4. **Data:** COCO-49 (run-3 build, 96.7 K images); NYU-Edge v1 (D-25, D-26; 22,897 instances, scene-grouped splits; nothing under 0.72 m); OwnCheck v1 (28 placements, own calibrated webcam). Source: EXP-13 README.
 5. **Experiments**
-   - 5.1 Offline speech recognition, Hindi + English (EXP-08): Whisper sizes ± language hint vs Sarvam (C20, C21, C23). `table_09`.
-   - 5.2 Detection: fine-tuned vs stock YOLOv8n on clean val2017 (EXP-11, C24: stock better on all 15 classes; EXP-03's 0.481 is not cited), desk trials and smoothing (EXP-05, C5), open-vocabulary comparison and prompt wording (EXP-06, EXP-07; C12–C16).
-   - 5.3 End-to-end offline sessions (EXP-09, C19) with per-stage latency. `table_10`.
-   - 5.4 Edge feasibility without a GPU (EXP-10, C18, C22). `table_11`.
-6. **Discussion:** offline costs 5–6 points of recognition accuracy; the language hint matters for speed and for the reply language, not for object accuracy (without it, large-v3 labels 21/60 Hindi clips as Urdu, C23); small and flat objects (watch on a table, held objects) are the main detection gap; the arrival heuristic needs per-object sizes; GPU dependence.
-7. **Limitations:** list 1–13 in `claims_and_limitations.md` (one tester, desk only, no user study, quiet room, 3 speakers, no distance measurement).
-8. **Conclusion and future work:** watch-on-table improvement (R10), clean detector baseline (R2), attribute-aware selection (R6), user study and distance cues (R7), phone/glasses port (D-16).
+   - 5.1 Distance model vs area rule and pinhole, NYU + OwnCheck, leave-one-class-out (EXP-14, C25–C27; `table_13`, `fig_16`, `fig_17`). Add EXP-20 rows when run.
+   - 5.2 Detectors: 10 settings, accuracy vs GFLOPs, detection per distance band, OwnCheck (EXP-15; `table_12`, `fig_15`). Add run 4a/4b (EXP-19).
+   - 5.3 Chip fit: int8 accuracy, Vela latency and memory (EXP-16, C28–C29; `table_14`, `fig_18`).
+   - 5.4 End-to-end offline sessions, edge profile (EXP-17; `table_15`).
+   - 5.5 Blindfolded pilot, A vs B (EXP-18; `table_16`, `fig_19`).
+6. **Discussion:** distance error hardly depends on the detector (EXP-15); where the correction helps and where the pinhole prior alone is best (≤ 0.75 m, C27); the size prior and unseen classes (C26); detector size vs board latency trade-off; audio vs haptic for the final reach.
+7. **Limitations** (`claims_and_limitations.md`): distance trained and tested on NYU's Kinect camera and scenes; own-camera check only 4 objects × few distances; Vela estimates, no real board; speech still on the laptop GPU; blindfolded sighted participants, small n.
+8. **Conclusion and future work:** measure on the real board (camera + pre/post-processing), haptic final-reach cue, more own-camera data, on-board speech.
 
-## Experiments to cite, and their status
+## Experiments and their status (2026-11-14)
 | Section | Experiment | Status |
 |---|---|---|
-| 5.1 | EXP-08 run 1 | ✅ done |
-| 5.2 | EXP-11 (replaces EXP-03 for the paper) | ✅ done 2026-10-27 (C24) |
-| 5.2 | EXP-05, EXP-06, EXP-07 | ✅ indicative (one desk) |
-| 5.3 | EXP-09 | ✅ done (C19) |
-| 5.4 | EXP-10 | ✅ speech part; detector part speed only |
-| — | EXP-02 (cloud pilot, n = 10) | background only; superseded by EXP-08 for the paper |
+| 4 | EXP-13 data v1 | ✅ done |
+| 5.1 | EXP-14 distance model | ✅ done (C25–C27) |
+| 5.1 | EXP-20 feature-aware head | code done; feature cache built with pico-A r3 (2026-11-14); train/eval not run |
+| 5.2 | EXP-12 pico-A, EXP-15 comparison | ✅ done |
+| 5.2 | EXP-19 run 4a / 4b | timing test passed (6.4 min/epoch); training not run |
+| 5.3 | EXP-16 chip fit | ✅ done (C28–C29); run-4 models still to export |
+| 5.4 | EXP-17 sessions | sheets ready; not run |
+| 5.5 | EXP-18 pilot | sheets ready; ethics question open; not run |

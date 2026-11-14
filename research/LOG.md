@@ -4,6 +4,16 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — Everything before training done (user: "complete all the work that involves your action")
+- **User decision:** Claude finishes every step that needs no training or testing; the user runs training and tests later.
+- **Checks:** run-4b dry-run with the timing-test weights as teacher (49 classes, names match; no training). Phase-2 tables 12–14 and fig_15–18, 20 regenerate into scratch; tables 15–16 and fig_19 are skipped until EXP-17/18 results exist.
+- **Prep outputs:**
+  - Clips (M8): `edge_voice/render_clips.py --languages en hi --hindi-approved`: 82 clips per language (en 2.06 MB / 64.4 s, Microsoft David; hi 2.46 MB / 76.7 s, Microsoft Hemant), 16 kHz mono, `edge_voice/clips/` (gitignored) + `clips_manifest.json`. Not yet checked by ear.
+  - Feature cache (EXP-20): `edge_distance/build_feature_cache.py --detector <pico-A r3 best.pt> --device cuda` → `edge_distance/runs/features_2026-11-14_203532/` (NYU 22,897 rows, OwnCheck 28, OwnCheck frames 558).
+  - Sheets (M9): `edge_pilot/make_sheets.py sessions` → `experiments/2026-11-14_end_to_end_edge/`; `make_sheets.py pilot --participants 6` → `experiments/2026-11-14_blindfolded_pilot/`.
+- **Records:** READMEs for EXP-17, EXP-18, EXP-19 (`experiments/2026-11-14_run4_pretrained/`, with the 5 timing attempts) and EXP-20; `paper_notes/outline.md` rewritten for the phase-2 paper (phase-1 outline kept as `outline_phase1_2026-10-27.md`); `REPRODUCIBILITY.md` §5 (phase 2); `paper_notes/todo.md` phase-2 section; `module3_edge/README.md` commands; index.
+- **Left for the user:** run 4a/4b, D-30, EXP-20 training, M8 live check by ear, EXP-17 sessions, EXP-18 pilot (ethics question first). Then Claude fills the READMEs, claims, tables, figures and mentor summary from the result files.
+
 ## 2026-11-14 — Run-4a timing test, attempt 5: passed with pinned memory off
 - **Code:** `train_run4.py --no-pin-memory` (user approved) forces `pin_memory=False` in Ultralytics' detection train/val data loaders (Ultralytics has no setting; its validator pins memory while training). The run's meta file records the patched modules. Tests: module3 194 → 196, all pass.
 - Run `timing_r4a_nopin_2026-11-14` (`finetune --epochs 1 --workers 4 --no-pin-memory`): **finished without error.** Training 1,511 batches in 5 min 35 s (≈ 4.5 it/s; 5:22 with pinning in attempt 4, so ≈ 4 % slower), validation 40/40 batches in 15 s, whole epoch 0.107 h (6.4 min), 2.67 GB GPU memory.

@@ -1,0 +1,25 @@
+participant,trial,condition,condition_label,object,distance_m,side,command
+P01,1,A,"direction only, area arrival",remote,1.3,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P01_T1_A
+P01,2,B,"direction + distance, distance arrival",bottle,1.49,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P01_T2_B
+P01,3,B,"direction + distance, distance arrival",bowl,1.47,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P01_T3_B
+P01,4,A,"direction only, area arrival",cup,1.71,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P01_T4_A
+P02,1,B,"direction + distance, distance arrival",book,0.91,centre,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P02_T1_B
+P02,2,A,"direction only, area arrival",mouse,2.02,centre,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P02_T2_A
+P02,3,A,"direction only, area arrival",bowl,1.08,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P02_T3_A
+P02,4,B,"direction + distance, distance arrival",remote,1.23,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P02_T4_B
+P03,1,A,"direction only, area arrival",bowl,1.77,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P03_T1_A
+P03,2,B,"direction + distance, distance arrival",mouse,0.91,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P03_T2_B
+P03,3,B,"direction + distance, distance arrival",remote,1.59,centre,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P03_T3_B
+P03,4,A,"direction only, area arrival",cup,1.03,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P03_T4_A
+P04,1,B,"direction + distance, distance arrival",cup,1.81,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P04_T1_B
+P04,2,A,"direction only, area arrival",bowl,1.41,centre,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P04_T2_A
+P04,3,A,"direction only, area arrival",bottle,1.06,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P04_T3_A
+P04,4,B,"direction + distance, distance arrival",mouse,2.28,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P04_T4_B
+P05,1,A,"direction only, area arrival",cup,0.84,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P05_T1_A
+P05,2,B,"direction + distance, distance arrival",remote,1.46,centre,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P05_T2_B
+P05,3,B,"direction + distance, distance arrival",bowl,0.83,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P05_T3_B
+P05,4,A,"direction only, area arrival",book,2.5,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P05_T4_A
+P06,1,B,"direction + distance, distance arrival",bowl,1.86,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P06_T1_B
+P06,2,A,"direction only, area arrival",book,1.93,right,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P06_T2_A
+P06,3,A,"direction only, area arrival",bottle,1.94,left,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival area --no-distance-speech --scenario EXP18_P06_T3_A
+P06,4,B,"direction + distance, distance arrival",mouse,0.97,centre,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --arrival distance --scenario EXP18_P06_T4_B

@@ -1,6 +1,6 @@
 # Reproducibility and Data Provenance
 
-This document gives the environment and the steps to reproduce the phase-1 experiments and the detector training. Phase-2 commands are added as the milestones in `paper_notes/WORK.md` land.
+This document gives the environment and the steps to reproduce the phase-1 experiments and the detector training (sections 1–4) and phase 2, TinyReach (section 5).
 
 > Updated 2026-11-07 for the M0 cleanup (D-23). The Stage-1 cloud ASR benchmark (EXP-02: `evaluate_models.py`, `plot_results.py`, `semantic_eval.py`, the 10 sample WAVs), the dataset notebooks 01–03, RefCOCO and the Stage-1 figure/table scripts were removed from the working tree. Their reproduction steps are in this file at tag `v1-offline-laptop` (`git show v1-offline-laptop:research/REPRODUCIBILITY.md`); the earlier 2026-09-16 version is at tag `pre-restructure-2026-10-21`.
 > Experiment scripts write new dated files and never touch earlier results. Training still overwrites its run folder. The versions of record are the frozen copies in `research/experiments/`; record new runs as new dated experiments.
@@ -39,3 +39,32 @@ python train.py                      # builds data\yolo_dataset (hard links) + d
 python test_model.py --image <img>   # quick check of runs\train\weights\best.pt
 ```
 `data/processed/coco_processed.csv` was written by the removed notebook 02 (at tag `v1-offline-laptop`) and is kept in `data/`. The config used for the reported run is in `research/experiments/2026-10-20_yolov8n_15class_finetune/` (`args.yaml`, `dataset.yaml`).
+
+## 5. Phase 2: TinyReach (`module3_edge/`, added 2026-11-14)
+
+Full command list: `module3_edge/README.md`; order and acceptance per milestone: `paper_notes/WORK.md`. Run everything from `module3_edge/` with `..\.venv\Scripts\python` unless noted. Each experiment README records its script, config, dataset version, date and environment.
+
+**Environments.** `.venv` (CUDA torch 2.11.0+cu128, Ultralytics 8.4.172, onnx 1.21.0, onnxruntime 1.31.0) for data, training and evaluation; `.venv-chip` (CPU torch, TensorFlow 2.21, onnx2tf 2.3.15, ai-edge-litert, Vela 5.2.0) only for the TFLite export, int8 evaluation and Vela (M7). Kept apart because TensorFlow needs protobuf < 7.
+
+**Data (needs `data/raw/coco2014`, `data/raw/coco2017`, `data/raw/nyu_depth_v2`).**
+1. COCO-49: `edge_training\build_coco_subset.py` (val2017-edge49), `edge_training\build_coco_run3.py` (train2014 + val2014 − val2017 → `data/yolo_coco2017train_edge49/`). Build reports: `edge_training/build_report_*.json`.
+2. NYU-Edge: `edge_data\build_nyu_edge.py` → `nyu_mapping.py` → `build_size_table.py`; frozen as v1 by `edge_data\freeze_datasets.py` (EXP-13, manifests with hashes). Size table v2: `build_size_table.py --instances <NYU_EDGE_DIR>\v1\instances_v1.csv --out edge_data\class_sizes_nyu_v2.csv`.
+3. OwnCheck: recorded and reviewed by hand (M3; `experiments/2026-11-07_owncheck/PROTOCOL.md`), frozen as v1 by the same freeze script. Not reproducible without the recording session; the frozen files are the record.
+
+**Experiments.**
+| EXP | What | Commands | Results |
+|---|---|---|---|
+| EXP-12 | pico-A training (runs 1–3) | `edge_training\train_pico.py …` (run 3: `--config pico_a_r3 --train-set coco2017train --imgsz 320 --epochs 200 --patience 50`) | `experiments/2026-11-07_pico_a_training/` |
+| EXP-14 | distance model | `edge_distance\train_distance.py`, `detect_nyu.py`, `eval_distance.py` | `experiments/2026-11-10_distance_model/` |
+| EXP-15 | detector comparison | `edge_bench\evaluate_detectors.py`, `profile_models.py` (GPU must be idle), `detection_distance.py --conf 0.25`, `plot_tradeoff.py`, all with `--pico <best.pt>` | `experiments/2026-11-10_detector_comparison/` |
+| EXP-16 | chip fit (`.venv-chip`) | `edge_export\export_models.py` → `evaluate_detectors.py` / `detection_distance.py --export-dir … --device cpu` → `distance_int8.py` → `chip_fit_report.py` | `experiments/2026-11-12_chip_fit/` |
+| EXP-19 | run 4a / 4b (not run) | `edge_training\train_run4.py finetune|distill … --no-pin-memory` | to be recorded |
+| EXP-20 | feature-aware distance head (not run) | `edge_distance\build_feature_cache.py --detector <pt>` → `train_feature_head.py` → `eval_feature_head.py` | `experiments/2026-11-14_distance_head/` |
+| EXP-17 | end-to-end sessions (not run) | `edge_pilot\make_sheets.py sessions`, `edge_runtime\edge_assistant.py --profile edge --scenario …`, `edge_pilot\analyse.py sessions` | `experiments/2026-11-14_end_to_end_edge/` |
+| EXP-18 | blindfolded pilot (not run) | `edge_pilot\make_sheets.py pilot` (seeded per participant), `analyse.py pilot` | `experiments/2026-11-14_blindfolded_pilot/` |
+
+**Seeds and determinism.** Training uses `--seed 0`; the distance models seed 0; pilot sheets are seeded with the participant number. GPU training is not bit-exact between runs.
+
+**Known machine-specific workarounds.** Ultralytics refuses TFLite export on Windows, so `onnx2tf` is called directly with a local test array (otherwise it downloads sample data). Run-4 training needs `--no-pin-memory` on the development laptop (CUDA "resource already mapped" during validation, `LOG.md` 2026-11-14).
+
+**Paper tables and figures.** From the project root: `.\.venv\Scripts\python research\results\scripts\generate_phase2_tables.py` (tables 12–16) and `generate_phase2_figures.py` (fig_15–20); add `--out <folder>` for check runs. `check_numbers.py <doc.md>` checks that every number in a document appears in a result file.

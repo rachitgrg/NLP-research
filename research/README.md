@@ -26,7 +26,7 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | Path | Contents |
 |---|---|
 | `README.md`, `LOG.md`, `decisions.md` | this index, dated changelog, design decisions |
-| `REPRODUCIBILITY.md` | environment and commands to reproduce the phase-1 experiments and detector training |
+| `REPRODUCIBILITY.md` | environment and commands to reproduce the phase-1 experiments and detector training (§1–4) and phase 2 (§5) |
 | `dataset/README.md` | phase-1 dataset versions, schema, class list, splits, RefCOCO double-count correction (historical) |
 | `experiments/2026-10-20_yolov8n_15class_finetune/` | EXP-03 training config, `results.csv`, curves, confusion matrices, val examples |
 | `experiments/2026-10-20_desk_detection_trials/` | EXP-05 threshold/smoothing trials, fine-tuned vs stock |
@@ -37,6 +37,10 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-27_offline_end_to_end/` | EXP-09 offline end-to-end sessions (C19): run 1 + re-run done 2026-10-27: 10/10 arrived in the final configuration after the D-20 fix, network off confirmed; C19 passed |
 | `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24 |
 | `experiments/2026-10-28_informal_demo_sessions/` | informal demo-session logs (2026-10-27 to 10-30); not scripted, not citable |
+| `experiments/2026-11-14_run4_pretrained/` | EXP-19 (M7b): run 4a/4b design; timing test passed with `--no-pin-memory` (6.4 min/epoch, 5 attempts logged); **not trained** |
+| `experiments/2026-11-14_distance_head/` | EXP-20 (M7c): feature-aware distance head design; feature cache built with pico-A r3 (22,897 NYU rows); **not trained** |
+| `experiments/2026-11-14_end_to_end_edge/` | EXP-17 (M9): plan for 12 scripted offline sessions (`session_plan.csv`, empty `observations.csv`); **not run** |
+| `experiments/2026-11-14_blindfolded_pilot/` | EXP-18 (M9): pilot sheets for P01–P06 (seeded, counterbalanced), empty results sheet; ethics question open; **not run** |
 | `experiments/2026-11-12_chip_fit/` | EXP-16 (M7): Grove V2 chip fit — pico-A r3 / YOLO26n / distance MLP int8, 100 % on the Ethos-U55 (Vela est. 53.5 / 113.8 / 0.02 ms); int8 accuracy (mAP50-95 0.162 → 0.147, 0.252 → 0.240; distance MAE 0.544 → 0.546 m); converter fixes; C28–C29 |
 | `experiments/2026-11-10_detector_comparison/` | EXP-15 (M6): 10 detector × size settings on val2017-49, NYU ≤ 2 m and OwnCheck at conf 0.25 / 0.10, params/GFLOPs/latency, distance MAE per detector; pico-A r3 320 mAP50-95 0.166 vs YOLO26n 320 0.265 at 28 % of the GFLOPs; pico fails the D-30 rule (book/remote never found); D-30 open |
 | `experiments/2026-11-10_distance_model/` | EXP-14 (M5): distance model (1,665-param correction of the pinhole prior) vs area rule and pinhole on NYU-Edge v1 test, YOLO26n boxes and OwnCheck v1; LOCO; C25–C27; D-29 draft |
@@ -51,7 +55,7 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `figures/` | `fig_14_system_architecture.png` (phase-1 architecture, 300 dpi) |
 | `baselines/README.md` | ASR and detector comparisons: settings, missing baselines |
 | `references/` | `references.bib` (verify before use), reading notes |
-| `paper_notes/` | `EXPLANATION.md` + `WORK.md` (phase-2 reasoning and plan, 2026-11-07), `outline.md` (phase 1, updated 2026-10-27), `claims_and_limitations.md`, `todo.md`, `related_work_draft.md` (section 2 draft, 2026-10-27) |
+| `paper_notes/` | `EXPLANATION.md` + `WORK.md` (phase-2 reasoning and plan, 2026-11-07), `outline.md` (phase-2 paper, 2026-11-14; phase-1 outline kept as `outline_phase1_2026-10-27.md`), `claims_and_limitations.md`, `todo.md`, `related_work_draft.md` (section 2 draft, 2026-10-27) |
 
 **Removed in the M0 cleanup (2026-11-07, D-23), kept at tag `v1-offline-laptop`:** EXP-01/02 (Stage-1 cloud ASR pilot and benchmark), EXP-04 (`2026-10-20_manual_hardware_test/`), `PROJECT_AUDIT.md`, `dataset/eda/`, `dataset/figures/`, `dataset/MODULE_2_WORK_SUMMARY.md`, `results/STAGE_1_RESEARCH_FINDINGS.md`, figures fig_01–13, tables 01–08 and their scripts (`generate_figures.py`, `generate_tables.py`), `paper_notes/` `PAPER_RESULTS_DISCUSSION.md`, `FACULTY_DEMO_SUMMARY.md`, `MENTOR_SUMMARY_2026-10-27.md`, `VIVA_PREP_2026-10-28.md`, `IMPLEMENTATION_ROADMAP.md`. Older entries in `LOG.md`, `decisions.md` and experiment READMEs still name these paths; read them at the tag (`git show v1-offline-laptop:research/<path>`).
 

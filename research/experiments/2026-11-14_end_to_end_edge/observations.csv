@@ -1,0 +1,13 @@
+session_id,scenario,object,language,what_was_said,what_was_heard,guidance_ok,finish,distance_at_arrival_m,helper,notes
+S01,EXP17_S01_bottle_en,bottle,en,,,,,,,
+S02,EXP17_S02_cup_en,cup,en,,,,,,,
+S03,EXP17_S03_cell-phone_en,cell phone,en,,,,,,,
+S04,EXP17_S04_book_en,book,en,,,,,,,
+S05,EXP17_S05_keys_en,keys,en,,,,,,,
+S06,EXP17_S06_watch_en,watch,en,,,,,,,
+S07,EXP17_S07_bottle_hi,bottle,hi,,,,,,,
+S08,EXP17_S08_cup_hi,cup,hi,,,,,,,
+S09,EXP17_S09_cell-phone_hi,cell phone,hi,,,,,,,
+S10,EXP17_S10_book_hi,book,hi,,,,,,,
+S11,EXP17_S11_keys_hi,keys,hi,,,,,,,
+S12,EXP17_S12_watch_hi,watch,hi,,,,,,,

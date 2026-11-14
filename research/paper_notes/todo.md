@@ -1,6 +1,6 @@
 # To do before writing / submitting
 
-Phase-1 paper to-dos. Phase-2 milestones are in `WORK.md` (M0–M10); the old `IMPLEMENTATION_ROADMAP.md` (R1–R10) is at tag `v1-offline-laptop`.
+Phase-1 paper to-dos first; phase 2 at the end. Phase-2 milestones are in `WORK.md` (M0–M10); the old `IMPLEMENTATION_ROADMAP.md` (R1–R10) is at tag `v1-offline-laptop`.
 
 ## Evidence gaps
 - [x] Clean detector evaluation on COCO val2017 (R2): EXP-11, 2026-10-27, C24. Stock beats fine-tuned on all 15 classes.
@@ -34,3 +34,23 @@ Phase-1 paper to-dos. Phase-2 milestones are in `WORK.md` (M0–M10); the old `I
 - [x] `feature/offline-multilingual` merged into `main` (`3db5e20`).
 - [x] `PROJECT_AUDIT.md` (2026-10-20 snapshot) removed in D-23 (at tag `v1-offline-laptop`); write a new dated audit for phase 2 before submission.
 - [x] Make `evaluate_models.py` and `detection_trials.py` write dated result files instead of overwriting or appending to one file (2026-10-22).
+
+## Phase 2 (TinyReach), status 2026-11-14
+All code up to M10 is written and tested (module3 196 tests). Below: what only the user can run or decide. Commands: `../../module3_edge/README.md`; plan: `WORK.md`.
+
+**Ready, waiting for the user**
+- [ ] Run 4a: `train_run4.py finetune --epochs 100 --patience 30 --no-pin-memory` (≈ 11 h; timing test passed, EXP-19).
+- [ ] Run 4b: `train_run4.py distill --teacher <4a best.pt> --no-pin-memory` (after 4a).
+- [ ] Evaluate 4a/4b with the M6 scripts and the M7 board path; **decide D-30** (default edge detector).
+- [ ] EXP-20: train + evaluate the feature head on `edge_distance/runs/features_2026-11-14_203532` (pico-A r3); rebuild the cache if D-30 picks the run-4 detector.
+- [ ] M8 live check: `edge_assistant.py --profile edge --target bottle --no-obstacles`, confirm direction + distance clips by ear (clips en + hi rendered 2026-11-14).
+- [ ] EXP-17: 12 scripted sessions, network off (`experiments/2026-11-14_end_to_end_edge/`).
+- [ ] EXP-18: ask the institute about ethics approval; room, table, 4–6 volunteers, helper; then the pilot (`experiments/2026-11-14_blindfolded_pilot/`).
+
+**After the runs (Claude can do)**
+- [ ] Fill the EXP-17–20 READMEs; new claims C30+ only from result files; finalise D-29 and D-30.
+- [ ] Regenerate tables 12–16 and fig_15–20 into `results/`, update `MANIFEST.md`.
+- [ ] Mentor summary from `MENTOR_SUMMARY_TEMPLATE.md`; check every number with `check_numbers.py`.
+- [ ] Rewrite the root `README.md` for phase 2; merge to `main` only after asking.
+- [ ] Read the related-work papers in full (`related_work_2026-11-12.md` §6) before claiming novelty.
+- [ ] New dated project audit for phase 2 (see Housekeeping).

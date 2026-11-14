@@ -1,0 +1,13 @@
+session_id,object,language,scenario,say,command
+S01,bottle,en,EXP17_S01_bottle_en,(in English) ask for the bottle,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S01_bottle_en
+S02,cup,en,EXP17_S02_cup_en,(in English) ask for the cup,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S02_cup_en
+S03,cell phone,en,EXP17_S03_cell-phone_en,(in English) ask for the cell phone,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S03_cell-phone_en
+S04,book,en,EXP17_S04_book_en,(in English) ask for the book,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S04_book_en
+S05,keys,en,EXP17_S05_keys_en,(in English) ask for the keys,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S05_keys_en
+S06,watch,en,EXP17_S06_watch_en,(in English) ask for the watch,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S06_watch_en
+S07,bottle,hi,EXP17_S07_bottle_hi,(in Hindi) ask for the bottle,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S07_bottle_hi
+S08,cup,hi,EXP17_S08_cup_hi,(in Hindi) ask for the cup,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S08_cup_hi
+S09,cell phone,hi,EXP17_S09_cell-phone_hi,(in Hindi) ask for the cell phone,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S09_cell-phone_hi
+S10,book,hi,EXP17_S10_book_hi,(in Hindi) ask for the book,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S10_book_hi
+S11,keys,hi,EXP17_S11_keys_hi,(in Hindi) ask for the keys,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S11_keys_hi
+S12,watch,hi,EXP17_S12_watch_hi,(in Hindi) ask for the watch,..\.venv\Scripts\python edge_runtime\edge_assistant.py --profile edge --scenario EXP17_S12_watch_hi
