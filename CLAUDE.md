@@ -4,7 +4,7 @@ Assistive object finder for visually impaired users: voice request → camera de
 Research record (source of truth for the paper): `research/` (start at `research/README.md`).
 
 **Phase 2 (TinyReach, from 2026-11-07, branch `feature/tinyreach`):** our own tiny detector (pico-A, 49 indoor COCO classes) and distance model under a microcontroller budget, laptop build first; speech unchanged (D-22). Plan, milestone by milestone: `research/paper_notes/WORK.md` (its §1 rules apply: one milestone at a time, then wait for the user's OK). Reasoning: `research/paper_notes/EXPLANATION.md`. Phase 1 is frozen at tag `v1-offline-laptop`.
-Next free IDs: **D-32, EXP-17, C30** (check the files before using one).
+Next free IDs: **D-32, EXP-21, C31** (check the files before using one).
 
 ## Layout
 - `module1_audio/`: all sound. Mic capture, speech → English (on-device Whisper, `speech/transcriber_factory.py`; the only backend since D-23), spaCy rule parser, EXP-08 multilingual benchmark (`evaluation/`), speech output (`audio_feedback/`, settings in `audio_feedback/tts_config.py`). Entry: `main.py`.

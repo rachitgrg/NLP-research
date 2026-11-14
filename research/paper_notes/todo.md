@@ -42,7 +42,8 @@ All code up to M10 is written and tested (module3 196 tests). Below: what only t
 - [ ] Run 4a: `train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory` (≤ 21 h, patience may stop it earlier; timing test passed, EXP-19).
 - [ ] Run 4b: `train_run4.py distill --teacher <4a best.pt> --no-pin-memory` (after 4a).
 - [ ] Evaluate 4a/4b with the M6 scripts and the M7 board path; **decide D-30** (default edge detector).
-- [ ] EXP-20: train + evaluate the feature head on `edge_distance/runs/features_2026-11-14_203532` (pico-A r3); rebuild the cache if D-30 picks the run-4 detector.
+- [x] EXP-20: feature head trained + evaluated on the pico-A r3 cache (2026-11-14, 3 seeds, C30).
+- [ ] EXP-20: int8 export with feature outputs + Vela (`.venv-chip`); rebuild cache + retrain if D-30 picks the run-4 detector.
 - [ ] M8 live check: `edge_assistant.py --profile edge --target bottle --no-obstacles`, confirm direction + distance clips by ear (clips en + hi rendered 2026-11-14).
 - [ ] EXP-17: 12 scripted sessions, network off (`experiments/2026-11-14_end_to_end_edge/`).
 - [ ] EXP-18: ask the institute about ethics approval; room, table, 4–6 volunteers, helper; then the pilot (`experiments/2026-11-14_blindfolded_pilot/`).

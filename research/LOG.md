@@ -4,6 +4,14 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — EXP-20: feature-aware distance head trained and evaluated (C30)
+- User asked for the CPU-only work while run 4a trains. `train_feature_head.py` on the pico-A r3 feature cache (`features_2026-11-14_203532`), CPU, GPU hidden; seeds 0, 1, 2 (seeds 1–2 added to check the seed-0 result); `eval_feature_head.py` for each.
+- **NYU-Edge v1 test-49 (n = 2,740, with guard):** MAE 0.544 m (M5) → 0.463 / 0.462 / 0.462 m; lower in every band from 0.75 m up.
+- **OwnCheck v1 (n = 28):** 0.511 m (M5) vs 0.556 / 0.493 / 0.507 m: no consistent difference (seed-dependent).
+- Reading: image features help on NYU's camera, not shown yet on ours. New claim C30 and limitation 16; README numbers pass `check_numbers.py` (56/56).
+- Not done: int8 export of the detector with feature outputs + head, and Vela (`.venv-chip`).
+- Record: `experiments/2026-11-14_distance_head/README.md`.
+
 ## 2026-11-14 — Run 4a started (EXP-19)
 - User started `train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory --name r4a_yolo26n_ft49_320` at 21:02 (git `c6b994b`). Checked: GPU 92 %, 2.8 GB, pinned memory off in 4 modules. MuSGD lr0 0.01 (auto), ≈ 4.3 it/s.
 - Plan: ≈ 12–14 h now, then pause (Ctrl+C) and `resume` later.

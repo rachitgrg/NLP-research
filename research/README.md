@@ -38,7 +38,7 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24 |
 | `experiments/2026-10-28_informal_demo_sessions/` | informal demo-session logs (2026-10-27 to 10-30); not scripted, not citable |
 | `experiments/2026-11-14_run4_pretrained/` | EXP-19 (M7b): run 4a/4b design; timing test passed with `--no-pin-memory` (6.4 min/epoch, 5 attempts logged); **not trained** |
-| `experiments/2026-11-14_distance_head/` | EXP-20 (M7c): feature-aware distance head design; feature cache built with pico-A r3 (22,897 NYU rows); **not trained** |
+| `experiments/2026-11-14_distance_head/` | EXP-20 (M7c): feature-aware distance head on pico-A r3 features, 3 seeds: NYU test MAE 0.544 → 0.462–0.463 m; own webcam (n = 28) no consistent difference; C30; int8 board path not run |
 | `experiments/2026-11-14_end_to_end_edge/` | EXP-17 (M9): plan for 12 scripted offline sessions (`session_plan.csv`, empty `observations.csv`); **not run** |
 | `experiments/2026-11-14_blindfolded_pilot/` | EXP-18 (M9): pilot sheets for P01–P06 (seeded, counterbalanced), empty results sheet; ethics question open; **not run** |
 | `experiments/2026-11-12_chip_fit/` | EXP-16 (M7): Grove V2 chip fit — pico-A r3 / YOLO26n / distance MLP int8, 100 % on the Ethos-U55 (Vela est. 53.5 / 113.8 / 0.02 ms); int8 accuracy (mAP50-95 0.162 → 0.147, 0.252 → 0.240; distance MAE 0.544 → 0.546 m); converter fixes; C28–C29 |
