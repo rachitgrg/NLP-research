@@ -385,6 +385,33 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
 
 ---
 
+## M7b: Run 4, detector from pretrained weights (added 2026-11-14, D-31 plan; EXP-19)
+
+**Why:** M6/M7 showed YOLO26n fits the Grove V2 (Vela est. 114 ms) and pico-A from scratch lags it by ~14 points at ≤ 2 m. The novelty is the distance part, not the detector (related_work_2026-11-12.md), so the detector starts from pretrained weights.
+
+**Code (written 2026-11-14, user: "write all code first, no training"):** `edge_training/train_run4.py`
+- `finetune` (run 4a): stock YOLO26n (COCO-80) → 49 classes, run-3 data, imgsz 320, patience 50.
+- `distill` (run 4b): pico-A r3 config from scratch, Ultralytics feature distillation (`distill_model=<4a best.pt>`, `dis` 6.0); the teacher must know the 49 classes.
+- `--dry-run` runs every check without training. Tests: `tests/test_train_run4.py`.
+
+**Steps (each run needs the user's OK):** 1-epoch timing test → 4a → M6 evaluator + M7 export on 4a → 4b → same. EXP-19 README with both, vs run 3.
+
+**Acceptance:** 4a and 4b evaluated with the M6 scripts (val2017-49, NYU ≤ 2 m, OwnCheck) and the M7 board path (int8, Vela); D-30 decided with the user.
+
+---
+
+## M7c: Feature-aware distance head (added 2026-11-14; EXP-20; the paper's main model)
+
+**Idea:** the M5 correction sees only box geometry. The head adds the detector's own image evidence: the stride-8 and stride-16 neck maps average-pooled inside the box (pico-A r3: 32 + 64 values), projected to 16 values and joined with the 17 box features → MLP → log correction of the pinhole prior (same loss, rules and guard as M5). The detector stays frozen, so detection is unchanged. On the board the detector exports the two maps as extra int8 outputs; the M55 pools them; the head is a second tiny NPU model.
+
+**Code (written 2026-11-14):** `edge_distance/detector_features.py` (hooks + box pooling), `build_feature_cache.py` (inference over NYU-Edge v1 + OwnCheck v1), `feature_head.py` (model, trainer), `train_feature_head.py`, `eval_feature_head.py` (M5 vs head, same rows/metrics → `research/experiments/2026-11-14_distance_head/`); `edge_export/export_models.py --with-features --feature-head … --features …`. Tests: `tests/test_feature_head.py` (incl. firmware pooling on the exported ONNX maps = training features).
+
+**Steps:** build the cache with the chosen detector (after M7b, run-4 model; can be pico-A r3 first) → train (CPU, ask first) → evaluate → export + Vela → EXP-20 README; claims only from the eval files.
+
+**Acceptance:** M5 vs head on NYU test-49 and OwnCheck with the same metrics; int8 head on the board path; EXP-20 README.
+
+---
+
 ## M8: Plug it into the assistant (Day 8)
 
 **Steps**

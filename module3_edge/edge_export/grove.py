@@ -127,21 +127,26 @@ def decode_levels(boxes: list[np.ndarray], logits: list[np.ndarray], strides: tu
 
 
 # ── export (needs torch / ultralytics / onnx) ─────────────────
-def raw_head_forward(head):
+def raw_head_forward(head, with_features: bool = False):
     """Make a (fused, one-to-many) Detect head return its raw per-level outputs:
-    (box_p3, cls_p3, box_p4, cls_p4, box_p5, cls_p5), NCHW."""
+    (box_p3, cls_p3, box_p4, cls_p4, box_p5, cls_p5), NCHW; with_features also returns its
+    stride-8 and stride-16 inputs (feat_p3, feat_p4) for the distance head (EXP-20)."""
     import types
 
     def forward(self, x):
         out = []
         for i in range(self.nl):
             out += [self.cv2[i](x[i]), self.cv3[i](x[i])]
+        if with_features:
+            out += [x[0], x[1]]
         return tuple(out)
 
     head.forward = types.MethodType(forward, head)
     return head
-def export_detector_onnx(pt: Path, onnx_path: Path, hw: tuple[int, int] = GROVE_INPUT_HW) -> dict:
-    """Ultralytics .pt → ONNX for the board; returns names, params and output shape."""
+def export_detector_onnx(pt: Path, onnx_path: Path, hw: tuple[int, int] = GROVE_INPUT_HW,
+                         with_features: bool = False) -> dict:
+    """Ultralytics .pt → ONNX for the board; returns names, params and output shapes.
+    with_features adds the stride-8/16 neck maps as outputs (feature-aware distance head, EXP-20)."""
     import copy
 
     import onnx
@@ -164,13 +169,15 @@ def export_detector_onnx(pt: Path, onnx_path: Path, hw: tuple[int, int] = GROVE_
             m.dynamic, m.export, m.format = False, True, "tflite"
             if getattr(m, "reg_max", 1) != 1:
                 raise ValueError("decode_levels assumes reg_max 1 (YOLO26, no DFL)")
-            raw_head_forward(m)
+            raw_head_forward(m, with_features)
             strides = [int(v) for v in m.stride.tolist()]
     model.eval()
     im = torch.zeros(1, 3, *hw)
     with torch.no_grad():
         y = model(im)
     out_names = [f"{k}_p{int(np.log2(s))}" for s in strides for k in ("box", "cls")]
+    if with_features:
+        out_names += [f"feat_p{int(np.log2(s))}" for s in strides[:2]]
     onnx_path.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(model, im, str(onnx_path), opset_version=ONNX_OPSET, input_names=["images"],
                       output_names=out_names, dynamo=False)
@@ -179,7 +186,7 @@ def export_detector_onnx(pt: Path, onnx_path: Path, hw: tuple[int, int] = GROVE_
     onnx.save(slim, str(onnx_path))
     ops = sorted({n.op_type for n in slim.graph.node})
     return {"names": names, "params": int(sum(p.numel() for p in model.parameters())),
-            "head": "raw_levels", "strides": strides, "outputs": {n: list(t.shape) for n, t in zip(out_names, y)},
+            "head": "raw_levels", "strides": strides, "with_features": with_features, "outputs": {n: list(t.shape) for n, t in zip(out_names, y)},
             "onnx_ops": ops, "concat_conv_rewrites": n_split}
 
 

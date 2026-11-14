@@ -25,6 +25,8 @@
 #
 # Usage (from module3_edge/, chip environment):
 #   ..\.venv-chip\Scripts\python edge_export\export_models.py --pico <best.pt>
+#   … --with-features --feature-head edge_distance\runs\<stamp>_feathead --features edge_distance\runs\features_<stamp>
+#       (detectors also output their neck maps; the feature-aware distance head is exported too, EXP-20)
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -87,12 +89,12 @@ def build_image_calibration(ids: list[str], out: Path, hw: tuple[int, int] = GRO
     return calib, test
 
 
-def export_detector(name: str, pt: Path, out: Path, calib: Path, test: Path) -> dict:
+def export_detector(name: str, pt: Path, out: Path, calib: Path, test: Path, with_features: bool = False) -> dict:
     d = out / name
     d.mkdir(parents=True, exist_ok=False)
     local = d / f"{name}.pt"                       # a copy: Ultralytics writes next to the weights it loads
     shutil.copy2(pt, local)
-    info = export_detector_onnx(local, d / f"{name}.onnx")
+    info = export_detector_onnx(local, d / f"{name}.onnx", with_features=with_features)
     files = onnx_to_int8_tflite(d / f"{name}.onnx", d / "tf", calib, test)
     vela = run_vela(files["int8"], d / "vela")
     return {"source_weights": {**file_info(pt), "path": str(pt)}, **info,
@@ -136,11 +138,52 @@ def export_distance(out: Path) -> dict:
             "vela": {k: v for k, v in vela.items() if k not in ("vela_tflite",)}}
 
 
+def export_feature_head(out: Path, run: Path, features: Path) -> dict:
+    """The feature-aware distance head (EXP-20): standardised inputs → log correction, int8 + Vela.
+    Calibration: the standardised NYU-Edge v1 training rows (geometry + cached detector features)."""
+    import onnx
+    import torch
+
+    from edge_distance import rows as R
+    from edge_distance.eval_feature_head import load_feature_head
+    from edge_distance.feature_head import StandardisedHead
+    from edge_distance.features import SizeTable
+    from edge_distance.train_feature_head import aligned, load_cache
+
+    head, cfg = load_feature_head(run)
+    cache, cmeta = load_cache(features)
+    nyu = R.nyu_outline_rows(SizeTable.load(SIZE_TABLE_PATH))
+    x, _, has = aligned(R.subset(nyu, nyu["split"] == "train"), cache["nyu"])
+    mean, std = head.mean.numpy(), head.std.numpy()
+    d = out / "feature_head"
+    d.mkdir(parents=True, exist_ok=False)
+    calib = d / "calib_standardised.npy"
+    np.save(calib, ((x[has] - mean) / std).astype(np.float32))
+    onnx_path = d / "feature_head.onnx"
+    torch.onnx.export(StandardisedHead(head).eval(), torch.zeros(1, x.shape[1]), str(onnx_path), opset_version=18,
+                      input_names=["features"], output_names=["log_correction"], dynamo=False)
+    onnx.checker.check_model(onnx.load(str(onnx_path)))
+    files = onnx_to_int8_tflite(onnx_path, d / "tf", calib, None, input_name="features")
+    vela = run_vela(files["int8"], d / "vela")
+    return {"feature_head_run": run.name, "features": features.name, "detector": cmeta["detector"],
+            "params": cfg["params"], "n_geom": cfg["n_geom"], "n_feat": cfg["n_feat"],
+            "input": "standardised [17 box features, pooled feat_p3, feat_p4], computed in float on the CPU",
+            "feature_mean": [float(v) for v in mean], "feature_std": [float(v) for v in std],
+            "files": {"onnx_fp32": file_info(onnx_path), "tflite_fp32": file_info(files["fp32"]),
+                      "tflite_int8": file_info(files["int8"]), "vela_tflite": file_info(Path(vela["vela_tflite"]))},
+            "vela": {k: v for k, v in vela.items() if k not in ("vela_tflite",)}}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Export pico-A, YOLO26n and the distance MLP for the Grove V2 (EXP-16).")
     ap.add_argument("--pico", type=Path, required=True, help="pico-A weights (best.pt)")
     ap.add_argument("--yolo26n", type=Path, default=MODULE2_ROOT / "weights" / "yolo26n.pt")
     ap.add_argument("--out", type=Path, default=None, help="output folder (default edge_export/out/<stamp>)")
+    ap.add_argument("--with-features", action="store_true",
+                    help="detectors also output their stride-8/16 neck maps (feature-aware distance head, EXP-20)")
+    ap.add_argument("--feature-head", type=Path, default=None, help="…_feathead run folder to export (EXP-20)")
+    ap.add_argument("--features", type=Path, default=None, help="its feature cache (build_feature_cache.py)")
+    ap.add_argument("--skip-yolo26n", action="store_true", help="export only pico-A (and the distance models)")
     args = ap.parse_args(argv)
 
     import onnx
@@ -163,9 +206,10 @@ def main(argv: list[str] | None = None) -> int:
                                                                   "seed": SEED, "image_indices": ids,
                                                                   "array": file_info(calib)},
                 "models": {}}
-    for name, pt in (("pico_r3", args.pico), ("yolo26n", args.yolo26n)):
+    detectors = [("pico_r3", args.pico)] + ([] if args.skip_yolo26n else [("yolo26n", args.yolo26n)])
+    for name, pt in detectors:
         print(f"{name} …", flush=True)
-        manifest["models"][name] = export_detector(name, pt, out, calib, test)
+        manifest["models"][name] = export_detector(name, pt, out, calib, test, args.with_features)
         v = manifest["models"][name]["vela"]
         print(f"  Vela: {v['inference_ms']:.1f} ms, SRAM {v['sram_kib']:.0f} KiB, flash {v['flash_kib']:.0f} KiB, "
               f"NPU ops {v['npu_ops']}, CPU ops {v['cpu_ops']}", flush=True)
@@ -173,6 +217,13 @@ def main(argv: list[str] | None = None) -> int:
     manifest["models"]["distance"] = export_distance(out)
     v = manifest["models"]["distance"]["vela"]
     print(f"  Vela: {v['inference_ms']:.3f} ms, SRAM {v['sram_kib']:.1f} KiB, NPU ops {v['npu_ops']}, CPU ops {v['cpu_ops']}")
+    if args.feature_head:
+        if not args.features:
+            raise SystemExit("--feature-head needs --features (its feature cache)")
+        print("feature head …", flush=True)
+        manifest["models"]["feature_head"] = export_feature_head(out, args.feature_head, args.features)
+        v = manifest["models"]["feature_head"]["vela"]
+        print(f"  Vela: {v['inference_ms']:.3f} ms, SRAM {v['sram_kib']:.1f} KiB, NPU ops {v['npu_ops']}, CPU ops {v['cpu_ops']}")
     try:
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                                 cwd=MODULE_ROOT).stdout.strip()

@@ -58,13 +58,16 @@ class ExportedDetector:
             raise ValueError(f"unsupported model file {self.path}")
 
     def _levels(self, tensors: list[np.ndarray], nchw: bool) -> tuple[list[np.ndarray], list[np.ndarray]]:
-        """Sort raw outputs into per-level box (4 ch) and class (nc ch) maps, NCHW, by shape."""
+        """Sort raw outputs into per-level box (4 ch) and class (nc ch) maps, NCHW, by shape;
+        other outputs (feature maps for the distance head) are ignored here."""
         boxes, logits = {}, {}
         sizes = {hw: i for i, hw in enumerate(level_shapes(self.hw, self.strides))}
         for t in tensors:
             t = t if nchw else t.transpose(0, 3, 1, 2)
+            if t.ndim != 4 or t.shape[1] not in (4, self.nc):
+                continue                                   # e.g. the distance head's feature maps
             lvl = sizes.get(tuple(t.shape[2:]))
-            if lvl is None or t.shape[1] not in (4, self.nc):
+            if lvl is None:
                 raise ValueError(f"unexpected output shape {t.shape}")
             (boxes if t.shape[1] == 4 else logits)[lvl] = t
         if len(boxes) != len(self.strides) or len(logits) != len(self.strides):
