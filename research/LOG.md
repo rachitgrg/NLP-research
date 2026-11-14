@@ -12,7 +12,7 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
   - Attempt 2 (`timing_r4a_w2_2026-11-14`, 2 workers): trained 407/1511 batches (≈ 3.2–4.8 it/s), then a worker could not allocate 300 KiB (`_ArrayMemoryError`).
   - Cause: system commit memory. 18.7 of 23.3 GB committed with no training running (Windows Update service ≈ 4.1 GB, Steam, MySQL, others); free RAM 3–4.4 GB. Run 3 used the same data and 4 workers without this error. Not a code problem.
   - Attempt 3 (`timing_r4a_w2b_2026-11-14`, 2 workers, after the user closed heavy apps; committed memory 17.4 of 23.3 GB, Windows Update still installing): failed at the first batch with `CUDA error: invalid resource handle` in the loss. A fresh CUDA check right after (matmul + index_put) worked, so the GPU is fine. Most likely the same low-memory state (the WDDM driver also needs system commit memory); not verified.
-  - Next step agreed: restart after Windows Update finishes, then rerun with the usual 4 workers.
+  - Recommended next step (awaiting the user): restart after Windows Update finishes, then rerun with the usual 4 workers.
   - Logs: `module3_edge/edge_training/runs/timing_r4a*_2026-11-14.log` (gitignored). No numbers from these attempts are results.
 
 ## 2026-11-14 — All remaining code written and tested (M7b–M10), nothing run (user: "no training yet")
