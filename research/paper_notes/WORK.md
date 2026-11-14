@@ -414,6 +414,8 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
 
 ## M8: Plug it into the assistant (Day 8)
 
+**Code written 2026-11-14 (`0f6db39`), not run live.** Entry point `module3_edge/edge_runtime/edge_assistant.py`; clips need `edge_voice/render_clips.py` (Hindi after review). Spoken text in the unsupported log = the recognised target (module2's helper does not return the transcript).
+
 **Steps**
 
 1. Read `module2_vision/assistant.py`, `navigation/navigation_controller.py`, `guidance/spatial_locator.py` and `guidance/phrases.py` fully before changing anything.
@@ -457,6 +459,8 @@ If the `.mat` size differs, the download is incomplete: resume it with `curl -L 
 ---
 
 ## M10: Research record, tables, figures, mentor summary (Day 10)
+
+**Scripts written 2026-11-14:** `research/results/scripts/generate_phase2_tables.py`, `generate_phase2_figures.py`, `check_numbers.py`; `paper_notes/MENTOR_SUMMARY_TEMPLATE.md`.
 
 **Steps**
 

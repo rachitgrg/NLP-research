@@ -75,3 +75,5 @@ Documents written before 2026-10-21 use the old paths. They were left unchanged 
 | `PROJECT_AUDIT.md`, `IMPLEMENTATION_ROADMAP.md`, `STAGE_1_RESEARCH_AUDIT.md` (root) | `research/`, `research/paper_notes/`, `research/experiments/2026-09-16_asr_benchmark/` (all removed 2026-11-07, D-23) |
 
 Related-work scan and novelty check (2026-11-12): `paper_notes/related_work_2026-11-12.md`.
+
+Phase-2 code written 2026-11-14 (not yet run): run 4 (`module3_edge/edge_training/train_run4.py`, EXP-19), feature-aware distance head (`edge_distance/*feature*`, EXP-20, results → `experiments/2026-11-14_distance_head/`), edge assistant (M8), M9 tooling (`edge_pilot/`, results → `experiments/2026-11-14_end_to_end_edge/` and `2026-11-14_blindfolded_pilot/`), M10 scripts (`results/scripts/generate_phase2_*.py`, `check_numbers.py`). Mentor summary template: `paper_notes/MENTOR_SUMMARY_TEMPLATE.md`.

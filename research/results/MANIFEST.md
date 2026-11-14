@@ -47,3 +47,15 @@ Produced by `results/scripts/generate_paper_figures_v1.py` (root `.venv`, Python
 ## Claims without a saved artifact
 - "On COCO photos, bottle recall with a person present: stock 47 % vs fine-tuned 40 % at 0.40" (old `PROJECT_AUDIT.md` §7c, roadmap R2). No script or output for this analysis is in the repository. **Don't cite it.** EXP-11 is the clean replacement.
 - "Fine-tuned inference 8.8 ms/frame on GPU" (old `PROJECT_AUDIT.md` §7). Measured in an ad-hoc command; no log saved. Don't cite; EXP-10/EXP-11 hold measured timings.
+
+## Phase 2 scripts (written 2026-11-14; outputs not yet committed)
+
+`results/scripts/generate_phase2_tables.py` (tables 12–16) and `generate_phase2_figures.py` (fig_15–20) read the frozen files in `experiments/` (latest matching file), skip anything whose experiment has not run, and never replace an existing output without `--replace` (ask first); `--out <scratch>` for checks. `check_numbers.py <doc.md>` lists every number in a document that no result file contains (WORK.md M10 step 6).
+
+| Planned file | Content | Input |
+|---|---|---|
+| table_12_detectors_exp15.md | detector comparison | `2026-11-10_detector_comparison/detectors_*_merged.csv`, `profile_*_merged.csv`, `detection_distance_conf0.25_*.json` |
+| table_13_distance_exp14.md | distance overall / band / class / leave-one-class-out (+ EXP-20) | `2026-11-10_distance_model/distance_eval_*`, `loco_*`; `2026-11-14_distance_head/distance_head_eval_*.json` |
+| table_14_chip_fit_exp16.md | Grove V2 chip fit | `2026-11-12_chip_fit/chip_fit_*.csv`, `distance_int8_*.json` |
+| table_15_sessions_exp17.md / table_16_pilot_exp18.md | M9 | `sessions_analysis_*.json` / `pilot_analysis_*.json` |
+| fig_15 … fig_20 | size–accuracy, distance per band, per class, int8, pilot pairs, phase-2 architecture | same inputs; colours: dataviz reference slots 1–4 (CVD-validated) |

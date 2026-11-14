@@ -4,6 +4,17 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — All remaining code written and tested (M7b–M10), nothing run (user: "no training yet")
+- **User decision (2026-11-14):** write all code and tests up to the last milestone before any training. No training, recording, clip rendering or pilot was run.
+- **Commits:**
+  - `487e253` M7b/M7c: `train_run4.py` (4a fine-tune stock YOLO26n → 49 classes; 4b pico-A distilled from 4a via Ultralytics' distillation, checked to build with our models); feature-aware distance head (detector neck maps pooled per box + 17 box features; cache, training, eval vs M5, board export).
+  - `0f6db39` M8: edge assistant — `DistanceLocator`, estimators, `GuidanceEvent` (< 100 B), `ClipPlayer`, `render_clips` (SAPI 16 kHz, API checked with one English test clip), `edge_assistant.py`. module2: backward-compatible additions; new Hindi strings marked DRAFT (`HI_PENDING_REVIEW`).
+  - `ddd6227` M9: session plan, pilot sheets (seeded, counterbalanced), consent text, analysis (Wilcoxon only from n = 6).
+  - This commit, M10: `generate_phase2_tables.py` (tables 12–16, never silently replaces), `generate_phase2_figures.py` (fig_15–20, dataviz palette validated for CVD), `check_numbers.py` (every number in a document must appear in a result file), mentor-summary template.
+- **Checks run on existing results (scratch output only, nothing written to `results/`):** tables 12–14 and figures 15–18, 20 regenerate from the frozen EXP-14/15/16 files. The number checker passes the EXP-16 and run-3 READMEs. It flags 3 numbers in the EXP-15 README: weight-file byte sizes from `stat`, not in any result file.
+- **Tests:** module3 147 → 194, module2 210 → 212, module1 74; all pass.
+- **Waiting for the user:** Hindi review (40 draft strings), approval of each training run (4a timing test first), the M9 room / volunteers / ethics question.
+
 ## 2026-11-12 — M7 done: chip fit on the Grove Vision AI V2 (EXP-16), C28–C29
 - **New code** (`module3_edge/`):
   - `edge_export/grove.py`: letterbox, raw-head export, Concat→Conv rewrite, onnx2tf int8, Vela.
