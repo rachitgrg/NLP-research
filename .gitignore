@@ -71,6 +71,8 @@ module3_edge/edge_distance/runs/
 module3_edge/edge_bench/runs/
 module3_edge/edge_calib/frames/
 module3_edge/edge_export/out/
+module3_edge/edge_voice/clips/
+module3_edge/edge_runtime/logs/
 
 # =========================
 # Items staged for deletion review (tracked files inside stay tracked)

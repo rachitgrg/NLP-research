@@ -33,7 +33,7 @@ def test_hindi_phrases_use_hindi_object_names():
     assert phrase("target_left", "hi", obj="bottle") == "बोतल, बाईं ओर।"
     assert phrase("obstacle_ahead", "hi-IN", obs="chair") == "रुकिए। सामने कुर्सी है।"
     assert object_name("slippers", "hi") == "चप्पल"
-    assert object_name("remote", "hi") == "remote"          # unknown word stays English
+    assert object_name("frisbee", "hi") == "frisbee"        # unknown word stays English (remote got a Hindi name, phase 2)
 
 
 def test_unknown_language_falls_back_to_english():

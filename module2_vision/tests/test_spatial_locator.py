@@ -142,3 +142,13 @@ class TestFormatGuidance:
         loc_right = locator.locate([650, 400, 750, 600], 1000, 1000)
         msg_right = SpatialLocator.format_guidance(loc_right, "cup")
         assert "right" in msg_right
+
+
+# ── Phase 2: optional distance (module3_edge DistanceLocator) ─────────────
+
+def test_distance_m_defaults_to_none_and_is_serialised():
+    loc = SpatialLocator().locate([300, 200, 340, 260], 640, 480)
+    assert loc.distance_m is None and loc.to_dict()["distance_m"] is None
+    from dataclasses import replace
+    with_d = replace(loc, distance_m=1.23456)
+    assert with_d.to_dict()["distance_m"] == 1.235
