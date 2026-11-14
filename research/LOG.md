@@ -4,6 +4,12 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — Run 4a started (EXP-19)
+- User started `train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory --name r4a_yolo26n_ft49_320` at 21:02 (git `c6b994b`). Checked: GPU 92 %, 2.8 GB, pinned memory off in 4 modules. MuSGD lr0 0.01 (auto), ≈ 4.3 it/s.
+- Plan: ≈ 12–14 h now, then pause (Ctrl+C) and `resume` later.
+- **Correction:** the class layers do not start fresh. After the 612/708 tensor transfer, Ultralytics copies the class-logit rows by class name ("Remapped 49/49 cls head rows"), so the 49-class head starts from COCO's trained rows. The 2026-11-14 timing entry and the first EXP-19 README said otherwise; README corrected.
+- Record: `experiments/2026-11-14_run4_pretrained/README.md`.
+
 ## 2026-11-14 — Run 4: `resume` added; epoch budget set once (200 / patience 50 suggested)
 - **User concern:** if 100 epochs prove too few, continuing costs another 50–60 epochs of recovery, as in run 2.
 - **Checked (Ultralytics 8.4.172 source):** a finished run's weights have the optimizer stripped, so it cannot be resumed; a new run from its `best.pt` gets a fresh optimizer, warm-up back to lr0 and a new LR schedule. EXP-12 run 2 shows the cost: mAP50-95 0.0899 → 0.0383 at epoch 3, back above 0.0899 only at epoch 67. Only an *interrupted* run (last.pt with optimizer) resumes exactly.

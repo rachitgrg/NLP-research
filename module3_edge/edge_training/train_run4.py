@@ -6,8 +6,9 @@
 #   finetune  pretrained stock YOLO26n (module2_vision/weights/yolo26n.pt,
 #             COCO-80) → our 49 classes.  Ultralytics builds the model from
 #             the checkpoint's yaml with nc = 49 and transfers every layer
-#             whose name and shape match (the class layers of the head do
-#             not, and start fresh).                                 (run 4a)
+#             whose name and shape match, then copies the class-logit rows
+#             of the head by class name (all 49 are COCO classes: "Remapped
+#             49/49 cls head rows"), so nothing starts from scratch.  (run 4a)
 #   distill   a student (pico-A r3 config from scratch, or a .pt) trained on
 #             the 49 classes with Ultralytics' feature distillation
 #             (ultralytics/nn/distill_model.py, `distill_model=<teacher>`,
