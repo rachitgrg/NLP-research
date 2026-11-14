@@ -89,3 +89,30 @@ def test_disable_pin_memory_forces_false_everywhere(monkeypatch):
 def test_no_pin_memory_flag_parses():
     args = r4.build_parser().parse_args(["finetune", "--epochs", "1", "--no-pin-memory"])
     assert args.no_pin_memory is True
+
+
+def test_resume_keeps_pin_memory_off_from_meta(tmp_path):
+    import json
+    (tmp_path / "r_meta.json").write_text(json.dumps({"pin_memory_disabled_in": ["ultralytics.data"]}), encoding="utf-8")
+    (tmp_path / "s_meta.json").write_text(json.dumps({"mode": "finetune"}), encoding="utf-8")
+    assert r4.resume_pin_memory_off(tmp_path, "r", flag=False) is True
+    assert r4.resume_pin_memory_off(tmp_path, "s", flag=False) is False
+    assert r4.resume_pin_memory_off(tmp_path, "missing", flag=False) is False
+    assert r4.resume_pin_memory_off(tmp_path, "s", flag=True) is True
+
+
+def test_resume_calls_resume_run_with_pin_memory_off(tmp_path, monkeypatch):
+    import json
+    (tmp_path / "r_meta.json").write_text(json.dumps({"pin_memory_disabled_in": ["x"]}), encoding="utf-8")
+    calls = []
+    monkeypatch.setattr(r4, "disable_pin_memory", lambda: calls.append("pin") or ["x"])
+    monkeypatch.setattr(r4, "resume_run", lambda project, name: calls.append(("resume", Path(project), name)))
+    assert r4.main(["resume", "--name", "r", "--project", str(tmp_path)]) == 0
+    assert calls == ["pin", ("resume", tmp_path, "r")]
+
+
+def test_resume_needs_name_and_new_runs_need_epochs(tmp_path):
+    with pytest.raises(SystemExit, match="--name"):
+        r4.main(["resume", "--project", str(tmp_path)])
+    with pytest.raises(SystemExit, match="--epochs"):
+        r4.main(["finetune", "--project", str(tmp_path)])

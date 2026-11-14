@@ -29,9 +29,12 @@ Five attempts; full story in `research/LOG.md` (2026-11-14 entries).
 ## Commands (each run needs the user's OK)
 ```
 cd module3_edge
-..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 100 --patience 30 --no-pin-memory
+..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory
+..\.venv\Scripts\python edge_training\train_run4.py resume --name <run>     # only after a crash
 ..\.venv\Scripts\python edge_training\train_run4.py distill --teacher edge_training\runs\<4a>\weights\best.pt --epochs 200 --patience 50 --no-pin-memory
 ```
+Epoch budget: set once, high enough. A finished run cannot be extended without a restart cost (Ultralytics strips the optimizer at the end; a new run from `best.pt` restarts warm-up and the LR schedule: EXP-12 run 2 fell from 0.0899 to 0.0383 mAP50-95 at epoch 3 and passed run 1 again only at epoch 67). With `optimizer=auto` and > 10,000 iterations Ultralytics picks MuSGD, lr0 0.01 (the 1-epoch timing test got AdamW instead).
+
 Then the M6 evaluators (`edge_bench/`) and the M7 board path (`edge_export/`, `.venv-chip`) on both.
 
 ## Metrics, conclusion, caveats

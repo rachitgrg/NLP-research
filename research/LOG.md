@@ -4,6 +4,12 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — Run 4: `resume` added; epoch budget set once (200 / patience 50 suggested)
+- **User concern:** if 100 epochs prove too few, continuing costs another 50–60 epochs of recovery, as in run 2.
+- **Checked (Ultralytics 8.4.172 source):** a finished run's weights have the optimizer stripped, so it cannot be resumed; a new run from its `best.pt` gets a fresh optimizer, warm-up back to lr0 and a new LR schedule. EXP-12 run 2 shows the cost: mAP50-95 0.0899 → 0.0383 at epoch 3, back above 0.0899 only at epoch 67. Only an *interrupted* run (last.pt with optimizer) resumes exactly.
+- **Code:** `train_run4.py resume --name <run>` continues an interrupted run (same optimizer state, LR schedule, epochs; pinned memory stays off if the run had it off, read from its meta). `--epochs` now required only for finetune/distill. Tests: module3 196 → 199.
+- **Consequence:** choose the epoch ceiling once and let patience stop the run. Suggested for 4a: 200 epochs, patience 50 (same as run 3; ≤ 21 h). Note: with > 10,000 iterations `optimizer=auto` picks MuSGD lr0 0.01, not the AdamW of the 1-epoch timing test.
+
 ## 2026-11-14 — Everything before training done (user: "complete all the work that involves your action")
 - **User decision:** Claude finishes every step that needs no training or testing; the user runs training and tests later.
 - **Checks:** run-4b dry-run with the timing-test weights as teacher (49 classes, names match; no training). Phase-2 tables 12–14 and fig_15–18, 20 regenerate into scratch; tables 15–16 and fig_19 are skipped until EXP-17/18 results exist.

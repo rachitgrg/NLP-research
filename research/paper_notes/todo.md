@@ -39,7 +39,7 @@ Phase-1 paper to-dos first; phase 2 at the end. Phase-2 milestones are in `WORK.
 All code up to M10 is written and tested (module3 196 tests). Below: what only the user can run or decide. Commands: `../../module3_edge/README.md`; plan: `WORK.md`.
 
 **Ready, waiting for the user**
-- [ ] Run 4a: `train_run4.py finetune --epochs 100 --patience 30 --no-pin-memory` (≈ 11 h; timing test passed, EXP-19).
+- [ ] Run 4a: `train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory` (≤ 21 h, patience may stop it earlier; timing test passed, EXP-19).
 - [ ] Run 4b: `train_run4.py distill --teacher <4a best.pt> --no-pin-memory` (after 4a).
 - [ ] Evaluate 4a/4b with the M6 scripts and the M7 board path; **decide D-30** (default edge detector).
 - [ ] EXP-20: train + evaluate the feature head on `edge_distance/runs/features_2026-11-14_203532` (pico-A r3); rebuild the cache if D-30 picks the run-4 detector.

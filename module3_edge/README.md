@@ -74,7 +74,8 @@ Done 2026-11-14: run-4a timing test (6.4 min/epoch with `--no-pin-memory`), dist
 ```
 # --no-pin-memory: pinned memory crashes validation on this laptop (CUDA "resource already mapped")
 ..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 1 --no-pin-memory --name timing_r4a   # timing test (run 4a)
-..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 100 --patience 30 --no-pin-memory      # run 4a
+..\.venv\Scripts\python edge_training\train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory      # run 4a
+..\.venv\Scripts\python edge_training\train_run4.py resume --name <run>   # after a crash only (a finished run cannot be extended)
 ..\.venv\Scripts\python edge_training\train_run4.py distill --teacher <4a best.pt> --epochs 200 --no-pin-memory [--dry-run]   # run 4b
 ..\.venv\Scripts\python edge_distance\build_feature_cache.py --detector <best.pt>
 ..\.venv\Scripts\python edge_distance\train_feature_head.py --features edge_distance\runs\features_<stamp>

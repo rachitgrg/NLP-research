@@ -30,6 +30,11 @@
 #       --student pico_a_r3 --epochs 200 --patience 50
 #   ..\.venv\Scripts\python edge_training\train_run4.py <mode> ... --dry-run   # checks + meta preview, no training
 #   add --no-pin-memory if validation crashes with a CUDA "resource already mapped" error (2026-11-14)
+#   ..\.venv\Scripts\python edge_training\train_run4.py resume --name <run>   # continue an INTERRUPTED run
+#       (same optimizer state, LR schedule and epoch count; pinned memory stays off if the run had it off).
+#       A finished run cannot be extended: Ultralytics strips the optimizer from its weights, and a new run
+#       from best.pt restarts warm-up and the LR schedule (EXP-12 run 2 lost ~65 epochs that way).
+#       So choose --epochs high enough at the start and let --patience stop it.
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -46,7 +51,7 @@ from edge_config.config import DATA_DIR, MODULE2_ROOT  # noqa: E402  (sets the o
 from edge_training.classes import EDGE_CLASSES  # noqa: E402
 from edge_training.make_data_yaml import DATA_YAML_RUN3, TRAIN_REL_RUN3, VAL_REL, write_data_yaml  # noqa: E402
 from edge_training.train_pico import (  # noqa: E402
-    CONFIGS, RUNS_DIR, _git_commit, _versions, latest_build_report, sha256, use_local_amp_weights,
+    CONFIGS, RUNS_DIR, _git_commit, _versions, latest_build_report, resume_run, sha256, use_local_amp_weights,
 )
 
 STOCK_YOLO26N = MODULE2_ROOT / "weights" / "yolo26n.pt"
@@ -139,8 +144,9 @@ def disable_pin_memory() -> list[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Run 4: fine-tune pretrained YOLO26n (4a) or distil a student (4b).")
-    ap.add_argument("mode", choices=("finetune", "distill"))
-    ap.add_argument("--epochs", type=int, required=True)
+    ap.add_argument("mode", choices=("finetune", "distill", "resume"),
+                    help="resume: continue an interrupted run (--name) from its last.pt")
+    ap.add_argument("--epochs", type=int, default=None, help="required for finetune / distill")
     ap.add_argument("--base", default=str(STOCK_YOLO26N), help="finetune: pretrained checkpoint (default stock YOLO26n)")
     ap.add_argument("--teacher", default=None, help="distill: teacher checkpoint (run-4a best.pt)")
     ap.add_argument("--student", default="pico_a_r3", help=f"distill: {sorted(CONFIGS)} (from scratch) or a .pt")
@@ -189,8 +195,27 @@ def prepare(args: argparse.Namespace) -> tuple[str, dict, Path]:
     return source, meta, data_yaml
 
 
+def resume_pin_memory_off(project: Path, name: str, flag: bool) -> bool:
+    """A resumed run keeps pinned memory off if the flag is given or the original run had it off (meta file)."""
+    meta_path = Path(project) / f"{name}_meta.json"
+    if flag:
+        return True
+    if meta_path.is_file():
+        return bool(json.loads(meta_path.read_text(encoding="utf-8")).get("pin_memory_disabled_in"))
+    return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.mode == "resume":
+        if not args.name:
+            raise SystemExit("resume needs --name <run name> (a run folder in --project)")
+        if resume_pin_memory_off(Path(args.project), args.name, args.no_pin_memory):
+            print("pin memory off in:", disable_pin_memory())
+        resume_run(Path(args.project), args.name)    # same settings, optimizer and LR schedule; logged in the meta
+        return 0
+    if args.epochs is None:
+        raise SystemExit(f"{args.mode} needs --epochs")
     source, meta, data_yaml = prepare(args)
     if args.dry_run:
         print(json.dumps(meta, indent=2, default=str))
