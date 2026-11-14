@@ -19,9 +19,9 @@
 # Phase 2 (module3_edge, WORK.md M8 step 4, added 2026-11-14): distance
 # buckets, "within reach", "distance unknown" and "can't search for this
 # yet", plus Hindi names for all 49 EDGE_CLASSES.  The new Hindi strings
-# are a DRAFT (HI_PENDING_REVIEW) until the user (native speaker) approves
-# them; module3_edge/edge_voice/render_clips.py refuses to render them
-# before that.  Existing keys are unchanged.
+# were approved by the user (native speaker) on 2026-11-14; future drafts go
+# into HI_PENDING_REVIEW, which render_clips.py refuses to render.
+# Existing keys are unchanged.
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "obstacle_right":   "दाईं ओर {obs} है। थोड़ा बाईं ओर हटिए।",
         "ask_target":       "बताइए, आप क्या ढूँढ रहे हैं?",
         "looking_for":      "{obj} ढूँढ रहे हैं। कैमरा स्थिर रखिए और धीरे-धीरे घुमाइए।",
-        # DRAFT 2026-11-14, pending native-speaker review (HI_PENDING_REVIEW).
+        # Added 2026-11-14, approved by the user (native speaker) on 2026-11-14.
         "distance_within_reach":        "हाथ की पहुँच में।",
         "distance_half_metre":          "लगभग आधा मीटर।",
         "distance_one_metre":           "लगभग एक मीटर।",
@@ -97,7 +97,7 @@ OBJECT_NAMES: dict[str, dict[str, str]] = {
         "glasses": "चश्मा", "wallet": "पर्स", "medicine": "दवाई", "charger": "चार्जर",
         "person": "कोई व्यक्ति", "chair": "कुर्सी", "dining table": "मेज़", "couch": "सोफ़ा",
         "bed": "बिस्तर", "bench": "बेंच", "refrigerator": "फ्रिज", "toilet": "टॉयलेट",
-        # DRAFT 2026-11-14 (rest of the 49 EDGE_CLASSES), pending review (HI_PENDING_REVIEW).
+        # Added 2026-11-14 (rest of the 49 EDGE_CLASSES), approved by the user on 2026-11-14.
         "cat": "बिल्ली", "dog": "कुत्ता", "handbag": "हैंडबैग", "tie": "टाई", "wine glass": "गिलास",
         "fork": "काँटा", "knife": "चाकू", "spoon": "चम्मच", "banana": "केला", "apple": "सेब",
         "sandwich": "सैंडविच", "orange": "संतरा", "broccoli": "ब्रोकली", "carrot": "गाजर", "hot dog": "हॉट डॉग",
@@ -108,17 +108,9 @@ OBJECT_NAMES: dict[str, dict[str, str]] = {
     },
 }
 
-# Hindi entries added 2026-11-14 that a native speaker has not reviewed yet
-# (phrase keys and object names).  Remove an entry once the user approves it.
-HI_PENDING_REVIEW: frozenset[str] = frozenset({
-    "distance_within_reach", "distance_half_metre", "distance_one_metre", "distance_one_and_half_metres",
-    "distance_two_metres", "distance_three_metres", "distance_unknown", "edge_unsupported",
-    "obj:cat", "obj:dog", "obj:handbag", "obj:tie", "obj:wine glass", "obj:fork", "obj:knife", "obj:spoon",
-    "obj:banana", "obj:apple", "obj:sandwich", "obj:orange", "obj:broccoli", "obj:carrot", "obj:hot dog",
-    "obj:pizza", "obj:donut", "obj:cake", "obj:potted plant", "obj:mouse", "obj:remote", "obj:keyboard",
-    "obj:microwave", "obj:oven", "obj:toaster", "obj:sink", "obj:clock", "obj:vase", "obj:scissors",
-    "obj:teddy bear", "obj:hair drier", "obj:toothbrush",
-})
+# Hindi entries a native speaker has not reviewed yet (phrase keys and "obj:<name>").
+# The 2026-11-14 additions were approved by the user (native speaker) on 2026-11-14.
+HI_PENDING_REVIEW: frozenset[str] = frozenset()
 
 
 def base_language(language: str | None) -> str:

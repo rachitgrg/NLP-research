@@ -230,8 +230,11 @@ def test_clip_player_reports_missing_clips(tmp_path):
     assert p.missing_texts == ["Something unscripted."] and not p.played
 
 
-def test_render_language_with_fake_voice_and_hindi_gate(tmp_path):
+def test_render_language_with_fake_voice_and_hindi_gate(tmp_path, monkeypatch):
+    import guidance.phrases as PH
     from edge_voice import render_clips as RC
+
+    monkeypatch.setattr(PH, "HI_PENDING_REVIEW", frozenset({"obj:remote", "distance_one_metre"}))   # a pending draft
 
     class FakeVoice:
         voice_name = "fake"

@@ -4,6 +4,15 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — Hindi phase-2 strings approved; run-4a timing test blocked by low system memory
+- **Hindi:** the user (native speaker) approved the 40 phase-2 Hindi strings (distance phrases, "can't search yet", 32 object names). `HI_PENDING_REVIEW` is now empty (`module2_vision/guidance/phrases.py`), so Hindi clips may be rendered. The Hindi-gate test now sets its own pending entries.
+- **Run-4a timing test** (user approved; `train_run4.py finetune --epochs 1`), two attempts, no result:
+  - Model setup worked: stock YOLO26n → 49 classes, "Transferred 612/708 items" (the class layers start fresh), AMP checks passed, optimizer auto → AdamW lr 0.000189.
+  - Attempt 1 (`timing_r4a_2026-11-14`, 4 workers): `MemoryError` while pickling the dataset into the Windows data-loader workers, before the first batch.
+  - Attempt 2 (`timing_r4a_w2_2026-11-14`, 2 workers): trained 407/1511 batches (≈ 3.2–4.8 it/s), then a worker could not allocate 300 KiB (`_ArrayMemoryError`).
+  - Cause: system commit memory. 18.7 of 23.3 GB committed with no training running (Windows Update service ≈ 4.1 GB, Steam, MySQL, others); free RAM 3–4.4 GB. Run 3 used the same data and 4 workers without this error. Not a code problem.
+  - Logs: `module3_edge/edge_training/runs/timing_r4a*_2026-11-14.log` (gitignored). No numbers from these attempts are results.
+
 ## 2026-11-14 — All remaining code written and tested (M7b–M10), nothing run (user: "no training yet")
 - **User decision (2026-11-14):** write all code and tests up to the last milestone before any training. No training, recording, clip rendering or pilot was run.
 - **Commits:**
