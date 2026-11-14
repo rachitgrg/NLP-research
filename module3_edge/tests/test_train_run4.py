@@ -59,3 +59,33 @@ def test_prepare_refuses_existing_run(tmp_path):
 def test_checkpoint_info_missing_file(tmp_path):
     with pytest.raises(SystemExit):
         r4.checkpoint_info(tmp_path / "nope.pt")
+
+
+def test_disable_pin_memory_forces_false_everywhere(monkeypatch):
+    import importlib
+
+    from ultralytics.data import build as ul_build
+
+    seen = {}
+
+    def fake_build_dataloader(*args, **kwargs):
+        seen.update(kwargs)
+        return "loader"
+
+    for name in r4._PIN_MEMORY_MODULES:
+        mod = importlib.import_module(name)
+        if hasattr(mod, "build_dataloader"):
+            monkeypatch.setattr(mod, "build_dataloader", fake_build_dataloader)
+    patched = r4.disable_pin_memory()
+    assert "ultralytics.models.yolo.detect.train" in patched
+    assert "ultralytics.models.yolo.detect.val" in patched
+    val_mod = importlib.import_module("ultralytics.models.yolo.detect.val")
+    assert val_mod.build_dataloader(None, 1, 0, pin_memory=True) == "loader"
+    assert seen["pin_memory"] is False
+    r4.disable_pin_memory()                      # idempotent: no wrapper around a wrapper
+    assert ul_build.build_dataloader._edge_original is fake_build_dataloader
+
+
+def test_no_pin_memory_flag_parses():
+    args = r4.build_parser().parse_args(["finetune", "--epochs", "1", "--no-pin-memory"])
+    assert args.no_pin_memory is True

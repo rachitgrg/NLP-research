@@ -29,6 +29,7 @@
 #   ..\.venv\Scripts\python edge_training\train_run4.py distill --teacher edge_training\runs\<r4a>\weights\best.pt
 #       --student pico_a_r3 --epochs 200 --patience 50
 #   ..\.venv\Scripts\python edge_training\train_run4.py <mode> ... --dry-run   # checks + meta preview, no training
+#   add --no-pin-memory if validation crashes with a CUDA "resource already mapped" error (2026-11-14)
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -104,6 +105,38 @@ def default_name(args: argparse.Namespace, today: str) -> str:
     return f"r4b_{stem}_distill_{args.imgsz}_{today}"
 
 
+# Modules that bind `build_dataloader` by name at import (detection train + val, incl. distillation).
+_PIN_MEMORY_MODULES = ("ultralytics.data", "ultralytics.data.build",
+                       "ultralytics.models.yolo.detect.train", "ultralytics.models.yolo.detect.val")
+
+
+def disable_pin_memory() -> list[str]:
+    """Force pin_memory=False in every Ultralytics detection data loader.
+
+    Ultralytics has no setting for it (the validator pins while training).  On this laptop the pin-memory
+    thread crashed validation with `CUDA error: resource already mapped` (run-4a timing attempt 4,
+    research/LOG.md 2026-11-14).  Returns the patched module names (idempotent).
+    """
+    import importlib
+
+    from ultralytics.data import build as ul_build
+
+    original = getattr(ul_build.build_dataloader, "_edge_original", ul_build.build_dataloader)
+
+    def build_dataloader_no_pin(*args, **kwargs):
+        kwargs["pin_memory"] = False
+        return original(*args, **kwargs)
+
+    build_dataloader_no_pin._edge_original = original
+    patched = []
+    for name in _PIN_MEMORY_MODULES:
+        mod = importlib.import_module(name)
+        if hasattr(mod, "build_dataloader"):
+            mod.build_dataloader = build_dataloader_no_pin
+            patched.append(name)
+    return patched
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Run 4: fine-tune pretrained YOLO26n (4a) or distil a student (4b).")
     ap.add_argument("mode", choices=("finetune", "distill"))
@@ -120,6 +153,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--project", default=str(RUNS_DIR))
     ap.add_argument("--name", default=None)
     ap.add_argument("--device", default=None)
+    ap.add_argument("--no-pin-memory", action="store_true",
+                    help="turn off pinned memory in the data loaders (workaround for CUDA mapping errors)")
     ap.add_argument("--dry-run", action="store_true", help="run every check and print the meta file; no training")
     return ap
 
@@ -163,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     write_data_yaml(data_yaml, train_rel=TRAIN_REL_RUN3)
     use_local_amp_weights()
+    if args.no_pin_memory:
+        meta["pin_memory_disabled_in"] = disable_pin_memory()
     Path(args.project).mkdir(parents=True, exist_ok=True)
     meta_path = Path(args.project) / f"{args.name}_meta.json"
     meta_path.write_text(json.dumps(meta, indent=2, default=str), encoding="utf-8")

@@ -4,6 +4,19 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-11-14 — Run-4a timing test, attempt 5: passed with pinned memory off
+- **Code:** `train_run4.py --no-pin-memory` (user approved) forces `pin_memory=False` in Ultralytics' detection train/val data loaders (Ultralytics has no setting; its validator pins memory while training). The run's meta file records the patched modules. Tests: module3 194 → 196, all pass.
+- Run `timing_r4a_nopin_2026-11-14` (`finetune --epochs 1 --workers 4 --no-pin-memory`): **finished without error.** Training 1,511 batches in 5 min 35 s (≈ 4.5 it/s; 5:22 with pinning in attempt 4, so ≈ 4 % slower), validation 40/40 batches in 15 s, whole epoch 0.107 h (6.4 min), 2.67 GB GPU memory.
+- **Estimate for run 4a:** ≈ 6.4 min per epoch → 100 epochs ≈ 10.7 h, 200 epochs ≈ 21 h (patience can stop it earlier).
+- After 1 epoch val2017-edge49 gave mAP50-95 0.208 (P 0.509, R 0.319, mAP50 0.316). **A timing check only, not a result.**
+- Log + weights: `module3_edge/edge_training/runs/timing_r4a_nopin_2026-11-14*` (gitignored).
+
+## 2026-11-14 — Run-4a timing test, attempt 4 (after restart): training epoch OK, validation crashed
+- After the user restarted the PC: 10.0 of 24.3 GB committed, 6.7 GB free RAM, GPU idle. Run `timing_r4a_w4c_2026-11-14` (`train_run4.py finetune --epochs 1 --workers 4`).
+- **Training epoch finished:** 1,511/1,511 batches in 5 min 22 s (≈ 4.7 it/s), 2.67 GB GPU memory. So a full epoch with validation is ≈ 6–6.5 min, and 200 epochs at most would take ≈ 20–22 h (patience 50 can stop it earlier). Estimate only.
+- **Validation crashed** at batch 8/40: `CUDA error: resource already mapped` in the data loader's pin-memory thread (Ultralytics' validator pins memory while training). Committed memory stayed ≈ 10.7 GB, so low memory does not explain this one. No GPU driver reset in the Windows System log. Same torch 2.11.0+cu128 / Ultralytics 8.4.172 as run 3, which did not hit this. Cause not verified; together with attempt 3 (`invalid resource handle`), this points to an intermittent CUDA host-memory mapping problem on this machine, not to the code.
+- No metrics from this attempt are results. Log: `module3_edge/edge_training/runs/timing_r4a_w4c_2026-11-14.log` (gitignored).
+
 ## 2026-11-14 — Hindi phase-2 strings approved; run-4a timing test blocked by low system memory
 - **Hindi:** the user (native speaker) approved the 40 phase-2 Hindi strings (distance phrases, "can't search yet", 32 object names). `HI_PENDING_REVIEW` is now empty (`module2_vision/guidance/phrases.py`), so Hindi clips may be rendered. The Hindi-gate test now sets its own pending entries.
 - **Run-4a timing test** (user approved; `train_run4.py finetune --epochs 1`), two attempts, no result:
