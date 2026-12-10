@@ -33,7 +33,7 @@ def test_hindi_phrases_use_hindi_object_names():
     assert phrase("target_left", "hi", obj="bottle") == "बोतल, बाईं ओर।"
     assert phrase("obstacle_ahead", "hi-IN", obs="chair") == "रुकिए। सामने कुर्सी है।"
     assert object_name("slippers", "hi") == "चप्पल"
-    assert object_name("remote", "hi") == "remote"          # unknown word stays English
+    assert object_name("frisbee", "hi") == "frisbee"        # unknown word stays English (remote got a Hindi name, phase 2)
 
 
 def test_unknown_language_falls_back_to_english():
@@ -48,6 +48,14 @@ def test_choose_reply_language():
     assert choose_reply_language(None, {"en", "hi"}) == "en"
     assert choose_reply_language("en", {"en", "hi"}, setting="hi") == "hi"   # forced
     assert choose_reply_language("hi", {"en", "hi"}, setting="en") == "en"
+
+
+def test_urdu_detection_gets_hindi_replies():
+    # Whisper often labels spoken Hindi as Urdu (EXP-08, C23)
+    assert choose_reply_language("ur", {"en", "hi"}) == "hi"
+    assert choose_reply_language("ur-PK", {"en", "hi"}) == "hi"
+    assert choose_reply_language("ur", {"en"}) == "en"                  # no Hindi voice installed
+    assert choose_reply_language("ur", {"en", "hi"}, setting="en") == "en"  # a forced setting wins
 
 
 def test_locator_formats_hindi_guidance():

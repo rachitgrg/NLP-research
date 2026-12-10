@@ -1,0 +1,33 @@
+model,class,boxes,precision,recall,ap50,ap50_95
+"fine-tuned (best.pt, 15 classes)",person,10777,0.7299,0.6630,0.7247,0.4924
+"fine-tuned (best.pt, 15 classes)",chair,1771,0.5171,0.3083,0.3518,0.2214
+"fine-tuned (best.pt, 15 classes)",dining table,695,0.4447,0.4356,0.3669,0.2614
+"fine-tuned (best.pt, 15 classes)",couch,261,0.5144,0.5683,0.5355,0.3832
+"fine-tuned (best.pt, 15 classes)",bed,163,0.5262,0.5399,0.5378,0.3793
+"fine-tuned (best.pt, 15 classes)",bottle,1013,0.5539,0.4195,0.4297,0.2777
+"fine-tuned (best.pt, 15 classes)",cup,895,0.5575,0.4195,0.4332,0.3070
+"fine-tuned (best.pt, 15 classes)",bowl,623,0.5435,0.4783,0.4845,0.3580
+"fine-tuned (best.pt, 15 classes)",laptop,231,0.6063,0.6320,0.6610,0.5384
+"fine-tuned (best.pt, 15 classes)",cell phone,262,0.5352,0.3053,0.3308,0.2341
+"fine-tuned (best.pt, 15 classes)",book,1129,0.4062,0.0830,0.1532,0.0716
+"fine-tuned (best.pt, 15 classes)",tv,288,0.6654,0.6250,0.6675,0.5088
+"fine-tuned (best.pt, 15 classes)",backpack,371,0.4664,0.1159,0.1510,0.0789
+"fine-tuned (best.pt, 15 classes)",umbrella,407,0.5792,0.4668,0.4755,0.2979
+"fine-tuned (best.pt, 15 classes)",suitcase,299,0.4526,0.3579,0.3552,0.2333
+"fine-tuned (best.pt, 15 classes)",ALL,19185,0.5399,0.4279,0.4439,0.3096
+"stock (yolov8n.pt, 80 classes)",person,10777,0.7311,0.6860,0.7418,0.5086
+"stock (yolov8n.pt, 80 classes)",chair,1771,0.5480,0.3608,0.3995,0.2537
+"stock (yolov8n.pt, 80 classes)",dining table,695,0.5018,0.4547,0.4312,0.2874
+"stock (yolov8n.pt, 80 classes)",couch,261,0.5616,0.5594,0.5845,0.4304
+"stock (yolov8n.pt, 80 classes)",bed,163,0.5188,0.5706,0.5877,0.4245
+"stock (yolov8n.pt, 80 classes)",bottle,1013,0.5826,0.4057,0.4525,0.2941
+"stock (yolov8n.pt, 80 classes)",cup,895,0.5638,0.4603,0.4861,0.3470
+"stock (yolov8n.pt, 80 classes)",bowl,623,0.5649,0.5167,0.5277,0.3876
+"stock (yolov8n.pt, 80 classes)",laptop,231,0.6629,0.6797,0.6966,0.5756
+"stock (yolov8n.pt, 80 classes)",cell phone,262,0.5302,0.3664,0.3965,0.2770
+"stock (yolov8n.pt, 80 classes)",book,1129,0.4649,0.1300,0.1938,0.0937
+"stock (yolov8n.pt, 80 classes)",tv,288,0.7282,0.6424,0.7114,0.5483
+"stock (yolov8n.pt, 80 classes)",backpack,371,0.4615,0.1725,0.1981,0.1008
+"stock (yolov8n.pt, 80 classes)",umbrella,407,0.6021,0.5184,0.5374,0.3567
+"stock (yolov8n.pt, 80 classes)",suitcase,299,0.5550,0.4649,0.5004,0.3395
+"stock (yolov8n.pt, 80 classes)",ALL,19185,0.5718,0.4659,0.4963,0.3483

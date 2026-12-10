@@ -18,7 +18,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import faster_whisper  # noqa: E402
 
-from evaluation.whisper_adapter import WhisperEvalAdapter  # noqa: E402
 from speech.transcriber_factory import create_transcriber  # noqa: E402
 from speech.whisper_stt import WhisperTranscriber, load_audio  # noqa: E402
 
@@ -118,31 +117,18 @@ def test_load_audio_mono_and_resampled(tmp_path):
     assert np.allclose(audio, 0.5, atol=1e-3)
 
 
-def test_eval_adapter_keeps_benchmark_settings(fake_model):
-    adapter = WhisperEvalAdapter(model_size="base")
-    assert fake_model.instances[0].args["device"] == "cpu"
-    assert fake_model.instances[0].args["compute_type"] == "int8"
-    assert adapter.language is None and adapter.beam_size == 5
-
-
 # ── Factory ────────────────────────────────────────────────────
 
 def test_factory_builds_whisper(fake_model, no_network):
-    tr = create_transcriber("whisper", offline=True, model_size="small", device="cpu")
+    tr = create_transcriber("whisper", local_files_only=True, model_size="small", device="cpu")
     assert isinstance(tr, WhisperTranscriber)
     assert fake_model.instances[0].args["model_size"] == "small"
 
 
-def test_factory_refuses_cloud_backend_offline(no_network):
-    with pytest.raises(EnvironmentError, match="OFFLINE_MODE"):
-        create_transcriber("sarvam", offline=True)
-
-
-def test_factory_builds_sarvam_when_online(monkeypatch):
-    import speech.sarvam_stt as sarvam
-
-    monkeypatch.setattr(sarvam, "SarvamTranscriber", lambda: "sarvam-client")
-    assert create_transcriber("sarvam", offline=False) == "sarvam-client"
+def test_factory_rejects_removed_cloud_backend(no_network):
+    # The Sarvam cloud backend was removed in phase 2 (D-23).
+    with pytest.raises(ValueError, match="ASR_BACKEND"):
+        create_transcriber("sarvam")
 
 
 def test_factory_rejects_unknown_backend():

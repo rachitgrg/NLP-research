@@ -1,0 +1,71 @@
+{
+  "dataset": "OwnCheck",
+  "version": "v1",
+  "frozen": "2026-11-09T23:57:27",
+  "script": "module3_edge/edge_data/freeze_datasets.py",
+  "git_commit": "b0411e7",
+  "session": "S1",
+  "record": "research/experiments/2026-11-07_owncheck/README.md",
+  "object_placements": 28,
+  "usable": 28,
+  "by_class": {
+    "bottle": 7,
+    "cup": 7,
+    "book": 7,
+    "remote": 7
+  },
+  "by_distance_band": {
+    "0.45-0.75": 8,
+    "0.75-1.25": 4,
+    "1.25-2": 8,
+    "lt_0.45": 8
+  },
+  "object_frames": 594,
+  "empty_placements": 5,
+  "empty_frames": 104,
+  "review": {
+    "file": "labels_reviewed_2026-11-09_201132.csv",
+    "frame1_boxes_reviewed": 28,
+    "review_fraction_of_object_frames": 0.0471,
+    "decisions": {
+      "accepted": 27,
+      "redrawn": 1
+    }
+  },
+  "empty_detections": {
+    "real_object": 303,
+    "false_alarm": 163,
+    "unjudged": 8,
+    "ignored": 3
+  },
+  "empty_detection_sources": {
+    "rule": 427,
+    "frame1_review": 42,
+    "unjudged": 8
+  },
+  "empty_rule": "person ignored; bed and side-table cup (x1 >= 590) real objects; vase (pen holder) and chess-board book (x1 <= 5, x2 <= 145) false alarms; others from the frame-1 review (IoU >= 0.5)",
+  "known_issues": [
+    "objects at 0.30 m partly outside the frame (user: the frame is too small); report 0.30 m separately",
+    "hand-held objects at 0.30 m (P01, P08, P22 seen) and the remote held in its placements; person in view",
+    "stand made of books; target book lying flat on top (several book boxes per frame)",
+    "other objects in view: bottle on the bed, side-table cup / bottle / pen holder, chess board",
+    "frame-1 boxes reviewed by the user; other frames carry unreviewed YOLO26n boxes"
+  ],
+  "camera": {
+    "calib_file": "edge_calib/camera_0_640x480_2026-11-07.json",
+    "camera_height_m": "0.26",
+    "surface_height_m": "0.12"
+  },
+  "frames_digest_sha256": "33f7c6de3da52b82727d76f667043ade0c090bce4699906767a0ee02b4c4b060",
+  "files_sha256": {
+    "camera_0_640x480_2026-11-07.json": "4b162a6c08ce0447fa03e8a4204d20b0041f619793787fdf8433334e498cbfa5",
+    "detections_2026-11-09_182642.csv": "c217580d8a99973056a802bade3e3095ae34ec9f450759777067606129d4070c",
+    "empty_v1.csv": "3d96f8953f01114cffd727bc335c5369dd382e731d5e52426aac26c6234c0e94",
+    "frames_v1.csv": "0653824b6adf883e189518ed364b9a148e06590fbe023c5a8d3306fecc28c7b5",
+    "labels_2026-11-09_182642.csv": "0fcb16b8a5fb91c138cf488d9910c44633a30ddde422ea0f3482cc5e682e3e05",
+    "labels_reviewed_2026-11-09_201132.csv": "1dfa75a401ccac52f2372af2e05b6e77a67950d887ca5dd0959b8a92989f49d9",
+    "placements.csv": "bad5517c9d6231e66a67f490a7202e2349b1f491d4c86d285700ee506a3711fe",
+    "placements_v1.csv": "38776ea8758a713cc71dc7b24f8aa4919664f62cdb298cb235da53ad2ec65ae1",
+    "schedule.csv": "d2df3bfd2c7670bc4fbfebeebe6df7577c4c620455e73b6ed5801bdf8c17887f"
+  }
+}

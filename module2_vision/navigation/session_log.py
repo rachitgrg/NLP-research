@@ -49,7 +49,7 @@ class StageTimer:
         return StageTimer._Stage(self, name)
 
 
-def results_file(results_dir: Path = RESULTS_DIR) -> Path:
+def results_file(results_dir: Path = RESULTS_DIR, fields: list[str] = FIELDS) -> Path:
     """
     Today's log with the current columns: the first of
     ``session_latency_<date>.csv`` / ``…_<HHMMSS>.csv`` whose header equals
@@ -60,18 +60,20 @@ def results_file(results_dir: Path = RESULTS_DIR) -> Path:
         if not candidate.exists():
             return candidate
         with candidate.open(newline="", encoding="utf-8") as fh:
-            if next(csv.reader(fh), None) == FIELDS:
+            if next(csv.reader(fh), None) == fields:
                 return candidate
     return base.with_name(f"{base.stem}_{time.strftime('%H%M%S')}.csv")
 
 
-def append_session_row(row: dict[str, Any], results_dir: Path = RESULTS_DIR) -> Path:
-    """Append ``row`` (keys from FIELDS; missing ones left empty) to today's file."""
+def append_session_row(row: dict[str, Any], results_dir: Path = RESULTS_DIR, fields: list[str] = FIELDS) -> Path:
+    """Append ``row`` (keys from ``fields``; missing ones left empty) to today's file.
+    ``fields`` lets another entry point (module3_edge's edge assistant) log extra columns
+    in its own folder; a header mismatch always starts a new file."""
     results_dir.mkdir(parents=True, exist_ok=True)
-    path = results_file(results_dir)
+    path = results_file(results_dir, fields)
     new_file = not path.exists()
     with open(path, "a", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         if new_file:
             writer.writeheader()
         writer.writerow({"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), **row})

@@ -140,3 +140,18 @@ def test_assistant_voice_session_replies_in_hindi_and_logs(monkeypatch, tmp_path
     assert row["finish_reason"] == "arrived" and row["reply_language"] == "hi"
     assert row["scenario"] == "unit" and row["detection_mode"] == "closed-set"
     assert "model_load_s" in row and row["arrival_s"] is not None
+
+
+# ── Phase 2: callers with their own columns (module3_edge edge assistant) ─
+
+def test_custom_fields_use_their_own_file(tmp_path):
+    from navigation.session_log import FIELDS, append_session_row
+
+    extra = FIELDS + ["profile", "detector"]
+    p1 = append_session_row({"target": "cup"}, tmp_path)
+    p2 = append_session_row({"target": "cup", "profile": "edge", "detector": "pico"}, tmp_path, fields=extra)
+    assert p1 != p2                                    # header differs → new file, old one untouched
+    with open(p2, newline="", encoding="utf-8") as f:
+        header = next(csv.reader(f))
+    assert header == extra
+    assert append_session_row({"target": "bed", "profile": "edge"}, tmp_path, fields=extra) == p2

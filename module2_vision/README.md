@@ -1,7 +1,19 @@
-# Module 3 — Camera & YOLO Object Detection + Target Matching
+# Module 2 — Vision, Target Matching & Assistive Navigation (Phase 1 Laptop Profile & Shared Core)
 
-> Part of the NLP Research project — Assistive navigation for visually impaired users.
-> This module covers **Milestone 2** (camera + YOLO) and **Milestone 3** (target matching).
+> Serves both the **Phase-1 offline laptop pipeline** (`assistant.py`, frozen at git tag `v1-offline-laptop`) and shared core components imported by **Phase-2 TinyReach** (`module3_edge/`: `NavigationController`, `TargetMatcher`, `target_normalizer.py`, `phrases.py`, `session_log.py`, `detector_factory.py`, `OpenVocabDetector` laptop fallback).
+> *(Historically labelled "Module 3" inside Phase-1 banners/comments before directory consolidation.)*
+
+---
+
+## Role in Phase 2 (`TinyReach`) vs. Phase 1
+
+- **Phase-2 Shared Core (`module3_edge` imports cleanly without duplicating code):**
+  - `matching/target_normalizer.py` (`normalize_target`, including `"cellphone" -> "cell phone"` and `COCO_CLASSES`) + `TargetMatcher` + `TargetTracker`.
+  - `guidance/phrases.py` (`en` + native-speaker-approved `hi` templates, Phase-2 distance buckets, and `REPLY_ALIASES = {"ur": "hi"}`).
+  - `navigation/navigation_controller.py` & `navigation/session_log.py` (`FIELDS`, `StageTimer`, `append_session_row`).
+  - `detection/detector_factory.py` & `open_vocab_detector.py` (laptop `YOLOE-26s` + `mobileclip2_b.ts` open-vocab fallback when `--strict-edge` is off).
+  - `tools/offline_check.py`: supports both Phase-1 check and `--edge` (`TinyReach`) verification.
+- **Phase-1 Clean Detector Audit (`EXP-11`, `C24`):** Clean evaluation on COCO `val2017` (`19,185` boxes across the 15 indoor classes) found stock `yolov8n.pt` (`0.496` mAP50 / `0.348` mAP50-95) outperformed the Phase-1 15-class fine-tune (`0.444` / `0.310`) on all 15 classes. That finding directly motivated Phase 2's 49-class `EDGE_CLASSES` (`r4a`, `pico_r3`) in [`../module3_edge/README.md`](../module3_edge/README.md). *(Legacy `tools/` benchmarking scripts were removed in `D-23` and archived at tag `v1-offline-laptop`.)*
 
 ---
 
@@ -111,16 +123,14 @@ module2_vision/
 │   └── test_m3_integration.py # Integration test suite
 │
 ├── tools/
-│   ├── detection_trials.py    # Controlled webcam detection trials (measurement tool)
-│   └── results/               # detection_trials_<date>.csv (one row per run + settings);
-│                              # detection_trials.csv = frozen 2026-10-20 runs
+│   ├── offline_check.py       # lists every model file the configuration needs
+│   └── results/               # session_latency_<date>.csv (assistant --scenario)
 │
 ├── training/                  # YOLOv8n fine-tuning (see training/README.md)
 │   ├── train.py, test_model.py, dataset.yaml, results_summary.txt
 │   ├── job.sh, run_training.bat
 │   └── runs/                  # Ultralytics output incl. weights/best.pt (gitignored)
 │
-├── notebooks/                 # COCO + RefCOCO inspection, preprocessing, EDA (see notebooks/README.md)
 ├── weights/                   # pretrained yolov8n.pt etc. (gitignored)
 ├── assistant.py               # Dedicated voice-first assistant runner for blind users
 ├── main.py                    # Multi-mode entry point (M2, M3, M4/M5 --navigate)
@@ -323,8 +333,8 @@ python main.py --voice
 # Record 8s
 python main.py --voice --duration 8
 ```
-> Requires Module 1 dependencies (spaCy, sarvam-ai, python-dotenv) and
-> a valid `SARVAM_API_KEY` in the project-root `.env`.
+> Requires Module 1 dependencies (spaCy, faster-whisper) and a cached
+> Whisper model (see `tools/offline_check.py`).
 
 ### M3 terminal output examples
 
@@ -408,19 +418,14 @@ the same environment variables.
 ## Running the Tests
 
 ```powershell
-# From inside module2_vision/, with the root environment
+# From inside module2_vision/, always pass tests\ (bare pytest collects training/test_model.py!)
 ..\.venv\Scripts\python -m pytest tests -q
+
+# Offline pre-flight check (add --edge to require TinyReach r4a / EXP-20 / calib assets)
+..\.venv\Scripts\python tools\offline_check.py --edge
 ```
 
-The TTS tests moved to `module1_audio/tests/test_tts_speaker.py` with the speech engine.
-
-The tests use **mocking** — no camera, no model download, and no GPU are required.
-
-Run `pytest tests/ -q` for the current count. Besides the original suites, the tests cover the
-Module 1 bridge (`test_m3_pipeline_bridge.py` — one test is skipped unless Module 1's
-packages are installed, i.e. outside the root `.venv`), the camera loop's session control
-(`test_camera_loop.py`, fake camera), speech-flood protection, arrival confirmation, the search
-timeout, and model-vocabulary support checks.
+All unit tests in `tests/` mock camera, detector, and audio backends and enforce `no_network`. Phase-1 `training/train.py` requires optional `pandas` and `scikit-learn` (not installed in `.venv` for Phase 2).
 
 ---
 

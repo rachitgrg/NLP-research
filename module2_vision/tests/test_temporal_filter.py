@@ -1,7 +1,7 @@
 # tests/test_temporal_filter.py
 # ─────────────────────────────────────────────────────────────
-# Module 3 – TargetTracker (temporal smoothing) and the
-# detection-trials analysis that compares OLD vs NEW pipelines.
+# Module 3 – TargetTracker (temporal smoothing).  The detection-trials
+# analysis tests went with tools/detection_trials.py (D-23).
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -9,7 +9,6 @@ from __future__ import annotations
 from audio_feedback.tts_speaker import TTSSpeaker
 from matching.temporal_filter import TargetTracker
 from navigation.navigation_controller import NavigationController
-from tools.detection_trials import Sample, analyze
 
 BOX = [100, 100, 160, 220]
 
@@ -67,22 +66,3 @@ class TestTargetTracker:
         assert nc.process_frame([], 640, 480).target_found is True        # held
         assert nc.state.value == "GUIDING"
 
-
-class TestDetectionTrialsAnalysis:
-    def _samples(self, confs, fps=20.0):
-        return [Sample(t=i / fps, target_conf=c, bbox=BOX if c > 0 else None, person=False)
-                for i, c in enumerate(confs)]
-
-    def test_old_vs_new_from_same_frames(self):
-        # alternating 0.30 / 0.45: OLD sees only half, NEW sees (almost) all
-        m = analyze(self._samples([0.30, 0.45] * 20), base_conf=0.40, target_conf=0.25,
-                    tracker=TargetTracker(5, 2, 0.5))
-        assert m["old_found_pct"] == 50.0
-        assert m["new_found_pct"] >= 95.0
-        assert m["old_lost_events"] > m["new_lost_events"]
-
-    def test_no_detections(self):
-        m = analyze(self._samples([0.0] * 30))
-        assert m["old_found_pct"] == 0.0 and m["new_found_pct"] == 0.0
-        assert m["median_conf"] == 0.0
-        assert m["old_longest_gap_s"] > 1.0

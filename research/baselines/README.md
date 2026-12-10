@@ -1,5 +1,7 @@
 # Baselines and comparisons
 
+> **2026-11-07 (D-23):** B-1's experiment folder (`2026-09-16_asr_benchmark/`) and script (`evaluate_models.py`), and the open-vocabulary trial tools (`openvocab_benchmark.py`, `openvocab_trials.py`, `detection_trials.py`) were removed from the working tree. They are kept at tag `v1-offline-laptop`. The settings below stay as the record.
+
 Each comparison records its settings so it can be rerun under identical conditions. Results live in `../experiments/`; this file explains what was compared, and how.
 
 ## B-1 · Speech recognition: Sarvam vs Whisper Tiny vs Whisper Base

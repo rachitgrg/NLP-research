@@ -1,0 +1,13 @@
+session_id,object,language,logged,finish_reason,detector_path,distance_available,first_sighting_s,arrival_s,asr_s,guidance_ok,distance_at_arrival_m,heard_correctly
+S01,bottle,en,True,arrived,edge-49,True,3.41,34.027,,True,0.4,True
+S02,cup,en,True,arrived,edge-49,True,7.258,36.754,,True,0.3,True
+S03,cell phone,en,True,arrived,open-vocab-laptop-only,False,0.163,30.602,,True,0.1,False
+S04,book,en,True,arrived,edge-49,True,8.964,42.31,,True,0.5,True
+S05,keys,en,True,arrived,open-vocab-laptop-only,False,44.206,54.012,,True,0.12,True
+S06,watch,en,True,arrived,open-vocab-laptop-only,False,3.775,39.607,,True,0.15,True
+S07,bottle,hi,True,arrived,edge-49,True,12.969,22.446,,True,0.3,True
+S08,cup,hi,True,arrived,edge-49,True,10.326,28.331,,True,0.25,True
+S09,cell phone,hi,True,arrived,edge-49,False,3.7,30.657,,True,0.15,True
+S10,book,hi,True,arrived,edge-49,True,19.348,19.553,,True,0.4,True
+S11,keys,hi,True,arrived,open-vocab-laptop-only,False,7.058,45.478,,True,0.25,True
+S12,watch,hi,True,arrived,open-vocab-laptop-only,False,0.725,28.3,,True,0.25,True

@@ -1,0 +1,30 @@
+{
+  "fx": 531.0821921666118,
+  "fy": 530.5645083836824,
+  "cx": 328.3021625254999,
+  "cy": 241.05100560856812,
+  "dist": [
+    -0.06822326937396028,
+    0.2768243978929624,
+    0.0009256954366022466,
+    0.0025411213831235866,
+    -0.4224556662868305
+  ],
+  "rms": 0.13264060061548338,
+  "n_views": 20,
+  "square_size_m": 0.0255,
+  "pattern_inner_corners": [
+    9,
+    6
+  ],
+  "resolution": [
+    640,
+    480
+  ],
+  "camera_index": 0,
+  "camera_name": "laptop webcam",
+  "date": "2026-11-07T15:29:29",
+  "script": "module3_edge/edge_calib/calibrate_camera.py",
+  "opencv": "5.0.0",
+  "frames_dir": "edge_calib/frames/2026-11-07_152625"
+}

@@ -63,6 +63,9 @@ class SpatialLocation:
     proximity_label: str
     is_reached: bool
     distance_instruction: str
+    # Estimated metric distance (phase 2, module3_edge DistanceLocator);
+    # None = not estimated (phase-1 area rule).
+    distance_m: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to JSON-compatible dictionary."""
@@ -77,6 +80,7 @@ class SpatialLocation:
             "proximity_label": self.proximity_label,
             "is_reached": self.is_reached,
             "distance_instruction": self.distance_instruction,
+            "distance_m": None if self.distance_m is None else round(self.distance_m, 3),
         }
 
 

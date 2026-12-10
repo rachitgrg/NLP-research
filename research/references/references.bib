@@ -1,52 +1,119 @@
 % Datasets, models and tools used by the project.
-% Written from memory on 2026-10-21 — VERIFY every field before submission.
+% Written from memory on 2026-10-21; every entry checked against the publisher,
+% proceedings or project page on 2026-10-27 (source in each `note`).
+% Remove the notes when copying into the paper.
+
+% ── Datasets ────────────────────────────────────────────────────────────────
 
 @inproceedings{lin2014coco,
   title     = {Microsoft {COCO}: Common Objects in Context},
   author    = {Lin, Tsung-Yi and Maire, Michael and Belongie, Serge and Hays, James and Perona, Pietro and Ramanan, Deva and Doll{\'a}r, Piotr and Zitnick, C. Lawrence},
-  booktitle = {European Conference on Computer Vision (ECCV)},
+  booktitle = {Computer Vision -- ECCV 2014},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {8693},
+  pages     = {740--755},
+  publisher = {Springer},
   year      = {2014},
-  note      = {VERIFY}
+  doi       = {10.1007/978-3-319-10602-1_48},
+  note      = {Checked 2026-10-27: Springer DOI record, CMU and UCI publication pages}
 }
 
 @inproceedings{kazemzadeh2014referitgame,
   title     = {{ReferItGame}: Referring to Objects in Photographs of Natural Scenes},
-  author    = {Kazemzadeh, Sahar and Ordonez, Vicente and Matten, Mark and Berg, Tamara L.},
-  booktitle = {Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  author    = {Kazemzadeh, Sahar and Ordonez, Vicente and Matten, Mark and Berg, Tamara},
+  booktitle = {Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
+  pages     = {787--798},
+  address   = {Doha, Qatar},
+  publisher = {Association for Computational Linguistics},
   year      = {2014},
-  note      = {VERIFY — RefCOCO collection game}
+  doi       = {10.3115/v1/D14-1086},
+  note      = {Checked 2026-10-27: ACL Anthology D14-1086. RefCOCO collection game}
 }
 
 @inproceedings{yu2016modeling,
   title     = {Modeling Context in Referring Expressions},
   author    = {Yu, Licheng and Poirson, Patrick and Yang, Shan and Berg, Alexander C. and Berg, Tamara L.},
-  booktitle = {European Conference on Computer Vision (ECCV)},
+  booktitle = {Computer Vision -- ECCV 2016},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {69--85},
+  publisher = {Springer},
   year      = {2016},
-  note      = {VERIFY — RefCOCO / RefCOCO+ release, UNC splits}
+  doi       = {10.1007/978-3-319-46475-6_5},
+  note      = {Checked 2026-10-27: Springer DOI, arXiv 1608.00272. RefCOCO / RefCOCO+ release, UNC splits}
 }
 
 @inproceedings{mao2016generation,
   title     = {Generation and Comprehension of Unambiguous Object Descriptions},
   author    = {Mao, Junhua and Huang, Jonathan and Toshev, Alexander and Camburu, Oana and Yuille, Alan and Murphy, Kevin},
   booktitle = {IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {11--20},
   year      = {2016},
-  note      = {VERIFY — Google split}
+  doi       = {10.1109/CVPR.2016.9},
+  note      = {Checked 2026-10-27: UCL Discovery record, arXiv 1511.02283. Google split}
 }
 
-@software{jocher2023yolov8,
-  title   = {Ultralytics {YOLOv8}},
-  author  = {Jocher, Glenn and Chaurasia, Ayush and Qiu, Jing},
+% ── Detection models ────────────────────────────────────────────────────────
+
+@software{jocher2023ultralytics,
+  title   = {Ultralytics {YOLO}},
+  author  = {Jocher, Glenn and Qiu, Jing and Chaurasia, Ayush},
+  version = {8.0.0},
+  date    = {2023-01-10},
   year    = {2023},
   url     = {https://github.com/ultralytics/ultralytics},
-  note    = {VERIFY — project used ultralytics 8.4.x}
+  license = {AGPL-3.0},
+  note    = {Checked 2026-10-27: the repository's CITATION.cff (author order Jocher, Qiu, Chaurasia; title "Ultralytics YOLO", not "YOLOv8"). The project used ultralytics 8.4.172 and YOLOv8n weights}
 }
+
+@article{jocher2026yolo26,
+  title   = {Ultralytics {YOLO26}: Unified Real-Time End-to-End Vision Models},
+  author  = {Jocher, Glenn and Qiu, Jing and Liu, Mengyu and Lyu, Shuai and Akyon, Fatih Cagatay and Kalfaoglu, Muhammet Esat},
+  journal = {arXiv preprint arXiv:2606.03748},
+  year    = {2026},
+  doi     = {10.48550/arXiv.2606.03748},
+  note    = {Checked 2026-10-27: arXiv abstract page; Ultralytics' preferred citation in CITATION.cff. Describes YOLOE-26 (our open-vocabulary model, YOLOE-26s text prompt). Preprint, not peer reviewed}
+}
+
+@inproceedings{wang2025yoloe,
+  title     = {{YOLOE}: Real-Time Seeing Anything},
+  author    = {Wang, Ao and Liu, Lihao and Chen, Hui and Lin, Zijia and Han, Jungong and Ding, Guiguang},
+  booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  pages     = {24591--24602},
+  year      = {2025},
+  note      = {Checked 2026-10-27: CVF Open Access ICCV 2025; arXiv 2503.07465. The YOLOE method (text, visual and prompt-free prompts)}
+}
+
+@inproceedings{cheng2024yoloworld,
+  title     = {{YOLO-World}: Real-Time Open-Vocabulary Object Detection},
+  author    = {Cheng, Tianheng and Song, Lin and Ge, Yixiao and Liu, Wenyu and Wang, Xinggang and Shan, Ying},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {16901--16911},
+  year      = {2024},
+  doi       = {10.1109/CVPR52733.2024.01599},
+  note      = {Checked 2026-10-27: CVF Open Access CVPR 2024 (pages); DOI from mlanthology. Compared in EXP-06}
+}
+
+% ── Speech and language ─────────────────────────────────────────────────────
 
 @inproceedings{radford2023whisper,
   title     = {Robust Speech Recognition via Large-Scale Weak Supervision},
   author    = {Radford, Alec and Kim, Jong Wook and Xu, Tao and Brockman, Greg and McLeavey, Christine and Sutskever, Ilya},
-  booktitle = {International Conference on Machine Learning (ICML)},
+  booktitle = {Proceedings of the 40th International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {202},
+  pages     = {28492--28518},
+  publisher = {PMLR},
   year      = {2023},
-  note      = {VERIFY}
+  note      = {Checked 2026-10-27: PMLR v202 radford23a}
+}
+
+@software{systran_fasterwhisper,
+  title   = {faster-whisper: Faster {Whisper} transcription with {CTranslate2}},
+  author  = {{SYSTRAN}},
+  url     = {https://github.com/SYSTRAN/faster-whisper},
+  license = {MIT},
+  urldate = {2026-10-27},
+  note    = {Checked 2026-10-27: repository page; it gives no preferred citation. Runtime for our on-device Whisper (large-v3, int8\_float16 on GPU, int8 on CPU)}
 }
 
 @software{honnibal2020spacy,
@@ -54,12 +121,149 @@
   author  = {Honnibal, Matthew and Montani, Ines and Van Landeghem, Sofie and Boyd, Adriane},
   year    = {2020},
   doi     = {10.5281/zenodo.1212303},
-  note    = {VERIFY — project used spaCy 3.8 with en_core_web_sm}
+  note    = {Checked 2026-10-27: the DOI is Zenodo's concept DOI for all spaCy releases (resolves to the latest release). The project used spaCy 3.8 with en\_core\_web\_sm; state the version in the text}
 }
 
 @misc{sarvam_saaras_v3,
-  title  = {Saaras v3 speech-to-text translation model},
-  author = {{Sarvam AI}},
-  url    = {https://www.sarvam.ai/},
-  note   = {VERIFY — cite per Sarvam's documentation; accessed 2026-09}
+  title        = {Saaras v3: speech recognition and speech-to-English translation},
+  author       = {{Sarvam AI}},
+  howpublished = {API documentation, \url{https://docs.sarvam.ai/api-reference-docs/getting-started/models/saaras}},
+  urldate      = {2026-10-27},
+  note         = {Checked 2026-10-27: Sarvam docs. Model id saaras:v3, mode "translate" on the /speech-to-text endpoint; 22 Indian languages + English. Used as the cloud baseline in EXP-08 (run 2026-10-27). No paper to cite; give the access date}
+}
+
+% ── Related work: assistive vision for blind and low-vision people ──────────
+% Added 2026-10-27. Fields confirmed from the source named in each note;
+% fields marked VERIFY were typed from memory and still need checking.
+
+@inproceedings{bigham2010vizwiz,
+  title     = {{VizWiz}: Nearly Real-Time Answers to Visual Questions},
+  author    = {Bigham, Jeffrey P. and Jayant, Chandrika and Ji, Hanjie and Little, Greg and Miller, Andrew and Miller, Robert C. and Miller, Robin and Tatarowicz, Aubrey and White, Brandyn and White, Samual and Yeh, Tom},
+  booktitle = {Proceedings of the 23rd Annual ACM Symposium on User Interface Software and Technology (UIST)},
+  pages     = {333--342},
+  year      = {2010},
+  doi       = {10.1145/1866029.1866080},
+  note      = {Pages and DOI checked 2026-10-27 (UIST archive, UCF STARS). Authors: VERIFY (from memory). Not the W4A 2010 paper of the same title}
+}
+
+@inproceedings{gurari2018vizwiz,
+  title     = {{VizWiz} Grand Challenge: Answering Visual Questions from Blind People},
+  author    = {Gurari, Danna and Li, Qing and Stangl, Abigale J. and Guo, Anhong and Lin, Chi and Grauman, Kristen and Luo, Jiebo and Bigham, Jeffrey P.},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2018},
+  doi       = {10.1109/CVPR.2018.00380},
+  note      = {DOI checked 2026-10-27 (mlanthology); arXiv 1802.08218. Authors and pages: VERIFY}
+}
+
+@inproceedings{kacorri2017teachable,
+  title     = {People with Visual Impairment Training Personal Object Recognizers: Feasibility and Challenges},
+  author    = {Kacorri, Hernisa and Kitani, Kris M. and Bigham, Jeffrey P. and Asakawa, Chieko},
+  booktitle = {Proceedings of the 2017 CHI Conference on Human Factors in Computing Systems (CHI)},
+  pages     = {5839--5849},
+  year      = {2017},
+  note      = {Checked 2026-10-27: CMU Robotics Institute page and author PDF. DOI: VERIFY}
+}
+
+@inproceedings{massiceti2021orbit,
+  title     = {{ORBIT}: A Real-World Few-Shot Dataset for Teachable Object Recognition},
+  author    = {Massiceti, Daniela and Zintgraf, Luisa and Bronskill, John and Theodorou, Lida and Harris, Matthew Tobias and Cutrell, Edward and Morrison, Cecily and Hofmann, Katja and Stumpf, Simone},
+  booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+  year      = {2021},
+  doi       = {10.1109/ICCV48922.2021.01064},
+  note      = {Title, venue and DOI checked 2026-10-27 (CVF Open Access, Microsoft Research). Authors and pages: VERIFY}
+}
+
+@inproceedings{morrison2023findmythings,
+  title     = {Understanding Personalized Accessibility through Teachable {AI}: Designing and Evaluating {Find My Things} for People who are Blind or Low Vision},
+  author    = {Morrison, Cecily and Grayson, Martin and Marques, Rita Faia and Massiceti, Daniela and Longden, Camilla and Wen, Linda and Cutrell, Edward},
+  booktitle = {Proceedings of the 25th International ACM SIGACCESS Conference on Computers and Accessibility (ASSETS)},
+  year      = {2023},
+  doi       = {10.1145/3597638.3608395},
+  note      = {Checked 2026-10-27: title and authors from the paper's first page (Microsoft Research PDF); DOI from Microsoft Research. Article number: VERIFY}
+}
+
+@inproceedings{wen2024findmythings,
+  title     = {{Find My Things}: Personalized Accessibility through Teachable {AI} for People who are Blind or Low Vision},
+  author    = {Wen, Linda Yilin and Morrison, Cecily and Grayson, Martin and Marques, Rita Faia and Massiceti, Daniela and Longden, Camilla and Cutrell, Edward},
+  booktitle = {Extended Abstracts of the CHI Conference on Human Factors in Computing Systems (CHI EA)},
+  publisher = {ACM},
+  address   = {Honolulu, HI, USA},
+  year      = {2024},
+  doi       = {10.1145/3613905.3648641},
+  note      = {Checked 2026-10-27 against the paper's ACM reference block (6 pages). Interactivity / extended abstract, not a full paper}
+}
+
+@misc{sridhar2025navisense,
+  title         = {{NaviSense}: A Multimodal Assistive Mobile application for Object Retrieval by Persons with Visual Impairment},
+  author        = {Sridhar, Ajay Narayanan and Qiao, Fuli and Troncoso Aldas, Nelson Daniel and Shi, Yanpei and Mahdavi, Mehrdad and Itti, Laurent and Narayanan, Vijaykrishnan},
+  year          = {2025},
+  eprint        = {2509.18672},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.HC},
+  note          = {Checked 2026-10-27: arXiv abstract page. Preprint, no venue listed}
+}
+
+@article{marquezcarpintero2026aiden,
+  title   = {{AIDEN}: Design and Pilot Study of an {AI} Assistant for the Visually Impaired},
+  author  = {Marquez-Carpintero, Luis and Gomez-Donoso, Francisco and Bauer, Zuria and Dominguez-Dager, Bessie and Belmonte-Baeza, Alvaro and Pina-Navarro, M{\'o}nica and Morillas-Espejo, Francisco and Escalona, Felix and Cazorla, Miguel},
+  journal = {IEEE Access},
+  volume  = {14},
+  pages   = {80406--80420},
+  year    = {2026},
+  note    = {Checked 2026-10-27: arXiv 2511.06080 (v4) journal reference. DOI: VERIFY}
+}
+
+@misc{liu2026robofind,
+  title         = {{RoboFind}: Multi-Agent Personalized Object Search for People Who Are Blind or Have Low Vision},
+  author        = {Liu, Ruiping and Quan, Shaofang and Yin, Qian and Zhang, Jingqi and Zheng, Junwei and Chen, Yufan and Wen, Di and Fan, Weijia and Yang, Kailun and Sarfraz, M. Saquib and Asfour, Tamim and Peng, Kunyu and Stiefelhagen, Rainer},
+  year          = {2026},
+  eprint        = {2609.20330},
+  archivePrefix = {arXiv},
+  note          = {Checked 2026-10-27: arXiv abstract page (v2, 2026-09-18). Preprint; robot-based search}
+}
+
+@misc{microsoft_seeingai_findmythings,
+  title        = {{Find My Things}: New teachable {AI} tool helps blind and low-vision people locate lost personal items},
+  author       = {{Microsoft Research}},
+  howpublished = {\url{https://www.microsoft.com/en-us/research/story/find-my-things/}},
+  urldate      = {2026-10-27},
+  note         = {Checked 2026-10-27. Seeing AI feature; on-device personal model from four videos}
+}
+
+@misc{google_lookout,
+  title        = {Use {Lookout} to explore your surroundings},
+  author       = {{Google}},
+  howpublished = {Android Accessibility Help, \url{https://support.google.com/accessibility/android/answer/9031274}},
+  urldate      = {2026-10-27},
+  note         = {Checked 2026-10-27. Find mode (beta, 2024): 7 object categories, direction and distance cues. Launch: Google blog, May 2018. No published paper found}
+}
+
+@misc{bemyeyes_bemyai,
+  title        = {Announcing {Be My AI}},
+  author       = {{Be My Eyes}},
+  howpublished = {\url{https://bemyeyes.com/blog/announcing-be-my-ai}},
+  urldate      = {2026-10-27},
+  note         = {Checked 2026-10-27. GPT-4-based visual assistant (announced March 2023 as "Virtual Volunteer"); cloud service}
+}
+
+% ── Related work: speech recognition for Indian languages ───────────────────
+
+@inproceedings{bhogale2023vistaar,
+  title     = {{Vistaar}: Diverse Benchmarks and Training Sets for Indian Language {ASR}},
+  author    = {Bhogale, Kaushal and Sundaresan, Sai and Raman, Abhigyan and Javed, Tahir and Khapra, Mitesh M. and Kumar, Pratyush},
+  booktitle = {Proc. Interspeech 2023},
+  pages     = {4384--4388},
+  year      = {2023},
+  doi       = {10.21437/Interspeech.2023-2589},
+  note      = {Checked 2026-10-27: ISCA archive. IndicWhisper (Whisper fine-tuned on 10.7k h, 12 languages)}
+}
+
+@inproceedings{javed2024indicvoices,
+  title     = {{IndicVoices}: Towards building an Inclusive Multilingual Speech Dataset for {Indian} Languages},
+  author    = {Javed, Tahir and Nawale, Janki and George, Eldho and Joshi, Sakshi and Bhogale, Kaushal and Mehendale, Deovrat and Sethi, Ishvinder and Ananthanarayanan, Aparna and Faquih, Hafsah and Palit, Pratiti and Ravishankar, Sneha and Sukumaran, Saranya and Panchagnula, Tripura and Murali, Sunjay and Gandhi, Kunal and R, Ambujavalli and M, Manickam and Vaijayanthi, C and Karunganni, Krishnan and Kumar, Pratyush and Khapra, Mitesh},
+  booktitle = {Findings of the Association for Computational Linguistics: ACL 2024},
+  pages     = {10740--10782},
+  year      = {2024},
+  doi       = {10.18653/v1/2024.findings-acl.639},
+  note      = {Checked 2026-10-27: ACL Anthology BibTeX. 7,348 h, 22 languages; IndicASR}
 }

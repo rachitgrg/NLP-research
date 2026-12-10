@@ -1,0 +1,42 @@
+{
+  "script": "module3_edge/edge_training/train_pico.py",
+  "arguments": {
+    "epochs": 100,
+    "resume": null,
+    "imgsz": 224,
+    "batch": 64,
+    "workers": 4,
+    "seed": 0,
+    "project": "D:\\NLP-Research\\module3_edge\\edge_training\\runs",
+    "name": "pico_a_49c_224_2026-11-07_run2",
+    "device": null,
+    "init_weights": "edge_training\\runs\\pico_a_49c_224_2026-11-07\\weights\\best.pt",
+    "patience": 30
+  },
+  "model_cfg": "module3_edge/edge_training/pico_a.yaml",
+  "data_yaml": "pico_data.yaml",
+  "dataset_build_report": "build_report_2026-11-07_100402.json",
+  "model_size": {
+    "params": 414228,
+    "gflops": 0.1957,
+    "gflops_224": 0.1957,
+    "imgsz": 224
+  },
+  "init_weights": {
+    "path": "edge_training\\runs\\pico_a_49c_224_2026-11-07\\weights\\best.pt",
+    "sha256": "57532d57603be4cb962f9b379dc3580b1d98bb2bba93138a983ecd5e73cc77b5",
+    "bytes": 1151109,
+    "params": 414228,
+    "checkpoint_epoch": -1,
+    "checkpoint_date": "2026-11-07T17:13:18.562327+05:30"
+  },
+  "started": "2026-11-07T23:41:39",
+  "git_commit": "9b81caa",
+  "versions": {
+    "python": "3.13.1",
+    "torch": "2.11.0+cu128",
+    "ultralytics": "8.4.172",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU"
+  }
+}

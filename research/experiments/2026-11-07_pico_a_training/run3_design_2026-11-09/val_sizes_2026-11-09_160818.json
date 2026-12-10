@@ -1,0 +1,51 @@
+{
+  "script": "module3_edge/edge_training/val_sizes.py",
+  "date": "2026-11-09T16:09:55",
+  "git_commit": "a9fc8dd",
+  "args": {
+    "weights": "edge_training\\runs\\pico_a_49c_224_2026-11-07_run2\\weights\\best.pt",
+    "sizes": "[224, 320]",
+    "rect_sizes": "[320]",
+    "batch": "32",
+    "device": "0",
+    "out": "..\\research\\experiments\\2026-11-07_pico_a_training\\run3_design_2026-11-09"
+  },
+  "weights_sha256": "1da2928a1fa247801b439724040f802f09787118a39e5684ad3a5b26ac009285",
+  "data": "yolo_val2017_edge49 (val2017, 49 EDGE_CLASSES, 5,000 images)",
+  "ultralytics_val_defaults": "conf 0.001, iou 0.7",
+  "versions": {
+    "python": "3.13.1",
+    "torch": "2.11.0+cu128",
+    "ultralytics": "8.4.172",
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU"
+  },
+  "overall": [
+    {
+      "setting": "224",
+      "imgsz": 224,
+      "rect": false,
+      "precision": 0.42824803358169994,
+      "recall": 0.17769506705306398,
+      "map50": 0.16947859470785587,
+      "map50_95": 0.10082354908203446
+    },
+    {
+      "setting": "320",
+      "imgsz": 320,
+      "rect": false,
+      "precision": 0.40669989325085515,
+      "recall": 0.20208747309074204,
+      "map50": 0.17912672789987039,
+      "map50_95": 0.10633805252159763
+    },
+    {
+      "setting": "320_rect",
+      "imgsz": 320,
+      "rect": true,
+      "precision": 0.4124858753977921,
+      "recall": 0.20345929289550094,
+      "map50": 0.17970917210972553,
+      "map50_95": 0.1054520264718717
+    }
+  ]
+}

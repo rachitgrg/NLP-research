@@ -15,6 +15,13 @@
 # The Hindi table was reviewed by a native speaker on 2026-10-27
 # (research/decisions.md D-17).
 # Unknown languages fall back to English.
+#
+# Phase 2 (module3_edge, WORK.md M8 step 4, added 2026-11-14): distance
+# buckets, "within reach", "distance unknown" and "can't search for this
+# yet", plus Hindi names for all 49 EDGE_CLASSES.  The new Hindi strings
+# were approved by the user (native speaker) on 2026-11-14; future drafts go
+# into HI_PENDING_REVIEW, which render_clips.py refuses to render.
+# Existing keys are unchanged.
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -39,6 +46,15 @@ PHRASES: dict[str, dict[str, str]] = {
         "obstacle_right":   "{Obs} on right. Step slightly left.",
         "ask_target":       "Please say what object you are looking for.",
         "looking_for":      "Looking for {obj}. Please hold camera steady and scan slowly.",
+        # Phase 2 (module3_edge): spoken after the direction, e.g. "Cup, left. About one metre."
+        "distance_within_reach":        "Within reach.",
+        "distance_half_metre":          "About half a metre.",
+        "distance_one_metre":           "About one metre.",
+        "distance_one_and_half_metres": "About one and a half metres.",
+        "distance_two_metres":          "About two metres.",
+        "distance_three_metres":        "Three metres or more.",
+        "distance_unknown":             "Distance unknown.",
+        "edge_unsupported":             "I can't search for {obj} yet.",
     },
     # Native-speaker reviewed 2026-10-27 (D-17).  Phrased so that no verb
     # agrees with the object: Hindi nouns have gender (बोतल f., फ़ोन m.)
@@ -60,6 +76,15 @@ PHRASES: dict[str, dict[str, str]] = {
         "obstacle_right":   "दाईं ओर {obs} है। थोड़ा बाईं ओर हटिए।",
         "ask_target":       "बताइए, आप क्या ढूँढ रहे हैं?",
         "looking_for":      "{obj} ढूँढ रहे हैं। कैमरा स्थिर रखिए और धीरे-धीरे घुमाइए।",
+        # Added 2026-11-14, approved by the user (native speaker) on 2026-11-14.
+        "distance_within_reach":        "हाथ की पहुँच में।",
+        "distance_half_metre":          "लगभग आधा मीटर।",
+        "distance_one_metre":           "लगभग एक मीटर।",
+        "distance_one_and_half_metres": "लगभग डेढ़ मीटर।",
+        "distance_two_metres":          "लगभग दो मीटर।",
+        "distance_three_metres":        "तीन मीटर या उससे ज़्यादा।",
+        "distance_unknown":             "दूरी पता नहीं।",
+        "edge_unsupported":             "{obj} की खोज अभी संभव नहीं।",
     },
 }
 
@@ -72,8 +97,20 @@ OBJECT_NAMES: dict[str, dict[str, str]] = {
         "glasses": "चश्मा", "wallet": "पर्स", "medicine": "दवाई", "charger": "चार्जर",
         "person": "कोई व्यक्ति", "chair": "कुर्सी", "dining table": "मेज़", "couch": "सोफ़ा",
         "bed": "बिस्तर", "bench": "बेंच", "refrigerator": "फ्रिज", "toilet": "टॉयलेट",
+        # Added 2026-11-14 (rest of the 49 EDGE_CLASSES), approved by the user on 2026-11-14.
+        "cat": "बिल्ली", "dog": "कुत्ता", "handbag": "हैंडबैग", "tie": "टाई", "wine glass": "गिलास",
+        "fork": "काँटा", "knife": "चाकू", "spoon": "चम्मच", "banana": "केला", "apple": "सेब",
+        "sandwich": "सैंडविच", "orange": "संतरा", "broccoli": "ब्रोकली", "carrot": "गाजर", "hot dog": "हॉट डॉग",
+        "pizza": "पिज़्ज़ा", "donut": "डोनट", "cake": "केक", "potted plant": "गमला", "mouse": "माउस",
+        "remote": "रिमोट", "keyboard": "कीबोर्ड", "microwave": "माइक्रोवेव", "oven": "ओवन", "toaster": "टोस्टर",
+        "sink": "सिंक", "clock": "दीवार घड़ी", "vase": "फूलदान", "scissors": "कैंची", "teddy bear": "टेडी बियर",
+        "hair drier": "हेयर ड्रायर", "toothbrush": "टूथब्रश",
     },
 }
+
+# Hindi entries a native speaker has not reviewed yet (phrase keys and "obj:<name>").
+# The 2026-11-14 additions were approved by the user (native speaker) on 2026-11-14.
+HI_PENDING_REVIEW: frozenset[str] = frozenset()
 
 
 def base_language(language: str | None) -> str:
@@ -88,15 +125,27 @@ def object_name(name: str, language: str = DEFAULT_LANGUAGE) -> str:
     return OBJECT_NAMES.get(base_language(language), {}).get(name, name)
 
 
+# Languages the recogniser reports that are answered with another table.
+# Whisper large-v3 labels 21 of 60 Hindi clips as Urdu when it detects the
+# language itself (EXP-08, claim C23); spoken Hindi and Urdu are close, so
+# a Hindustani speaker gets Hindi replies instead of the English fallback.
+REPLY_ALIASES: dict[str, str] = {"ur": "hi"}
+
+
 def choose_reply_language(spoken: str | None, voices: set[str], setting: str = "auto") -> str:
     """
     Language for spoken replies.
 
-    ``setting`` "auto" follows ``spoken`` (the recogniser's language code);
-    any other code is used as is.  Either way the language needs a phrase
-    table here and an installed voice (``voices``), else English.
+    ``setting`` "auto" follows ``spoken`` (the recogniser's language code,
+    mapped through REPLY_ALIASES); any other code is used as is.  Either
+    way the language needs a phrase table here and an installed voice
+    (``voices``), else English.
     """
-    wanted = spoken if setting in ("", "auto") else setting
+    if setting in ("", "auto"):
+        code = (spoken or "").split("-")[0].strip().lower()
+        wanted = REPLY_ALIASES.get(code, code)
+    else:
+        wanted = setting
     lang = base_language(wanted)
     return lang if lang in voices else DEFAULT_LANGUAGE
 

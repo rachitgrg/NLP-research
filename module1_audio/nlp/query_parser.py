@@ -4,6 +4,8 @@
 # Rule-based intent, object, and attribute extraction.
 # ─────────────────────────────────────────────────────────────
 
+import re
+
 import spacy
 from nlp.keyword_extractor import extract_keywords
 
@@ -16,18 +18,23 @@ SIZES = {"small", "big", "large", "tiny", "huge"}
 POSITIONS = {"left", "right", "front", "behind", "near", "far"}
 
 
+def _contains_phrase(text_lower: str, phrase: str) -> bool:
+    """Match a keyword or multi-word phrase on word boundaries (avoid substring hits like 'color' in 'multicolored')."""
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text_lower) is not None
+
+
 def get_intent(text_lower: str) -> str:
-    """Determine the user's intent using simple rule-based keyword matching."""
-    if any(word in text_lower for word in ["where", "find", "locate", "search"]):
+    """Determine the user's intent using simple rule-based word-boundary matching."""
+    if any(_contains_phrase(text_lower, word) for word in ["where", "find", "locate", "search"]):
         return "find_object"
     
-    if any(word in text_lower for word in ["describe", "color", "size"]):
+    if any(_contains_phrase(text_lower, word) for word in ["describe", "color", "size"]):
         return "describe_object"
         
-    if any(word in text_lower for word in ["what is", "identify", "what's"]):
+    if any(_contains_phrase(text_lower, word) for word in ["what is", "identify", "what's"]):
         return "identify_object"
         
-    if any(word in text_lower for word in ["tell me", "about"]):
+    if any(_contains_phrase(text_lower, word) for word in ["tell me", "about"]):
         return "general_question"
         
     return "unknown"
@@ -46,10 +53,7 @@ def parse_query(nlp_model: spacy.Language, text: str) -> dict:
     # Also ignore generic attribute property names ("color", "size", "position")
     ignore_as_object = POSITIONS | COLORS | SIZES | {"color", "size", "position", "shape"}
     if main_object in ignore_as_object:
-        for kw in reversed(keywords):
-            if kw not in ignore_as_object:
-                main_object = kw
-                break
+        main_object = next((kw for kw in reversed(keywords) if kw not in ignore_as_object), None)
     
     # 2. Determine intent
     text_lower = text.lower()

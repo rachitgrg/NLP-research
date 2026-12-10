@@ -1,0 +1,175 @@
+{
+  "script": "module3_edge/edge_bench/detection_distance.py",
+  "date": "2026-11-12T15:12:18",
+  "pico_weights": "D:\\NLP-Research\\module3_edge\\edge_training\\runs\\pico_a_r3_49c_320_2026-11-09\\weights\\best.pt",
+  "conf": 0.1,
+  "near_m": 2.0,
+  "distance_model": "2026-11-10_000949_plain",
+  "distance_method": "plain MLP, close-range guard 'prior'",
+  "nyu": "NYU-Edge v1 test, 49-class instances, IoU >= 0.5 one-to-one",
+  "owncheck": "OwnCheck v1 object frames",
+  "common_matched_instances": 538,
+  "summary": {
+    "pico_224": {
+      "nyu_rate_le_2m": 0.34243902439024393,
+      "nyu_rate_all": 0.2602189781021898,
+      "nyu_matched": 713,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.35185185185185186,
+      "owncheck_placements_found": 10,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P07",
+        "P12",
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P22",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "pico_320": {
+      "nyu_rate_le_2m": 0.43317073170731707,
+      "nyu_rate_all": 0.33795620437956203,
+      "nyu_matched": 926,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.3872053872053872,
+      "owncheck_placements_found": 12,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P22",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "yolo26n_224": {
+      "nyu_rate_le_2m": 0.43902439024390244,
+      "nyu_rate_all": 0.3251824817518248,
+      "nyu_matched": 891,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.398989898989899,
+      "owncheck_placements_found": 13,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P06",
+        "P07",
+        "P12",
+        "P13",
+        "P14",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "yolo26n_320": {
+      "nyu_rate_le_2m": 0.526829268292683,
+      "nyu_rate_all": 0.41605839416058393,
+      "nyu_matched": 1140,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.6178451178451179,
+      "owncheck_placements_found": 18,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P12",
+        "P13",
+        "P14",
+        "P20",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "yolo26n_640": {
+      "nyu_rate_le_2m": 0.6068292682926829,
+      "nyu_rate_all": 0.5291970802919708,
+      "nyu_matched": 1450,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.9393939393939394,
+      "owncheck_placements_found": 28,
+      "owncheck_all_4_objects_found_le_2m": true,
+      "owncheck_missed_placements": []
+    },
+    "yolov8n_640": {
+      "nyu_rate_le_2m": 0.6117073170731707,
+      "nyu_rate_all": 0.5255474452554745,
+      "nyu_matched": 1440,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.8636363636363636,
+      "owncheck_placements_found": 26,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P15",
+        "P23"
+      ]
+    },
+    "ssdlite320": {
+      "nyu_rate_le_2m": 0.5521951219512196,
+      "nyu_rate_all": 0.45985401459854014,
+      "nyu_matched": 1260,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.6767676767676768,
+      "owncheck_placements_found": 19,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P12",
+        "P13",
+        "P14",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "frcnn_r50_v2": {
+      "nyu_rate_le_2m": 0.7980487804878049,
+      "nyu_rate_all": 0.7613138686131387,
+      "nyu_matched": 2086,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.9983164983164983,
+      "owncheck_placements_found": 28,
+      "owncheck_all_4_objects_found_le_2m": true,
+      "owncheck_missed_placements": []
+    }
+  },
+  "files": {
+    "detection_rate_nyu": "detection_rate_nyu_conf0.1_2026-11-12_151218.csv",
+    "detection_owncheck": "detection_owncheck_conf0.1_2026-11-12_151218.csv",
+    "detection_distance": "detection_distance_conf0.1_2026-11-12_151218.csv"
+  }
+}

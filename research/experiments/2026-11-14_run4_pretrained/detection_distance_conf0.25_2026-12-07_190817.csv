@@ -1,0 +1,4 @@
+model,set,subset,n,mae_b2_m,mae_ours_m
+r4a_320,nyu_test,own_matches,914,0.8764139610448782,0.52195817029473
+r4a_320,owncheck_frames,own_matches,258,0.26739418779607993,0.32084227188136966
+r4a_320,nyu_test,matched_by_all_models,914,0.8764139610448782,0.52195817029473

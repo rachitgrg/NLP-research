@@ -1,0 +1,31 @@
+{
+  "what": "pico-A (edge_training/pico_a.yaml, scale n = [0.33, 0.125, 512]) size by number of classes",
+  "method": "ultralytics DetectionModel(cfg, nc); params = get_num_params; GFLOPs = ultralytics get_flops (THOP, 2 x MACs)",
+  "date": "2026-11-07T10:07:22",
+  "git_commit": "77024bb",
+  "versions": {
+    "python": "3.13.1",
+    "torch": "2.11.0+cu128",
+    "ultralytics": "8.4.172"
+  },
+  "rows": [
+    {
+      "nc": 15,
+      "params": 387266,
+      "gflops_224": 0.1779,
+      "gflops_320": 0.364
+    },
+    {
+      "nc": 49,
+      "params": 414228,
+      "gflops_224": 0.1957,
+      "gflops_320": 0.4004
+    },
+    {
+      "nc": 80,
+      "params": 475112,
+      "gflops_224": 0.2364,
+      "gflops_320": 0.4834
+    }
+  ]
+}

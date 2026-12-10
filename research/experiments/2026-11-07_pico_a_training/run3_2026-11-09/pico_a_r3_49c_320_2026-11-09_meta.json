@@ -1,0 +1,38 @@
+{
+  "script": "module3_edge/edge_training/train_pico.py",
+  "arguments": {
+    "epochs": 250,
+    "resume": null,
+    "config": "pico_a_r3",
+    "train_set": "coco2017train",
+    "imgsz": 320,
+    "batch": 64,
+    "workers": 4,
+    "seed": 0,
+    "project": "D:\\NLP-Research\\module3_edge\\edge_training\\runs",
+    "name": "pico_a_r3_49c_320_2026-11-09",
+    "device": null,
+    "init_weights": null,
+    "patience": 50
+  },
+  "model_cfg": "module3_edge/edge_training/pico_a_r3.yaml",
+  "data_yaml": "pico_data_run3.yaml",
+  "train_set": "coco2017train (yolo_coco2017train_edge49/images/train)",
+  "dataset_build_report": "build_report_run3_2026-11-09_230253.json",
+  "model_size": {
+    "params": 709492,
+    "gflops": 0.4643,
+    "gflops_224": 0.2266,
+    "imgsz": 320
+  },
+  "init_weights": null,
+  "started": "2026-11-09T23:40:10",
+  "git_commit": "a9fc8dd",
+  "versions": {
+    "python": "3.13.1",
+    "torch": "2.11.0+cu128",
+    "ultralytics": "8.4.172",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU"
+  }
+}

@@ -1,0 +1,4 @@
+model,set,subset,n,mae_b2_m,mae_ours_m
+frcnn_mnv3_320,nyu_test,own_matches,1115,0.801674059872929,0.5024379141030325
+frcnn_mnv3_320,owncheck_frames,own_matches,370,0.6407259309170446,0.4325241024654491
+frcnn_mnv3_320,nyu_test,matched_by_all_models,1115,0.801674059872929,0.5024379141030325

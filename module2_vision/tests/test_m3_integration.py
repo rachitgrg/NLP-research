@@ -7,7 +7,7 @@
 # plus additional integration tests for the Module 1 bridge.
 #
 # No camera, no YOLO model, no GPU required.
-# No Sarvam API calls made — Module 1 integration is tested
+# No speech model is loaded — Module 1 integration is tested
 # via the extract_target_from_module1() mapper only.
 #
 # Test inventory
@@ -373,7 +373,7 @@ class TestFullPipelineFlow:
         Module 1 translates to English and extracts object='watch'.
         Expected: unsupported_class (watch not in COCO-80), state=SEARCHING.
         """
-        # Module 1 output (translated by Sarvam AI)
+        # Module 1 output (translated by Whisper)
         m1_result = self._m1_result(obj="watch", language="hi-IN")
 
         # M3 bridge

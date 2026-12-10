@@ -1,0 +1,37 @@
+{
+  "script": "module3_edge/edge_bench/profile_models.py",
+  "date": "2026-12-07T01:08:08",
+  "pico_weights": "",
+  "latency_measured": true,
+  "gpu_busy_during_latency": true,
+  "gpu_processes": [
+    "26928, C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "23896, C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
+    "2072, [Insufficient Permissions]"
+  ],
+  "flops_convention": "torch FlopCounterMode, 2 FLOPs per multiply-add, GFLOPs = FLOPs / 1e9",
+  "latency_method": "batch 1, 10 warm-up, median of 50; CPU torch.set_num_threads(1)",
+  "machine": {
+    "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+    "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU"
+  },
+  "versions": {
+    "python": "3.13.1",
+    "torch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "ultralytics": "8.4.172"
+  },
+  "rows": [
+    {
+      "model": "r4a_320",
+      "input_hw": "256x320",
+      "params": 2384391,
+      "gflops": 1.0526,
+      "fp32_mb": 9.59,
+      "cpu1t_forward_ms": 20.16,
+      "cpu1t_end_to_end_ms": 22.47,
+      "gpu_forward_ms": 10.12,
+      "gpu_end_to_end_ms": 12.69
+    }
+  ]
+}

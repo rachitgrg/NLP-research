@@ -4,7 +4,7 @@ from __future__ import annotations
 # ─────────────────────────────────────────────────────────────
 # Module 1 – Hearing & Understanding
 # WhisperTranscriber: offline speech → English with faster-whisper
-# (task="translate"), the on-device replacement for Sarvam (R9).
+# (task="translate"), the on-device recogniser (R9).
 #
 # Same interface as SarvamTranscriber:
 #     transcribe(audio_path) → {"text": English text, "language": code}

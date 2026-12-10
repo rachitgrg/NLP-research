@@ -1,5 +1,7 @@
 # EXP-10 · Edge feasibility: the pipeline without a GPU (roadmap R9, Phase 5)
 
+> **2026-11-07 (D-23):** the trial tools named below (`tools/openvocab_benchmark.py`, `tools/openvocab_trials.py`, `tools/detection_trials.py`) and the rejected weights (`yolov8s-worldv2.pt`, `clip/`, `yoloe-26*-seg-pf.pt`) were removed from the working tree; the tools are kept at tag `v1-offline-laptop`. The results here are unchanged.
+
 **Status (2026-10-27): speech part complete.** Detector speed on CPU (2026-10-23) and every Whisper size on CPU on the 120 EXP-08 clips (2026-10-27) are done. Not done: peak memory, and the optional ONNX/INT8 export (needs an install approval).
 
 | | |

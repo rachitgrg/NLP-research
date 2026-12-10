@@ -37,7 +37,8 @@ def normalize():
 def test_parse_backend_specs():
     assert parse_backend("whisper:large-v3+hint") == {
         "name": "whisper:large-v3+hint", "backend": "whisper", "model_size": "large-v3", "hint": True}
-    assert parse_backend("sarvam")["model_size"] is None
+    with pytest.raises(ValueError):
+        parse_backend("sarvam")      # cloud backend removed (D-23)
     with pytest.raises(ValueError):
         parse_backend("whisper")
     with pytest.raises(ValueError):

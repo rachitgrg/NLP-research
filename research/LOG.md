@@ -4,6 +4,326 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 
 ---
 
+## 2026-12-07 — Post-manuscript gap remediation & rigor verification (`M1`–`M8`, `M10`, `R1`–`R2`, `F1`–`F2`)
+- **Batch 2 CPU verification (`module3_edge/edge_distance/rigor_checks.py`, `experiments/2026-12-07_rigor_verification/rigor_verification_2026-12-07_203649.{json,md}`):**
+  - **Bootstrap CIs (`B = 2,000`, clustered by image/placement):** `EXP-20 r4a` (`5,265` params) lowers NYU-49 MAE by `-0.107` to `-0.119 m` (`[-0.139, -0.085]` CI) vs `M5`, and by `-0.114` to `-0.137 m` (`[-0.165, -0.084]` CI) on matched `r4a` boxes (`n = 900`); on `OwnCheck n = 28`, CIs are wide (`[-0.150, +0.017]` across seeds).
+  - **Capacity-matched `M5` (`17->63->63->1`, `5,230` params, 3 seeds):** `0.543–0.552 m` (NYU-49), `0.488–0.506 m` (`r4a` matched), `0.473–0.560 m` (`OwnCheck`) — parameter count alone does not reproduce `EXP-20`'s gain.
+  - **`EXP-20 r4a` LOCO & Class Probe:** Held-out `EXP-20` beats `B2` on **16/16** classes (`tv`: `0.454 -> 0.357 m`), while a linear probe predicts the 49 classes from frozen neck features at **0.708** top-1 (**0.925** top-5 vs `0.242` majority baseline).
+  - **17-feature tabular controls (`M6`):** `M5` beats `Ridge-17` on all sets (`0.544 vs 0.572 m` NYU-49; `0.511 vs 0.593 m` OwnCheck); `DirectMLP` (no pinhole anchor) matches `M5` on NYU (`0.544 m`) and reaches `0.442 m` on `OwnCheck n = 28`, while `<0.75 m` reachability (`Reach F1 = 0.571`) stays driven by `B2`.
+  - **Audits (`M1`, `M4`, `M7`):** Analytical M55 budget (`82,320` int8 logit checks, `120.0 KiB` feature map buffer, `12,288` adds per `10%` box); `r4a` int8 NYU $\le 2\text{ m}$ `418/1025 = 0.408` vs stock `408/1025 = 0.398` (`p = 0.652`, parity); `EXP-08` Wilson CIs + McNemar `p_adj = 0.094` (`10/49` closed-class prompt coverage).
+- **Provenance & number checks (`F1`, `M5`):** Generated `research/results/PROVENANCE_2026-12-07.{md,json}` (`30` canonical files with SHA-256 hashes + superseded list) and upgraded `check_numbers.py` for `.tex` + `--check-ratios`.
+- **Manuscript, BibTeX & Repo (`M1`–`M8`, `M10`, `R1`–`R2`, `F2`):** Revised `paper/2026-12_tinyreach_v2/main.tex` (abstract $\le 220$ words, compile-feasibility framing, `12/12` smoke test qualified, split Table III, fixed `914/2740 = 0.334` and `1234/2740 = 0.450` vs $\le 2\text{ m}$ `0.426`/`0.544`, removed internal IDs, scaffolded `Statements and Declarations` for user inputs); updated `references.bib` for `IEEEtran.bst`; rewrote root `README.md` for Phase 2 and added `CITATION.cff`.
+
+## 2026-12-07 — Phase 2 completion pass: finished 200-epoch `Run 4a` M6/M7, `EXP-20` (`3/3` OwnCheck seeds beat M5), live `EXP-17` (`12/12`), tables 12–15 & paper (`C31–C34`, `D-30`)
+- **Final `r4a` (`200/200` epochs, ep 197 `best.pt`, val `mAP50-95 = 0.2634` / `mAP50 = 0.3853`):** M6 `val2017-49` `mAP50 = 0.3785 / mAP50-95 = 0.2579 / R@0.25 = 0.394`, `18.03 ms` 1-t CPU e2e, `0.426` NYU `<= 2 m` (`0.544 @ 0.10`, `19/28` OwnCheck `@ 0.10`). M7 `.venv-chip` Vela `112.9 ms` (`2,327.4 KiB` Flash) plain / `112.8 ms` (`112.76 ms`) with `feat_p3` + `feat_p4`, `0 CPU ops`; board-path int8 `0.2410` mAP50-95, **`0.408` NYU `<= 2 m`** (beats stock `yolo26n` `0.398`). `Run 4b` distillation stopped after ep 1 (~27 h full) and deferred as optional.
+- **`EXP-20` on finished 200-epoch `r4a` (`features_2026-12-07_174608`, `5,265` params, 3 seeds):** NYU-49 (`n = 2,740`) `0.426–0.437 m` (`0.402–0.412 m` unguarded; `AbsRel 0.195–0.200`, `δ<1.25 = 0.683–0.703`); real `r4a` NYU boxes (`n = 900`) **`0.356–0.379 m`** (`0.326–0.350 m` unguarded; `δ<1.25 = 0.703–0.741`); **all 3/3 seeds beat `M5` on `OwnCheck v1` (`0.422 / 0.456 / 0.477 m` placements vs `0.511 m`; `0.412 / 0.445 / 0.469 m` frames vs `0.501 m`)**. Vela `0.061 ms`, `0.3 KiB` SRAM, `5.9 KiB` Flash, `0 CPU ops`; int8 NYU `0.437 -> 0.440 m`, OwnCheck `0.422 -> 0.426 m`.
+- **`EXP-17` live 12-session offline run (`edge_pilot/run_exp17.py`, `target_conf = 0.15`, `D-30` `r4a` + feature head):** **`12 / 12` arrived & `guidance OK`** (`sessions_analysis_2026-12-07_190500.json`: median sighting `7.2 s`, arrival `32.3 s`, approx. arrival distance `0.25 m`, `max_event_bytes 38–65 B`). Logged `S03` `"cellphone"` open-vocab fallback, `ur -> hi` audio fallback on 5/6 Hindi runs, person-overlap drop motivating `target_conf = 0.15`, dim lighting, blurry webcam, hand-approximated arrival distances, and non-detection at ~2.0 m until moving closer.
+- **Tables, Figures & Manuscript:** Updated `generate_phase2_tables.py` / `generate_phase2_figures.py`, regenerated `table_12–15` (`523` numbers verified, `0` missing) and `fig_15–18, fig_20`, updated `claims_and_limitations.md` (`C31–C34`), `MENTOR_SUMMARY_2026-12-07.md`, and `paper/2026-12_tinyreach_v2/main.tex`.
+
+## 2026-11-14 — EXP-20: feature-aware distance head trained and evaluated (C30)
+- User asked for the CPU-only work while run 4a trains. `train_feature_head.py` on the pico-A r3 feature cache (`features_2026-11-14_203532`), CPU, GPU hidden; seeds 0, 1, 2 (seeds 1–2 added to check the seed-0 result); `eval_feature_head.py` for each.
+- **NYU-Edge v1 test-49 (n = 2,740, with guard):** MAE 0.544 m (M5) → 0.463 / 0.462 / 0.462 m; lower in every band from 0.75 m up.
+- **OwnCheck v1 (n = 28):** 0.511 m (M5) vs 0.556 / 0.493 / 0.507 m: no consistent difference (seed-dependent).
+- Reading: image features help on NYU's camera, not shown yet on ours. New claim C30 and limitation 16; README numbers pass `check_numbers.py` (56/56).
+- Not done: int8 export of the detector with feature outputs + head, and Vela (`.venv-chip`).
+- Record: `experiments/2026-11-14_distance_head/README.md`.
+
+## 2026-11-14 — Run 4a started (EXP-19)
+- User started `train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory --name r4a_yolo26n_ft49_320` at 21:02 (git `c6b994b`). Checked: GPU 92 %, 2.8 GB, pinned memory off in 4 modules. MuSGD lr0 0.01 (auto), ≈ 4.3 it/s.
+- Plan: ≈ 12–14 h now, then pause (Ctrl+C) and `resume` later.
+- **Correction:** the class layers do not start fresh. After the 612/708 tensor transfer, Ultralytics copies the class-logit rows by class name ("Remapped 49/49 cls head rows"), so the 49-class head starts from COCO's trained rows. The 2026-11-14 timing entry and the first EXP-19 README said otherwise; README corrected.
+- Record: `experiments/2026-11-14_run4_pretrained/README.md`.
+
+## 2026-11-14 — Run 4: `resume` added; epoch budget set once (200 / patience 50 suggested)
+- **User concern:** if 100 epochs prove too few, continuing costs another 50–60 epochs of recovery, as in run 2.
+- **Checked (Ultralytics 8.4.172 source):** a finished run's weights have the optimizer stripped, so it cannot be resumed; a new run from its `best.pt` gets a fresh optimizer, warm-up back to lr0 and a new LR schedule. EXP-12 run 2 shows the cost: mAP50-95 0.0899 → 0.0383 at epoch 3, back above 0.0899 only at epoch 67. Only an *interrupted* run (last.pt with optimizer) resumes exactly.
+- **Code:** `train_run4.py resume --name <run>` continues an interrupted run (same optimizer state, LR schedule, epochs; pinned memory stays off if the run had it off, read from its meta). `--epochs` now required only for finetune/distill. Tests: module3 196 → 199.
+- **Consequence:** choose the epoch ceiling once and let patience stop the run. Suggested for 4a: 200 epochs, patience 50 (same as run 3; ≤ 21 h). Note: with > 10,000 iterations `optimizer=auto` picks MuSGD lr0 0.01, not the AdamW of the 1-epoch timing test.
+
+## 2026-11-14 — Everything before training done (user: "complete all the work that involves your action")
+- **User decision:** Claude finishes every step that needs no training or testing; the user runs training and tests later.
+- **Checks:** run-4b dry-run with the timing-test weights as teacher (49 classes, names match; no training). Phase-2 tables 12–14 and fig_15–18, 20 regenerate into scratch; tables 15–16 and fig_19 are skipped until EXP-17/18 results exist.
+- **Prep outputs:**
+  - Clips (M8): `edge_voice/render_clips.py --languages en hi --hindi-approved`: 82 clips per language (en 2.06 MB / 64.4 s, Microsoft David; hi 2.46 MB / 76.7 s, Microsoft Hemant), 16 kHz mono, `edge_voice/clips/` (gitignored) + `clips_manifest.json`. Not yet checked by ear.
+  - Feature cache (EXP-20): `edge_distance/build_feature_cache.py --detector <pico-A r3 best.pt> --device cuda` → `edge_distance/runs/features_2026-11-14_203532/` (NYU 22,897 rows, OwnCheck 28, OwnCheck frames 558).
+  - Sheets (M9): `edge_pilot/make_sheets.py sessions` → `experiments/2026-11-14_end_to_end_edge/`; `make_sheets.py pilot --participants 6` → `experiments/2026-11-14_blindfolded_pilot/`.
+- **Records:** READMEs for EXP-17, EXP-18, EXP-19 (`experiments/2026-11-14_run4_pretrained/`, with the 5 timing attempts) and EXP-20; `paper_notes/outline.md` rewritten for the phase-2 paper (phase-1 outline kept as `outline_phase1_2026-10-27.md`); `REPRODUCIBILITY.md` §5 (phase 2); `paper_notes/todo.md` phase-2 section; `module3_edge/README.md` commands; index.
+- **Left for the user:** run 4a/4b, D-30, EXP-20 training, M8 live check by ear, EXP-17 sessions, EXP-18 pilot (ethics question first). Then Claude fills the READMEs, claims, tables, figures and mentor summary from the result files.
+
+## 2026-11-14 — Run-4a timing test, attempt 5: passed with pinned memory off
+- **Code:** `train_run4.py --no-pin-memory` (user approved) forces `pin_memory=False` in Ultralytics' detection train/val data loaders (Ultralytics has no setting; its validator pins memory while training). The run's meta file records the patched modules. Tests: module3 194 → 196, all pass.
+- Run `timing_r4a_nopin_2026-11-14` (`finetune --epochs 1 --workers 4 --no-pin-memory`): **finished without error.** Training 1,511 batches in 5 min 35 s (≈ 4.5 it/s; 5:22 with pinning in attempt 4, so ≈ 4 % slower), validation 40/40 batches in 15 s, whole epoch 0.107 h (6.4 min), 2.67 GB GPU memory.
+- **Estimate for run 4a:** ≈ 6.4 min per epoch → 100 epochs ≈ 10.7 h, 200 epochs ≈ 21 h (patience can stop it earlier).
+- After 1 epoch val2017-edge49 gave mAP50-95 0.208 (P 0.509, R 0.319, mAP50 0.316). **A timing check only, not a result.**
+- Log + weights: `module3_edge/edge_training/runs/timing_r4a_nopin_2026-11-14*` (gitignored).
+
+## 2026-11-14 — Run-4a timing test, attempt 4 (after restart): training epoch OK, validation crashed
+- After the user restarted the PC: 10.0 of 24.3 GB committed, 6.7 GB free RAM, GPU idle. Run `timing_r4a_w4c_2026-11-14` (`train_run4.py finetune --epochs 1 --workers 4`).
+- **Training epoch finished:** 1,511/1,511 batches in 5 min 22 s (≈ 4.7 it/s), 2.67 GB GPU memory. So a full epoch with validation is ≈ 6–6.5 min, and 200 epochs at most would take ≈ 20–22 h (patience 50 can stop it earlier). Estimate only.
+- **Validation crashed** at batch 8/40: `CUDA error: resource already mapped` in the data loader's pin-memory thread (Ultralytics' validator pins memory while training). Committed memory stayed ≈ 10.7 GB, so low memory does not explain this one. No GPU driver reset in the Windows System log. Same torch 2.11.0+cu128 / Ultralytics 8.4.172 as run 3, which did not hit this. Cause not verified; together with attempt 3 (`invalid resource handle`), this points to an intermittent CUDA host-memory mapping problem on this machine, not to the code.
+- No metrics from this attempt are results. Log: `module3_edge/edge_training/runs/timing_r4a_w4c_2026-11-14.log` (gitignored).
+
+## 2026-11-14 — Hindi phase-2 strings approved; run-4a timing test blocked by low system memory
+- **Hindi:** the user (native speaker) approved the 40 phase-2 Hindi strings (distance phrases, "can't search yet", 32 object names). `HI_PENDING_REVIEW` is now empty (`module2_vision/guidance/phrases.py`), so Hindi clips may be rendered. The Hindi-gate test now sets its own pending entries.
+- **Run-4a timing test** (user approved; `train_run4.py finetune --epochs 1`), two attempts, no result:
+  - Model setup worked: stock YOLO26n → 49 classes, "Transferred 612/708 items" (the class layers start fresh), AMP checks passed, optimizer auto → AdamW lr 0.000189.
+  - Attempt 1 (`timing_r4a_2026-11-14`, 4 workers): `MemoryError` while pickling the dataset into the Windows data-loader workers, before the first batch.
+  - Attempt 2 (`timing_r4a_w2_2026-11-14`, 2 workers): trained 407/1511 batches (≈ 3.2–4.8 it/s), then a worker could not allocate 300 KiB (`_ArrayMemoryError`).
+  - Cause: system commit memory. 18.7 of 23.3 GB committed with no training running (Windows Update service ≈ 4.1 GB, Steam, MySQL, others); free RAM 3–4.4 GB. Run 3 used the same data and 4 workers without this error. Not a code problem.
+  - Attempt 3 (`timing_r4a_w2b_2026-11-14`, 2 workers, after the user closed heavy apps; committed memory 17.4 of 23.3 GB, Windows Update still installing): failed at the first batch with `CUDA error: invalid resource handle` in the loss. A fresh CUDA check right after (matmul + index_put) worked, so the GPU is fine. Most likely the same low-memory state (the WDDM driver also needs system commit memory); not verified.
+  - Recommended next step (awaiting the user): restart after Windows Update finishes, then rerun with the usual 4 workers.
+  - Logs: `module3_edge/edge_training/runs/timing_r4a*_2026-11-14.log` (gitignored). No numbers from these attempts are results.
+
+## 2026-11-14 — All remaining code written and tested (M7b–M10), nothing run (user: "no training yet")
+- **User decision (2026-11-14):** write all code and tests up to the last milestone before any training. No training, recording, clip rendering or pilot was run.
+- **Commits:**
+  - `487e253` M7b/M7c: `train_run4.py` (4a fine-tune stock YOLO26n → 49 classes; 4b pico-A distilled from 4a via Ultralytics' distillation, checked to build with our models); feature-aware distance head (detector neck maps pooled per box + 17 box features; cache, training, eval vs M5, board export).
+  - `0f6db39` M8: edge assistant — `DistanceLocator`, estimators, `GuidanceEvent` (< 100 B), `ClipPlayer`, `render_clips` (SAPI 16 kHz, API checked with one English test clip), `edge_assistant.py`. module2: backward-compatible additions; new Hindi strings marked DRAFT (`HI_PENDING_REVIEW`).
+  - `ddd6227` M9: session plan, pilot sheets (seeded, counterbalanced), consent text, analysis (Wilcoxon only from n = 6).
+  - This commit, M10: `generate_phase2_tables.py` (tables 12–16, never silently replaces), `generate_phase2_figures.py` (fig_15–20, dataviz palette validated for CVD), `check_numbers.py` (every number in a document must appear in a result file), mentor-summary template.
+- **Checks run on existing results (scratch output only, nothing written to `results/`):** tables 12–14 and figures 15–18, 20 regenerate from the frozen EXP-14/15/16 files. The number checker passes the EXP-16 and run-3 READMEs. It flags 3 numbers in the EXP-15 README: weight-file byte sizes from `stat`, not in any result file.
+- **Tests:** module3 147 → 194, module2 210 → 212, module1 74; all pass.
+- **Waiting for the user:** Hindi review (40 draft strings), approval of each training run (4a timing test first), the M9 room / volunteers / ethics question.
+
+## 2026-11-12 — M7 done: chip fit on the Grove Vision AI V2 (EXP-16), C28–C29
+- **New code** (`module3_edge/`):
+  - `edge_export/grove.py`: letterbox, raw-head export, Concat→Conv rewrite, onnx2tf int8, Vela.
+  - `edge_export/export_models.py`, `distance_int8.py`, `chip_fit_report.py`.
+  - `edge_detectors/raw_export.py`: runs .onnx/.tflite like the board.
+  - `--export-dir` in `evaluate_detectors.py` and `detection_distance.py`.
+  - Tests: module3 139 → 147.
+- **Two converter problems found and fixed:**
+  - onnx2tf 2.3.15 garbles the C3k Concat (`/m/model.6/m.0/Concat`: inputs exact, output off by up to 6.5; found by tapping every block). Fixed by rewriting each Concat → 1×1 Conv as a sum of convs (exact). TFLite fp32 then equals ONNX to 1e-5.
+  - Int8 boxes collapsed to 0 with in-graph decoding. The head is now cut before decoding (six outputs, own int8 scales); decoding + NMS run on the CPU.
+- **Results** (int8, 256 × 320, Vela estimates; calibration 200 NYU-Edge v1 training images):
+  - pico-A r3: 53.5 ms, 641 KiB SRAM, 708 KiB flash; mAP50-95 0.162 → 0.147 int8; NYU ≤ 2 m 0.279 → 0.259.
+  - YOLO26n: 113.8 ms, 1,122 KiB SRAM, 2,345 KiB flash; 0.252 → 0.240; 0.424 → 0.398.
+  - Distance MLP (features standardised on the CPU): 0.024 ms; NYU MAE 0.544 → 0.546 m.
+  - All 100 % on the NPU; both detectors fit D-31.
+- The board-format fp32 detectors score below M6's PyTorch numbers (pico 0.162 vs 0.166, YOLO26n 0.252 vs 0.265): fixed letterbox and one-to-many head + NMS instead of Ultralytics' rect input and one-to-one head.
+- Claims C28–C29, limitation 15. Not measured on the board.
+- Record: `experiments/2026-11-12_chip_fit/README.md`, `chip_fit_2026-11-12_171618.md`.
+
+## 2026-11-12 — M7 started: Grove V2 feasibility probe (EXP-16)
+- pico-A r3 and stock YOLO26n exported at 256 × 320 to int8 TFLite and compiled with Vela 5.2.0 using Himax's WiseEye2 config (`ethos-u55-64`, weights in flash, arena in SRAM).
+- **Both run 100 % on the NPU.** Vela estimates: pico-A 43.8 ms / 641 KiB SRAM; YOLO26n 95.0 ms / 673 KiB SRAM. Both are inside the 200 ms target; SRAM is not the limit.
+- Not final: calibration on val2017 images, no int8 accuracy yet, latency is Vela's estimate (no camera, pre/post-processing).
+- Windows workarounds: Ultralytics refuses TFLite export on Windows, so `onnx2tf` is called directly; `onnx2tf` would download a pickled sample file unless local test data is passed (always passed).
+- Consequence: a YOLO26n-sized model fits the Grove, so run 4 can start from pretrained YOLO26n (user to decide).
+- Record: `experiments/2026-11-12_chip_fit/README.md`.
+
+## 2026-11-12 — D-31: target the Grove Vision AI V2 only (supersedes D-27)
+- User decisions after EXP-15: keep a chip budget and improve pico-A (no switch to a stock detector); M6 committed with D-30 open (`e12aaeb`); no own-camera photo collection; fit one board, the better one, with the biggest model that fits.
+- Board comparison (web sources in `decisions.md` D-31): Grove V2 has an Ethos-U55 NPU and about 2.4 MB SRAM + 16 MB flash; the ESP32-S3 has no NPU (YOLO11n at 320 = 6.2 s per frame). Recommended: Grove V2. **User confirmed** Grove V2, a latency target of ≥ 5 FPS (≤ 200 ms per frame), and the start of M7, after checking the board can be worn (camera on glasses via a CSI flex cable; board, XIAO controller and battery on the temple or in a clip; about 0.35–0.41 W reported for the module running YOLO).
+- Found: Vela's U55 memory mode keeps weights in flash, only the arena in SRAM, so D-27's rule overstated the Grove's limit. Stock YOLO26n is no longer ruled out on memory; NPU latency becomes the limit. To be measured with Vela in M7.
+
+## 2026-11-12 — M6 runs complete (EXP-15); D-30 open
+- All M6 runs done with pico-A run 3 weights: 10 detector × size settings (pico-A r3 224/320, YOLO26n 224/320/640, YOLOv8n 640, phase-1 best.pt, SSDLite320, Faster R-CNN MobileNet-320, Faster R-CNN R50 v2).
+- **Download (user approved 2026-11-12):** Faster R-CNN MobileNet-320 weights, 77,844,807 B, hash prefix `907ea3f9` checked, into `module2_vision/weights/torch`.
+- **Key numbers** (mAP50-95 val2017-49 / NYU ≤ 2 m detection at 0.25 / GFLOPs): pico-A 320 0.166 / 0.280 / 0.30; YOLO26n 320 0.265 / 0.424 / 1.08; YOLO26n 640 0.357 / 0.493 / 4.09; SSDLite 0.189 / 0.389 / 1.17.
+- pico-A sits on the same accuracy-per-GFLOP line as YOLO26n; it is smaller, not less efficient. Fastest on one CPU thread (10.5 ms).
+- **OwnCheck:** pico-A never finds the book or the remote (any distance, conf 0.25 or 0.10); bottle and cup are found. No deployable model finds all 4 objects at 0.25.
+- **Distance MAE barely depends on the detector:** 0.40–0.48 m for every model on the 353 NYU instances all matched.
+- **D-30:** the written rule rejects pico-A and falls back to YOLO26n 320, which breaks D-27 (chip budget). Recorded as open; the user decides.
+- First run attempt stopped at the not-yet-downloaded MobileNet-320 before writing results; rerun with explicit `--models`.
+- Record: `experiments/2026-11-10_detector_comparison/README.md` (merged CSVs, figures).
+
+## 2026-11-12 — EXP-12 run 3 finished: pico-A r3 mAP50-95 0.171 (best pico-A)
+- Run `pico_a_r3_49c_320_2026-11-09`: candidate B (635,341 deployed params), 320 px, train2014 + val2014 − val2017 (96,662 images), from scratch, all 250 epochs in 20.1 h (2026-11-09 23:40 → 2026-11-10 19:47); early stopping never triggered.
+- Final validation of `best.pt` (epoch 249) on val2017-edge49: P 0.459, R 0.274, **mAP50 0.267, mAP50-95 0.171** (run 2: 0.168 / 0.0998). Better for all 49 classes; bottle 0.032 → 0.074, cup 0.062 → 0.122, remote 0.007 → 0.031, book 0.0035 → 0.021.
+- Still rising slowly at epoch 250 (not converged). Small objects stay weak (spoon, hair drier below mAP50 0.02).
+- Three changes at once vs run 2 (width, input size, data), so the gain is not attributed to one of them. No claim yet; M6 (EXP-15) decides fitness for the assistant.
+- Run 3 replaces run 2 as the pico-A weights for M6. GPU now idle, so M6 latency can run.
+- Record: `experiments/2026-11-07_pico_a_training/run3_2026-11-09/README.md` (results.csv, args, meta, curves, per-class CSV).
+
+## 2026-11-10 — M7 toolchains installed (user approved A + B)
+- **A, main `.venv`:** `onnx` 1.21.0 and `onnxslim` 0.1.99, plus `ml_dtypes` 0.6.0 as a dependency.
+  - 1.21.0 is the newest `onnx` with a Python 3.13 Windows wheel (1.23.2 has none).
+  - The dry run showed no change to installed packages.
+  - Pinned in `requirements.txt` with the existing `onnxruntime` 1.31.0.
+- **B, new `.venv-chip` (Python 3.13):** TFLite int8 export plus Arm Vela 5.2.0 for the Grove Vision AI V2 (Ethos-U55).
+  - Packages: tensorflow 2.21.0, tf_keras 2.21.0, ai-edge-litert 2.3.0, onnx2tf 2.3.15, protobuf 6.33.6, CPU torch 2.11.0, ultralytics 8.4.172.
+  - Separate because TensorFlow needs protobuf < 7; `.venv` keeps 7.36.2 (checked after the install).
+  - `onnx2tf`'s own pins (numpy 1.26.4, TF 2.19) have no Python 3.13 Windows wheels; pip tried to build numpy from source and failed. So `onnx2tf` was installed with `--no-deps`, as Ultralytics' exporter does.
+  - Versions and rebuild steps: `requirements-chip.txt`. All imports and `vela --version` checked.
+- **C not installed:** ESP32-S3 / esp-ppq would need a second Python (3.11 or 3.12).
+
+## 2026-11-10 — M6 started: detector-comparison code ready, EXP-11 cross-check passed (EXP-15)
+- **New code:**
+  - `edge_detectors/wrappers.py`: Ultralytics + torchvision, exact 49-name mapping, refuses downloads while offline.
+  - `edge_bench/evaluate_detectors.py`: Ultralytics' matching and AP, tested equal.
+  - `edge_bench/profile_models.py`: FlopCounterMode, latency; refuses while the GPU is busy.
+  - `edge_bench/detection_distance.py`: detection rate per distance band + M5 distance per detector.
+  - `edge_bench/plot_tradeoff.py`.
+  - `rows.py` refactor; module3 tests 128 → 139.
+- **Cross-check passed:** stock YOLOv8n at 640, val2017, 15 classes: mAP50 0.4894 vs EXP-11's 0.496 (±0.01). 49 classes: mAP50 0.4562, mAP50-95 0.3222.
+- **Fixed during testing:** profiling first counted the unfused training model (pico 414 K params); it now uses the network `predict()` runs (354,365).
+- **Observed in a smoke test (not a result):** pico-A run 2's scores mostly fall below the app's 0.25, so final runs report 0.25 and 0.10.
+- **Torchvision weights downloaded** (user approved): SSDLite320 (14.1 MB) and Faster R-CNN R50-FPN v2 (175.2 MB), hashes checked, into `module2_vision/weights/torch`. The optional MobileNet-320 was not downloaded.
+- **Waiting for:** pico-A run 3 to finish and an idle GPU for latency.
+- Record: `experiments/2026-11-10_detector_comparison/README.md`.
+
+## 2026-11-10 — M5: distance model and baselines (EXP-14), C25–C27, D-29 draft
+- **New code** in `module3_edge/edge_distance/`:
+  - `baselines.py` (B0 area rule)
+  - `model.py` (1,665-param MLP + close-range guard)
+  - `rows.py`, `train_distance.py`, `detect_nyu.py` (YOLO26n on NYU test)
+  - `metrics.py`, `eval_distance.py`
+  - config: `CLOSE_RANGE_*`, `DISTANCE_RUNS_DIR`
+  - tests: module3 118 → 128
+- **Training:** CPU, about 10 s per model; runs `edge_distance/runs/2026-11-10_000949_{plain,jitter}` (gitignored).
+- **Results (MAE in metres, ours vs pinhole B2 vs area B0):**
+
+  | Test set | ours | B2 | B0 |
+  |---|---|---|---|
+  | NYU test, 49 classes | 0.52 | 1.35 | 0.61 |
+  | NYU, YOLO26n boxes | 0.49 | 0.98 | 0.53 |
+  | OwnCheck (guard "prior") | 0.51 | 0.68 | 0.86 |
+
+  - LOCO: 15/16 held-out classes beat B2.
+  - The guard is needed on our camera: without it, within-reach recall is 0.
+  - B2 alone is best at ≤ 0.75 m.
+  - The OwnCheck gain is mostly the flat book.
+  - Jitter gives no benefit.
+- Claims C25–C27 added; limitation 14; D-29 (arrival by distance) recorded as a **draft**.
+- Record: `experiments/2026-11-10_distance_model/`.
+
+## 2026-11-09 — M4: NYU-Edge v1 and OwnCheck v1 frozen (EXP-13), size table v2, distance features
+- **`edge_data/freeze_datasets.py` (new):** both datasets frozen with manifests (SHA-256 of every file, image/frame digests). A frozen version is never changed.
+- **NYU-Edge v1:** 22,897 instances after D-26, which dropped 82 at 10.0 m and 2,098 beyond 5 m.
+  - Splits: train 10,591 / val 1,998 / test 10,308.
+  - Nothing ≤ 0.45 m; 12 instances in 0.45–0.75 m.
+- **OwnCheck v1:**
+  - 28 usable placements, 594 object frames, 104 empty frames.
+  - Empty-placement detections judged by the agreed rule: 303 real, 163 false alarms, 8 unjudged, 3 person.
+- **Size table v2** (`class_sizes_nyu_v2.csv`): the same rule as v1 on NYU-Edge v1, so D-26 applies. 49-class sizes move by 1–4 % (bed width +9.7 %); still 24/49 classes with a size. v1 kept; `SIZE_TABLE_PATH` → v2.
+- **New code:**
+  - `edge_distance/features.py`: 17 features (box geometry, edge flags, log pinhole priors, confidence, class size, size-unknown fallback = median size).
+  - Config: `NYU_MAX_DISTANCE_M`, `DISTANCE_EVAL_BANDS`, `distance_band()`.
+  - Tests: module3 106 → 118.
+- **Found:** NYU's remote size describes a remote lying flat, but in S1 the remote was upright, so its height prior will be off (an M5 caveat).
+- Record: `experiments/2026-11-09_distance_data_v1/` (EXP-13). Run 3 at epoch 3 (mAP50-95 0.026, warm-up), about 290 s/epoch.
+
+## 2026-11-09 — EXP-12 run 3 started (250 epochs, laptop)
+- The user approved the full run: pico-A run-3 config (candidate B), 320 px, train2014 + val2014 − val2017 (96,662 images), from scratch, 250 epochs, patience 50, RTX 3050.
+- Started 23:40:07 as a separate process (PID 58944); estimate about 22 h.
+- Run name `pico_a_r3_49c_320_2026-11-09`. Record: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md` §4.
+
+## 2026-11-09 — Run-3 data built; timing test started
+- **val2014:**
+  - downloaded (6,645,013,297 B; resumed once after a low-memory stop);
+  - size, entry names and CRC checked;
+  - 40,504 images unpacked to `data/raw/coco2014/val2014/`.
+- **`build_coco_run3.py`:** `data/yolo_coco2017train_edge49/` with 96,662 images and 624,524 boxes, all hard-linked. Report: `module3_edge/edge_training/build_report_run3_2026-11-09_230253.json`.
+- **1-epoch timing test** (user approved): `train_pico.py --config pico_a_r3 --train-set coco2017train --imgsz 320 --epochs 1 --name timing_r3_2026-11-09`.
+  - **314 s per epoch** (RTX 3050, batch 64, 1.78 GB GPU memory) → 200 epochs ≈ 17.4 h, 250 ≈ 21.8 h (up to +20 % while the laptop is in use).
+  - Image loading is probably the limit (Ultralytics' "slow image access" warning).
+  - The full run waits for the user's OK.
+
+## 2026-11-09 — Run-3 setup: one long run on the laptop, data builder and config written
+- **User decisions:**
+  - Train run 3 on the laptop (RTX 3050) now, not wait 5 days for the cluster's single A100. The A100 is kept for side runs; the MacBook Air M5 is not used for training.
+  - One long run from scratch, about 200 epochs: not a continuation of run 2.
+  - val2014 image download approved (6.6 GB, running).
+- **Code:**
+  - `edge_training/pico_a_r3.yaml` (candidate B: 709,492 params, 635,341 deployed)
+  - `edge_training/build_coco_run3.py` (train2014 + val2014 − val2017)
+  - `train_pico.py --config / --train-set` options
+  - `make_data_yaml.py` run-3 path
+  - module3 tests 100 → 106
+- **Dry run on the annotations:** 96,662 training images, 624,524 boxes (+43 % images); no val2017 id in the training set.
+- **Next:** unpack val2014, build the data, a 1-epoch timing test, then the run (needs the user's OK). Record: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md` §4.
+
+## 2026-11-09 — M3: user review of S1 done
+- **Object placements:** 28/28 usable (27 accepted, P28 redrawn, none unusable).
+- **Empty placements:** the user's answers were inconsistent across frames for the side-table cup and the pen holder ("vase"). Rule agreed with the user:
+  - cup and bed = real objects
+  - pen holder `vase` and chess-board `book` = false alarms
+
+  The rule is applied in the analysis; `labels_reviewed_2026-11-09_201132.csv` stays unedited.
+- **Training hardware (discussion, no decision yet):** the cluster has a single A100 (access in about 5 days). Laptop estimate for run 3: about 1.5–2 days (not measured). The user also has a MacBook Air M5.
+- Record: `experiments/2026-11-07_owncheck/README.md` §Review.
+
+## 2026-11-09 — M3: autolabel run on S1; review tool ready
+- New `module3_edge/edge_data/autolabel.py` (target = box of the target class nearest the centre column; ignores `person` on empty placements) and `edge_data/review_boxes.py` (user review of frame 1). 9 new tests (`tests/test_owncheck_labels.py`); module3 91 → 100, all passing.
+- **YOLO26n@640 on S1 (803 frames, CPU):**
+  - Bottle, cup and book: a target box in every frame.
+  - Remote: 21/21 frames at 0.30 and 0.40 m; then 8/21 (0.50 m), 14/21 (0.75), 18/21 (1.00), 21/22 (1.50), 9/21 (2.00), with confidences 0.11–0.22.
+  - Empty placements: 474 boxes (cup, book, bed, vase); the cup and the bed are real objects.
+  - Not reviewed yet; not a pico-A result.
+- Record: `experiments/2026-11-07_owncheck/README.md` (Autolabel section). Files: `data/edge_dataset/owncheck/S1/labels_2026-11-09_182642.*` (gitignored).
+
+## 2026-11-09 — M3: own-camera session S1 recorded (deviations accepted)
+- The user recorded all 33 placements (28 objects + 5 empty), none skipped: 38 attempts (P01 ×3, P02, P27, P28 ×2), 803 frames, edge warning never fired. Lens 0.26 m, stand top 0.12 m (as entered), level 0°. Data gitignored in `data/edge_dataset/owncheck/S1/`.
+- **Deviations, found by Claude on a sample of frames:**
+  - Hand-held objects at 0.30 m.
+  - The remote is held in every clip checked.
+  - The user is partly in view in some frames.
+  - The stand is books, and the target book lies flat.
+  - Leftover bottle on the bed; a cup and bottle on the side table, including in the empty placements.
+- **The user decided not to re-record** (hands and objects are supports). The autolabel step will therefore pick the target-class box nearest the centre line (not the highest-confidence box), ignore `person`, and exclude real objects from the empty-placement false-alarm count.
+- **User observations:**
+  - At 0.30 m the frame is too small for the objects, so 0.30 m results will be reported separately.
+  - The live YOLO26n preview found every object except the remote when far (informal, not measured).
+- Record: `experiments/2026-11-07_owncheck/README.md` (new), `SETUP.md` filled in. Next M3 steps (autolabel, review) need the user's OK.
+
+## 2026-11-09 — Operator support on ESP32-S3 and Grove Vision AI V2 (web check)
+- All pico-A operators are supported by ESP-DL (ESP32-S3) and by Vela 5.2.0 for the Ethos-U55 (Grove V2), except the end-to-end box selection: **TopK is supported by neither the Ethos-U55 nor TensorFlow Lite Micro**, and Gather not by the Ethos-U55. Plan: export without the in-graph selection and do it in firmware (1,680 anchors at 256 × 320; no NMS needed).
+- On the ESP32-S3, speed is the binding limit: Espressif's ESPDet-Pico runs at ≈ 0.75 s per GFLOP (126 ms at 0.17 GFLOPs); YOLO11n at 320 takes 6.2 s. Estimate for candidate B at 256 × 320: ≈ 0.22 s (≈ 1 s if it behaves like YOLO11n). Not measured.
+- Record and source URLs: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md` §3. No code, no tools installed.
+
+## 2026-11-09 — Run-3 design: board budget (D-27), online mode (D-28), candidate sizes, run 2 at 320
+- **User decisions:** (1) one long training run instead of a third continued run, with more data (COCO 2017 train equivalent = train2014 + val2014 − val2017: +28,957 images, ≈185 K boxes for the 49 classes, counted from `instances_val2014.json`; val2014 images not downloaded yet) and a 320 px input; to be trained on the college cluster (access in about 5 days). (2) **D-27:** every on-device model must fit both the ESP32-S3 (512 KB SRAM + PSRAM) and the Grove Vision AI V2 (2.5 MB SRAM, no PSRAM). (3) **D-28:** optional online mode that uses the strongest available model when connected, our models otherwise (amends D-22; conditions proposed, to be confirmed).
+- **Candidate sizes** (`module3_edge/edge_training/profile_candidates.py`, new, 6 tests): deploy params, GFLOPs and an int8 working-memory estimate for 7 pico-A variants + stock YOLO26n at 224, 256 × 320 and 320. Peak memory is always at the first layer (input + first conv), so widening only the deep layers (`max_channels` 1024) costs no working memory. Fit both boards: current pico-A, B (deep ×2, 635 K deploy params, 0.30 GFLOPs) and E (B with 2 blocks, 766 K, 0.36 GFLOPs) at 256 × 320 (409,600 B peak). Plain 1.5× width does not fit the ESP32-S3 SRAM; stock YOLO26n does not fit the Grove V2. 320 × 240 is not a valid input (stride 32), so the QVGA frame is padded to 256 × 320.
+- **Run 2 at 320 without retraining** (`module3_edge/edge_training/val_sizes.py`, new): mAP50-95 0.1008 (224) → 0.1063 (320), recall 0.178 → 0.202; small/mid objects gain (bottle 0.030 → 0.048, cup 0.063 → 0.083), large ones lose (bed, dining table, cat), as expected from the 224 training size.
+- Record: `experiments/2026-11-07_pico_a_training/run3_design_2026-11-09/README.md`. Planned decision IDs shifted again in `WORK.md` (arrival draft D-29, detector D-30). No training, no claim.
+
+## 2026-11-09 — EXP-12 run 2 finished: pico-A mAP50-95 0.0998 (run 1: 0.0899)
+- pico-A run 2 (continued from run 1's `best.pt`, 100 epochs, patience 30) ran all 100 epochs; early stopping never triggered and the best epoch is the last one. Final validation on `yolo_val2017_edge49` at 224: P 0.424, R 0.180, mAP50 0.168, mAP50-95 0.0998 (run 1: 0.425 / 0.161 / 0.153 / 0.0899). 41 of 49 classes improved; book, remote, utensils, toothbrush, hair drier stay below mAP50 0.02.
+- Still rising at the end (+0.005 mAP50-95 in the last 10 epochs). Epochs 47–48 took ~6 h together (pause, cause not recorded), so it ended 2026-11-08 10:37, not ~05:00 as estimated.
+- Run 2 is the better run; M6 will use its `best.pt` unless a later run beats it. Record: `experiments/2026-11-07_pico_a_training/run2_2026-11-07/README.md` (results.csv, args.yaml, per-class CSV copied there). M3 paused at the user's request (recorder ready, nothing recorded yet).
+
+## 2026-11-08 — M3 started: user decisions, D-26, recorder ready
+- **User decisions (after the M2 report):** (1) own-camera check distances 0.30, 0.40, 0.50, 0.75, 1.00, 1.50, 2.00 m (0.30 and 0.40 added so within reach is tested; NYU has nothing below 0.72 m) → 28 placements + 5 empty; recorder warns when the box touches the image edge. (2) M5 gets a close-range guard (prior alone or blended below ≈ 0.75 m), reported with and without it. (3) **D-26:** drop the 82 instances at 10.0 m and all beyond 5.0 m before freezing NYU-Edge v1 (M4). (4) Objects: bottle, cup, book, remote (all have a NYU size). WORK.md M3–M5 updated; planned decision numbers shifted (arrival draft D-27, detector D-28).
+- **Code:** `edge_data/make_schedule.py` (checks each object has a size), `edge_data/record_placements.py` (logic separate from the window; live YOLO26n on CPU via module2's `YOLODetector`, edge warning, attempts per placement); config `OWNCHECK_*`, `RECORD_*`, `EDGE_WARN_MARGIN_PX`. Tests module3 74 → 85.
+- **Schedule written:** `data/edge_dataset/owncheck/schedule.csv` (33 rows). Smoke test: camera opens at 640 × 480, YOLO26n on CPU ≈ 63 ms per frame (median of 10; no frame saved).
+- **Protocol:** `experiments/2026-11-07_owncheck/PROTOCOL.md`. Geometry note: at 0.30 m the camera sees only ±0.136 m around lens height (vertical half-angle ≈ 24° from fy), so objects go on a stand with their centre near lens height; the camera is not tilted.
+
+## 2026-11-07 — M2 done: NYU Depth V2 prepared (D-25); pico-A run 2 started (EXP-12)
+- **NYU Depth V2 verified:** sizes match (`nyu_depth_v2_labeled.mat` 2,972,037,809 B, `splits.mat` 2,626 B, toolbox zip 30,990 B); SHA-256 recorded. Toolbox extracted and read as text only. Dataset page fetched: `rawDepths` = projected onto the RGB plane, Kinect non-linearity removed, metres, not filled; `depths` = filled (Levin et al. colorization). h5py 3.16.0 + scipy 1.18.1 installed (user approved), pinned in `requirements.txt`.
+- **Reader:** `module3_edge/edge_data/nyu_reader.py`. MATLAB v7.3 axes are reversed in h5py (`images` 1449×3×640×480 → transpose); previews of images 0 and 700 **confirmed by the user**.
+- **Built `data/nyu_edge/`** (`build_nyu_edge.py`, 70 s): 1,449 PNGs, `camera.json` (parsed from `camera_params.m`: fx 518.858, fy 519.470), crop region rows 44–470 / cols 40–600 (from `get_projection_mask.m`), splits 673 train / 122 val (scene-grouped, 32 scenes) / 654 test (795 + 654 asserted), **25,077 kept instances** (9,547 excluded for < 50 % valid depth, 440 for < 100 px; every exclusion listed).
+- **Finding:** no kept instance is closer than **0.72 m** (raw depth floor ≈ 0.71 m in a 29-image sample); 0 instances within reach (≤ 0.45 m), 12 below 0.75 m. 82 instances at exactly 10.0 m (= `maxDepth`, likely clipped), flagged for M4. Consequence: within-reach accuracy can only come from the own-camera check (M3), whose planned distances start at 0.50 m. Raised with the user in the M2 report.
+- **Mapping (user approved):** 32 exact + 41 near matches → 73 NYU names on 44 EDGE classes; no NYU data for sandwich, broccoli, carrot, pizza, donut, cake.
+- **Size table:** `module3_edge/edge_data/class_sizes_nyu_v1.csv` (train split, no border boxes, n ≥ 10): sizes for 24 of 49 EDGE classes (e.g. bottle 0.186 × 0.075 m, cup 0.118 × 0.090 m); laptop and cell phone unknown (too few instances).
+- **Report:** `experiments/2026-11-07_nyu_edge_dataset/` (README, `nyu_edge_report_2026-11-07_235428.json`, per-class CSVs, distance histogram). **D-25** recorded. Not frozen yet (NYU-Edge v1 = M4).
+- **pico-A run 2 (EXP-12, user approved):** from run 1's `best.pt` (708/708 tensors transferred), 100 epochs, patience 30, same data and settings; new `--init-weights` / `--patience` options in `train_pico.py` (+5 tests). Started 23:41 in the background; ≈190 s/epoch. `experiments/2026-11-07_pico_a_training/run2_2026-11-07/`.
+- **Tests:** module1 74, module2 210, module3 52 → 74 (17 NYU-Edge, 5 train_pico). Next IDs: D-26, EXP-13, C25.
+
+## 2026-11-07 — M1 done: pico-A trained (EXP-12), calibration accepted
+- **pico-A 90-epoch run finished** 17:13 (6.733 h measured vs 5.6 h estimated; slower while the laptop was in use; no interruption). Final validation of `best.pt` (= epoch 90) on `yolo_val2017_edge49`: **mAP50 0.153, mAP50-95 0.0899**, P 0.425, R 0.161. Still rising at the last epoch (not converged). Best classes toilet / bed / pizza / tv / person (mAP50-95 0.23–0.32); 8 classes with recall 0 (handbag, wine glass, spoon, remote, toaster, scissors, hair drier, toothbrush). Artifacts: `experiments/2026-11-07_pico_a_training/` (results.csv, args.yaml, meta, curves, `per_class_val2017_edge49_2026-11-07.csv`). Weights gitignored in `module3_edge/edge_training/runs/`. No claim yet; the comparison is M6 (EXP-15).
+- Calibration and the board check are in the entry below. Tests: module1 74, module2 210, module3 52.
+
+## 2026-11-07 — M1 in progress: module3_edge, 49-class data, pico-A training started (D-24, EXP-12)
+- **module3_edge/ created** (packages `edge_*`): config (env-overridable tunables, offline flags), pinhole distance prior (`edge_distance/priors.py`), calibration tools (`edge_calib/`: checkerboard PNG, `calibrate_camera.py`, `check_board_distance.py`, `open_camera()` that refuses a resolution other than the calibrated one), 49-class list, subset builder, `pico_a.yaml`, `train_pico.py` (with `--resume`). 52 tests (36 at first; 16 added with `--pattern`).
+- **49-class data (D-24):** train2014 → 67,705 images / 439,507 boxes; val2017 → 5,000 images (932 background) / 26,779 boxes; no image-id overlap (checked first). `module3_edge/edge_training/build_report_2026-11-07_100402.json`.
+- **pico-A:** 414,228 params, 0.1957 GFLOPs at 224 (plan range met). Size by class count saved (`pico_a_size_by_classes_2026-11-07.json`).
+- **Timing test:** 1 epoch = 225.18 s (train + val). User chose 90 epochs (estimate ≈ 5.6 h); run started 10:29 as a separate process. `experiments/2026-11-07_pico_a_training/` (EXP-12; results pending).
+- **Found on the way:** OpenCV 5 returns checkerboard corners as N × 2 (OpenCV 4: N × 1 × 2), normalised in `find_corners`; Ultralytics' AMP check would download `yolo26n.pt` offline, pointed at the local copy instead.
+- **Calibration board changed (user decision):** a wooden 8 × 8 chess board (7 × 7 inner corners) instead of a printout. `calibrate_camera.py` and `check_board_distance.py` gained `--pattern COLSxROWS` (default 9x6); the pattern is saved in the calibration JSON and in each `board_check_*.json`, and the check refuses a pattern different from the calibration's. For a square pattern OpenCV may report the corners turned by 90° between views; intrinsics are unaffected, and `board_distance()` now uses the mean of the two board sides with (fx + fy) / 2 so the 100 cm check is the same in either orientation. 16 new tests (parsing, 7 × 7 detection, distance after a 90° turn, calibration with mixed corner order); module3 52 tests. Fallback if the board isn't detected: an A4-sheet reference method, not written yet (`WORK.md` M1 step 3).
+- **Calibration, attempt 1 failed (wooden 7 × 7 board):** rms 1.883 px (limit 1 px), fx 517.2, fy 509.6, 20 views. Cause: the folding board bent at the hinge (not flat), and one view was nearly edge-on. Not saved. Its 20 photos (`module3_edge/edge_calib/frames/2026-11-07_145404/`, gitignored, never committed) were **deleted on the user's request** because they showed the room and a person; checked first that the saved calibration doesn't reference them.
+- **Calibration, attempt 2 accepted (default 9 × 6 checkerboard on a spare laptop screen, 25.5 mm squares):** rms 0.133 px, fx 531.1, fy 530.6, cx 328.3, cy 241.1, 20 views → `module3_edge/edge_calib/camera_0_640x480_2026-11-07.json` (frames `edge_calib/frames/2026-11-07_152625/`, gitignored, kept). **100 cm board check: PASS twice, 103.2 cm and 103.6 cm** (+3.2 %, +3.6 %; tolerance ±15 %): `edge_calib/board_check_2026-11-07_153153.json`, `_153205.json`. This checks the calibration on a flat board only; it is not an object-distance accuracy result. A4 fallback not needed.
+- Setup sheet for M3: `experiments/2026-11-07_owncheck/SETUP.md`.
+
+## 2026-11-07 — Phase 2 (TinyReach) starts; M0 cleanup (D-22, D-23)
+- **Direction (D-22):** after the mentor's second review, phase 2 builds our own tiny detector (pico-A, 49 indoor COCO classes) and a distance model under a microcontroller budget, laptop build first; speech unchanged; cloud rejected. D-16's "offline as USP" framing superseded. Plan: `paper_notes/WORK.md` (M0–M10) and `paper_notes/EXPLANATION.md` (copied from the user's plan files).
+- **Phase 1 frozen:** pending files committed on `main` (`1e3bf14`, paper draft v1, viva prep, demo session logs) and tagged **`v1-offline-laptop`**. New branch `feature/tinyreach`; `paper/prep` merged into it (`735cb01`; conflicts in `LOG.md`, `README.md`, `todo.md` resolved by keeping both sides).
+- **Cleanup (D-23, user approved):** groups A–J removed from the working tree (caches; duplicate result files, checked by SHA-256; the Stage-1 cloud ASR benchmark; the Sarvam backend; rejected open-vocabulary weights and trial tools; RefCOCO, notebooks, COCO 2017 zips; phase-1-only research files, fig_01–13, tables 01–08; merged local branches). Everything stays at the tag and in the user's backup zip. Moved, not deleted: `openvocab_benchmark_2026-10-23.csv` (4 extra CPU rows, not identical to the EXP-06 copy) → `experiments/2026-10-23_open_vocab_comparison/openvocab_benchmark_2026-10-23_with_cpu_rows.csv`; three informal session logs → `experiments/2026-10-28_informal_demo_sessions/` (README: not citable).
+- **Code changes:** `create_transcriber()` accepts only `whisper`; `.env` loading removed (nothing needs it); `OpenVocabDetector` keeps only the `yoloe` kind (old kinds raise a clear error); `multilingual_benchmark.py` lost `sarvam` / `--allow-cloud`. `requirements.txt`: `sarvamai`, `python-dotenv`, `jiwer`, `ipykernel` removed.
+- **Tests:** module1 126 → 74, module2 226 → 210, all passing (removed tests covered deleted code).
+- **Docs:** `README.md` (this folder), `results/MANIFEST.md`, `REPRODUCIBILITY.md` rewritten for what remains; removal notes added to historical records (dataset, baselines, EXP-05/06/07/08/10 READMEs, paper draft README, claims C1/C3 evidence). Older LOG and decision entries keep their original paths.
+- **Results affected:** none. Next IDs: D-24, EXP-12, C25.
+
 ## 2026-10-27 — Paper draft v1 written
 - **What:** first full draft in IEEE conference format, following the faculty blueprint (Abstract, Introduction with RQ1–RQ4, Literature Survey with a related-work table, Methodology phase by phase with comparison tables and 4 algorithms, Results and Discussion, Conclusion with limitations and future work, 30 references). `paper/2026-10-27_draft_v1/` (`main.tex`, `references.bib`, `figures/`, `README.md`).
 - **Figures:** new script `results/scripts/generate_paper_figures_v1.py` (8 figures from the frozen EXP-03/05/06/08/09/10 files, including an updated full-system architecture diagram replacing the Stage-1 fig_01 for the paper). Writes only into the draft folder; `research/figures/` unchanged.
@@ -11,6 +331,44 @@ Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 w
 - **Corrections carried into the paper:** RefCOCO 133,784 unique expressions (not 267,568); title no longer says "grounding" (D-08); detector mAP reported with its leakage caveat (C4).
 - **New reading of an existing artifact:** the EXP-03 normalised confusion matrix shows class confusions cup↔bowl (0.24/0.19), bottle↔cup (0.17–0.18), chair↔couch (0.26), laptop↔tv (0.23), backpack↔suitcase (0.20) and 0.28 of cell phones missed as background. Used in §IV-C; no new experiment.
 - **Not done:** the draft has not been compiled (no LaTeX on the laptop; compile on Overleaf). Open points are marked `[VERIFY: …]` and listed in the draft README.
+
+## 2026-10-27 — D-05 kept for the evaluation demo
+- **User direction:** the faculty evaluation on 2026-10-28 needs the project's own fine-tuned model, so `main` keeps it as the default. Switch to stock YOLOv8n after the evaluation, for the paper (`decisions.md` D-05, `paper_notes/todo.md`).
+
+## 2026-10-27 — EXP-11: stock YOLOv8n beats the fine-tuned model on clean data (R2)
+- **Download:** COCO val2017 images + 2017 annotations (user approval; succeeded on the user's phone hotspot after the college network cut the transfers). Sizes and MD5s match the published values; `data/raw/coco2017/`.
+- **Run:** `module2_vision/training/evaluate_baseline.py` on all 5,000 images (19,185 boxes of the 15 classes). Stock `yolov8n.pt` mAP50 0.496 / mAP50-95 0.348 vs fine-tuned 0.444 / 0.310; stock ahead on every class (suitcase −0.145, person −0.017); both 6.7 ms per image.
+- **Consequences:** C4 superseded by C24; C6 (desk) contradicted; limitation 2 rewritten; D-05 under review. The app default is unchanged until the user decides.
+- **Links:** `experiments/2026-10-27_detector_baseline_val2017/`, `paper_notes/claims_and_limitations.md` C4, C6, C24; `decisions.md` D-05.
+
+## 2026-10-27 — Related work drafted
+- **What:** 14 references added to `references/references.bib`: assistive apps (Lookout, Seeing AI Find My Things, Be My AI), research on object finding and visual questions for blind users (VizWiz 2010/2018, Kacorri 2017, ORBIT, Find My Things ASSETS 2023 / CHI EA 2024, NaviSense, AIDEN, RoboFind), Indian-language ASR (Vistaar, IndicVoices). Reading notes in `references/README.md`; section 2 draft in `paper_notes/related_work_draft.md` with a positioning table.
+- **Caveats:** notes are from abstracts, title pages and project pages only. 7 bibliography fields (mostly author lists typed from memory) are marked `VERIFY`. The comparison table has "not stated in abstract" cells for NaviSense and AIDEN.
+- **Positioning:** on-device detection and guidance to an object are not new (Lookout, Find My Things). Claim only the measured combination: free voice request in Hindi or English, offline at every stage, no teaching step.
+
+## 2026-10-27 — References checked; COCO val2017 download blocked
+- **References:** all 8 entries in `references/references.bib` were checked against publisher, proceedings or project pages, and corrected: pages, DOIs and volumes added; Ultralytics re-keyed and author order fixed per its `CITATION.cff`; Sarvam now cites its docs with an access date. Added YOLOE (ICCV 2025), YOLO-World (CVPR 2024), Ultralytics YOLO26 (arXiv 2606.03748, describes YOLOE-26) and faster-whisper. Details in `references/README.md`. Related work not yet searched.
+- **R2 download:** three attempts to fetch COCO val2017 from images.cocodataset.org failed. Both zips were cut off at about 41 KB ("connection reset"), HTTPS failed the certificate check, and later requests got HTTP 403 (annotations; also via Windows BITS). Partial files are in `data/raw/coco2017/_zips/`. No result affected.
+
+## 2026-10-27 — Requests detected as Urdu get Hindi replies (D-21)
+- **What (user's choice, option A):** `choose_reply_language()` maps a recogniser language of `ur` to Hindi when replies follow the spoken language. Fixes the English replies seen in C23. A forced `REPLY_LANGUAGE` still wins; the log keeps `ur`.
+- **Tests:** module2 225 → 226 (`tests/test_phrases.py`).
+- **Results affected:** none recorded (EXP-08 measures object accuracy; EXP-09 set the language explicitly). Hardware check in auto mode pending.
+- **Links:** `decisions.md` D-21, `module2_vision/guidance/phrases.py`.
+
+## 2026-10-27 — R2 evaluation script ready (not run: needs val2017)
+- **What:** `module2_vision/training/evaluate_baseline.py` compares the fine-tuned 15-class model with stock `yolov8n.pt` on the same 15 classes of COCO val2017, which neither was trained on (the EXP-03 hold-out overlaps train2017, the reason C4 is ⚠). It writes two label sets (15-class and COCO-80 indices) over the same images, runs `model.val()` (conf 0.001, IoU 0.7, 640 px, batch 1), and saves `training/eval/baseline_val2017_<date_time>.csv/.json`. Ultralytics scores only classes that have labels, so the stock model's other 65 classes don't enter the means.
+- **Tests:** module2 220 → 225 (`tests/test_evaluate_baseline.py`: box conversion, crowd/empty boxes, background images, index spaces, class list = `dataset.yaml`).
+- **Pending:** download approval for val2017 images (~0.8 GB) + 2017 annotations (~0.25 GB); then run, add an experiment folder, and decide D-05.
+
+## 2026-10-27 — Paper preparation: tables 09–11, fig_14, C11 dropped, Hindi detected as Urdu (C23)
+- **Branch:** `paper/prep` (main stays demo-ready).
+- **Tables:** new `results/scripts/generate_offline_tables.py` writes `table_09_offline_asr_exp08.md`, `table_10_offline_sessions_exp09.md`, `table_11_edge_feasibility_exp10.md` from the frozen CSVs in `experiments/`. All numbers match C18–C22. Tables 01–08 untouched.
+- **Figure:** new `results/scripts/generate_architecture_figure.py` draws `figures/fig_14_system_architecture.png` (current offline system). fig_01 (Stage 1) is kept.
+- **Finding (C23):** EXP-08 per-clip data show that without the language given, Whisper large-v3 detects 21 of 60 Hindi clips as Urdu (36 hi, 3 other). All 21 still give the right object, but the reply language follows the detected language (D-17). The user's informal sessions after EXP-09 (most likely; 4 unnamed log rows, default `ASR_LANGUAGE=auto`) show it happening: 3 of 4 detected as `ur`, replies in English. The shipped default `auto` doesn't match D-15 (language given). Limitation 13 added; no code changed (decision pending, `paper_notes/todo.md`).
+- **Corrections:** C11 dropped (no saved artifact). RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` halved to the unique values (133,784 expressions; 113,335 spatial-term occurrences), with a note at the top of the file.
+- **Housekeeping:** `todo.md` brought up to date (C10 already re-measured, merge done, `_to_delete/` gone); `outline.md`, `results/MANIFEST.md`, `README.md` updated.
+- **Links:** `results/tables/table_09..11`, `figures/fig_14_system_architecture.png`, `paper_notes/claims_and_limitations.md` C11, C23, limitation 13; `experiments/2026-10-27_offline_end_to_end/README.md` (informal sessions).
 
 ## 2026-10-27 — C19 passed (network off confirmed); repo prepared for paper writing
 - **Network off:** the user confirmed Airplane mode and Wi-Fi were off for all EXP-09 sessions, and `Test-NetConnection` printed `False`. `observations.csv` updated; **C19 is now citable** (functional, one tester, one desk). The "don't claim offline operation" warning was replaced by a narrower one (not on phones; GPU needed, C22).

@@ -2,28 +2,25 @@
 # ─────────────────────────────────────────────────────────────
 # Module 1 – Choose the speech recogniser (roadmap R9)
 #
-#   "whisper" → WhisperTranscriber (offline, default)
-#   "sarvam"  → SarvamTranscriber  (cloud; needs OFFLINE_MODE=false)
+#   "whisper" → WhisperTranscriber (offline; the only backend)
 #
+# The Sarvam cloud backend was removed in phase 2 (D-23); its EXP-08
+# results stay in research/experiments/2026-10-23_multilingual_offline_asr/.
 # Every backend returns {"text": English, "language": code}, so the
-# parser and the vision bridge do not depend on the choice.  Backends
-# are imported lazily: offline use needs neither sarvamai nor an API key.
+# parser and the vision bridge do not depend on the choice.  The
+# backend is imported lazily.
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
 
 from typing import Any
 
-from speech.asr_config import ASR_BACKEND, OFFLINE_MODE
+from speech.asr_config import ASR_BACKEND
 
-BACKENDS = ("whisper", "sarvam")
+BACKENDS = ("whisper",)
 
 
-def create_transcriber(
-    backend: str = ASR_BACKEND,
-    offline: bool = OFFLINE_MODE,
-    **kwargs: Any,
-) -> Any:
+def create_transcriber(backend: str = ASR_BACKEND, **kwargs: Any) -> Any:
     """
     Build the transcriber for ``backend``.
 
@@ -31,22 +28,11 @@ def create_transcriber(
     ``language`` for Whisper).
 
     Raises:
-        ValueError:       Unknown backend.
-        EnvironmentError: Cloud backend requested in offline mode, or
-                          SARVAM_API_KEY missing.
+        ValueError: Unknown backend.
     """
     backend = backend.strip().lower()
     if backend == "whisper":
         from speech.whisper_stt import WhisperTranscriber
 
         return WhisperTranscriber(**kwargs)
-    if backend == "sarvam":
-        if offline:
-            raise EnvironmentError(
-                "ASR_BACKEND=sarvam uses the internet, but OFFLINE_MODE is on.\n"
-                "Set OFFLINE_MODE=false to use Sarvam, or ASR_BACKEND=whisper."
-            )
-        from speech.sarvam_stt import SarvamTranscriber
-
-        return SarvamTranscriber(**kwargs)
     raise ValueError(f"ASR_BACKEND must be one of {BACKENDS}, got {backend!r}")

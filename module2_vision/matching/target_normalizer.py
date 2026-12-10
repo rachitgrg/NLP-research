@@ -66,6 +66,7 @@ COCO_CLASSES: frozenset[str] = frozenset({
 _ALIASES: dict[str, str] = {
     # phone variants
     "phone":        "cell phone",
+    "cellphone":    "cell phone",
     "mobile":       "cell phone",
     "mobile phone": "cell phone",
     "smartphone":   "cell phone",

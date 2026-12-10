@@ -32,9 +32,8 @@ def apply_offline_mode(enabled: bool = OFFLINE_MODE) -> None:
 apply_offline_mode()
 
 # ── Recogniser ────────────────────────────────────────────────
-# "whisper" — faster-whisper on this machine (offline, default)
-# "sarvam"  — Sarvam Saaras v3 cloud API (needs internet and
-#             SARVAM_API_KEY; only with OFFLINE_MODE=false)
+# "whisper" — faster-whisper on this machine (offline; the only
+#             backend since the Sarvam cloud API was removed, D-23)
 ASR_BACKEND: str = os.environ.get("ASR_BACKEND", "whisper").strip().lower()
 
 # Whisper model: tiny, base, small, medium, large-v3 (or a local path).

@@ -5,7 +5,7 @@
 # Voice-first assistant designed for blind and visually impaired users:
 #   1. Welcomes user via voice ("What object are you looking for?")
 #   2. Records microphone audio and runs Module 1's HearingPipeline
-#      (Sarvam AI / Whisper + spaCy query parser) to extract target.
+#      (offline Whisper + spaCy query parser) to extract target.
 #   3. Confirms target or alerts if class is unsupported.
 #   4. Activates camera, runs YOLOv8 detection + spatial zoning +
 #      obstacle avoidance corridor analysis.
@@ -69,10 +69,15 @@ ASSISTANT_BANNER = """\
 """
 
 
+_last_raw_text: str = ""
+
+
 def _get_target_from_speech(
     duration: int, speaker: TTSSpeaker, timer: StageTimer | None = None
 ) -> tuple[str | None, str | None]:
     """Prompt user and extract (target object, spoken language) using Module 1."""
+    global _last_raw_text
+    _last_raw_text = ""
     timer = timer or StageTimer()
     try:
         from pipeline.m3_pipeline import load_voice_pipeline, run_voice_pipeline
@@ -121,7 +126,8 @@ def _get_target_from_speech(
 
     target = target_info.get("target", "")
     language = target_info.get("language")
-    print(f"\n  Heard ({language}): {target_info.get('raw_text', '')!r}")
+    _last_raw_text = str(target_info.get("raw_text", "") or "")
+    print(f"\n  Heard ({language}): {_last_raw_text!r}")
     return (target if target else None), language
 
 

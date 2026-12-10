@@ -1,0 +1,13 @@
+session_id,scenario,object,language,what_was_said,what_was_heard,guidance_ok,finish,distance_at_arrival_m,helper,notes
+S01,EXP17_S01_bottle_en,bottle,en,where is my bottle?,bottle,yes,arrived,0.40,author,
+S02,EXP17_S02_cup_en,cup,en,where is my cup,cup,yes,arrived,0.30,author,hard to detect on longer distance
+S03,EXP17_S03_cell-phone_en,cell phone,en,where is my cell phone?,cellphone,yes,arrived,0.10,author,no audio (parsed as 'cellphone' -> open-vocab fallback)
+S04,EXP17_S04_book_en,book,en,where is my book,book,yes,arrived,0.50,author,often mistaken book for tv
+S05,EXP17_S05_keys_en,keys,en,where is my keys?,keys,yes,arrived,0.12,author,"keys are shiny, so a solid background works great while finding them"
+S06,EXP17_S06_watch_en,watch,en,where is my watch?,watch,yes,arrived,0.15,author,"corrected 0. -> 0.15 per author note; open-vocab area arrival"
+S07,EXP17_S07_bottle_hi,bottle,hi,meri bottle kahan hai?,bottle,yes,arrived,0.30,author,
+S08,EXP17_S08_cup_hi,cup,hi,mera cup kahan hai?,cup,yes,arrived,0.25,author,
+S09,EXP17_S09_cell-phone_hi,cell phone,hi,mera cell phone kahan hai?,cell phone,yes,arrived,0.15,author,
+S10,EXP17_S10_book_hi,book,hi,meri book kahan hai?,book,yes,arrived,0.40,author,
+S11,EXP17_S11_keys_hi,keys,hi,meri keys kahan hai?,keys,yes,arrived,0.25,author,
+S12,EXP17_S12_watch_hi,watch,hi,meri watch kahan hai?,watch,yes,arrived,0.25,author,

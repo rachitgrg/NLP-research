@@ -1,5 +1,7 @@
 # EXP-07 · Prompt wording for the open-vocabulary detector (watch, keys)
 
+> **2026-11-07 (D-23):** the trial tools named below (`tools/openvocab_benchmark.py`, `tools/openvocab_trials.py`, `tools/detection_trials.py`) and the rejected weights (`yolov8s-worldv2.pt`, `clip/`, `yoloe-26*-seg-pf.pt`) were removed from the working tree; the tools are kept at tag `v1-offline-laptop`. The results here are unchanged.
+
 | | |
 |---|---|
 | Date | 2026-10-23, 04:03–04:11 (timestamps in the CSVs) |
