@@ -25,7 +25,7 @@ From `module1_audio/`:
 ```
 Writes dated `evaluation/runs/multilingual_<date_time>.*`. The EXP-08 Sarvam rows came from the cloud backend that was removed in D-23; they can only be re-run from tag `v1-offline-laptop`.
 
-Paper tables 09–11 and fig_14: from the project root run `.\.venv\Scripts\python research\results\scripts\generate_offline_tables.py` and `generate_architecture_figure.py` (add `--out <folder>` for check runs).
+Paper tables 09, 11 (and archived `table_10` in `archive/results/tables/`): from the project root run `.\.venv\Scripts\python research\results\scripts\generate_offline_tables.py` (archived `fig_14` script lives in `research/archive/results/scripts/generate_architecture_figure.py`; add `--out <folder>` for check runs).
 
 ## 3. Clean detector baseline (EXP-11)
 
@@ -38,11 +38,11 @@ From `module2_vision/training/` (needs `pandas`, `scikit-learn`, `tqdm`, `ultral
 python train.py                      # builds data\yolo_dataset (hard links) + dataset.yaml from data\processed\coco_processed.csv, trains 30 epochs
 python test_model.py --image <img>   # quick check of runs\train\weights\best.pt
 ```
-`data/processed/coco_processed.csv` was written by the removed notebook 02 (at tag `v1-offline-laptop`) and is kept in `data/`. The config used for the reported run is in `research/experiments/2026-10-20_yolov8n_15class_finetune/` (`args.yaml`, `dataset.yaml`).
+`data/processed/coco_processed.csv` was written by the removed notebook 02 (at tag `v1-offline-laptop`) and is kept in `data/`. The config used for the reported run is archived in `research/archive/experiments/2026-10-20_yolov8n_15class_finetune/` (`args.yaml`, `dataset.yaml`).
 
 ## 5. Phase 2: TinyReach (`module3_edge/`, added 2026-11-14)
 
-Full command list: `module3_edge/README.md`; order and acceptance per milestone: `paper_notes/WORK.md`. Run everything from `module3_edge/` with `..\.venv\Scripts\python` unless noted. Each experiment README records its script, config, dataset version, date and environment.
+Full command list: `module3_edge/README.md`; table/figure provenance: `research/INDEX.md`; archived milestone plan: `research/archive/paper_notes/WORK.md`. Run everything from `module3_edge/` with `..\.venv\Scripts\python` unless noted. Each experiment README records its script, config, dataset version, date and environment.
 
 **Environments.** `.venv` (CUDA torch 2.11.0+cu128, Ultralytics 8.4.172, onnx 1.21.0, onnxruntime 1.31.0) for data, training and evaluation; `.venv-chip` (CPU torch, TensorFlow 2.21, onnx2tf 2.3.15, ai-edge-litert, Vela 5.2.0) only for the TFLite export, int8 evaluation and Vela (M7). Kept apart because TensorFlow needs protobuf < 7.
 
@@ -61,7 +61,7 @@ Full command list: `module3_edge/README.md`; order and acceptance per milestone:
 | EXP-19 | run 4a (200-ep done; 4b optional) | `edge_training\train_run4.py finetune|distill … --no-pin-memory` | `experiments/2026-11-14_run4_pretrained/` |
 | EXP-20 | feature-aware distance head (done) | `edge_distance\build_feature_cache.py --detector <pt>` → `train_feature_head.py` → `eval_feature_head.py` | `experiments/2026-11-14_distance_head/` |
 | EXP-17 | end-to-end sessions (12/12 smoke test) | `edge_pilot\run_exp17.py`, `edge_pilot\analyse.py sessions` | `experiments/2026-11-14_end_to_end_edge/` |
-| EXP-18 | blindfolded pilot (deferred, IRB needed) | `edge_pilot\make_sheets.py pilot` (seeded per participant), `analyse.py pilot` | `experiments/2026-11-14_blindfolded_pilot/` |
+| EXP-18 | blindfolded pilot (deferred, IRB needed) | `edge_pilot\make_sheets.py pilot` (seeded per participant), `analyse.py pilot` | `archive/experiments/2026-11-14_blindfolded_pilot/` |
 | Rigor checks | clustered CIs, cap-matched M5, LOCO, Ridge/DirectMLP, M55, ASR/M4 audits | `edge_distance\rigor_checks.py` | `experiments/2026-12-07_rigor_verification/` |
 
 **Seeds and determinism.** Training uses `--seed 0`; the distance models seed 0; pilot sheets are seeded with the participant number. GPU training is not bit-exact between runs.

@@ -1,3 +1,0 @@
-model,input_hw,params,gflops,fp32_mb
-pico_320,256x320,354365,0.2514,1.47
-yolo26n_320,256x320,2408932,1.0764,9.68

@@ -1,10 +1,10 @@
 # generate_offline_tables.py
 # Paper tables 09-11 for the offline system (2026-10-27):
 #   table_09  EXP-08 offline speech recognition, Hindi + English, vs Sarvam
-#   table_10  EXP-09 offline end-to-end sessions (final configuration)
+#   table_10  EXP-09 offline end-to-end sessions (archived Phase-1 table)
 #   table_11  EXP-10 speed without a GPU (Whisper and detectors)
-# Inputs are the frozen copies in research/experiments/ (never the live
-# module folders), so the tables stay tied to the recorded runs.
+# Inputs are the frozen copies in research/experiments/ (and
+# research/archive/experiments/ for EXP-09), never the live module folders.
 # Writes only tables 09-11 (tables 01-08 and generate_tables.py were removed in D-23; tag v1-offline-laptop).
 # Usage (project root): .\.venv\Scripts\python research\results\scripts\generate_offline_tables.py [--out <folder>]
 import os
@@ -25,8 +25,9 @@ tables_dir = os.path.join(_args.out or os.path.join(research_dir, 'results'), 't
 os.makedirs(tables_dir, exist_ok=True)
 
 EXP08_RUN = os.path.join(exp_dir, '2026-10-23_multilingual_offline_asr', 'run_2026-10-27')
-EXP09_DIR = os.path.join(exp_dir, '2026-10-27_offline_end_to_end')
+EXP09_DIR = os.path.join(research_dir, 'archive', 'experiments', '2026-10-27_offline_end_to_end')
 EXP10_DIR = os.path.join(exp_dir, '2026-10-23_edge_feasibility')
+ARCHIVE_TABLES_DIR = os.path.join(research_dir, 'archive', 'results', 'tables')
 
 
 def read_csv(path):
@@ -34,8 +35,10 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def write_md_table(filename, headers, rows, notes=()):
-    path = os.path.join(tables_dir, filename)
+def write_md_table(filename, headers, rows, notes=(), out_dir=None):
+    target_dir = out_dir or tables_dir
+    os.makedirs(target_dir, exist_ok=True)
+    path = os.path.join(target_dir, filename)
     with open(path, 'w', encoding='utf-8') as f:
         f.write('| ' + ' | '.join(headers) + ' |\n')
         f.write('|' + '|'.join(['---' for _ in headers]) + '|\n')
@@ -149,8 +152,9 @@ write_md_table('table_10_offline_sessions_exp09.md',
         'Final configuration = the 6 closed-set sessions of run 1 + the 4 open-vocabulary sessions re-run after the D-20 arrival fix (commit `5b1c847`). The 4 run-1 open-vocabulary sessions that had to be stopped are reported in the EXP-09 README, not here.',
         '† Run 1 logged recognition including the ~8 s Whisper model load after the user spoke (bug 2, fixed before the re-run); those values are not recognition latency. The median uses the re-run rows only.',
         'First sighting and arrival are measured from the start of the search. Arrival is the box-area heuristic (D-07, D-20), not a measured distance.',
-        'Source: `research/experiments/2026-10-27_offline_end_to_end/session_latency_2026-10-27*.csv`; script `research/results/scripts/generate_offline_tables.py`.',
-    ])
+        'Source: `research/archive/experiments/2026-10-27_offline_end_to_end/session_latency_2026-10-27*.csv`; script `research/results/scripts/generate_offline_tables.py`.',
+    ],
+    out_dir=tables_dir if _args.out else ARCHIVE_TABLES_DIR)
 
 
 # TABLE 11: EXP-10 speed without a GPU

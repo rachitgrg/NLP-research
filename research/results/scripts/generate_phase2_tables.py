@@ -27,7 +27,7 @@ DIRS = {
     "chip": EXP / "2026-11-12_chip_fit",
     "run4": EXP / "2026-11-14_run4_pretrained",
     "sessions": EXP / "2026-11-14_end_to_end_edge",
-    "pilot": EXP / "2026-11-14_blindfolded_pilot",
+    "pilot": ROOT / "research" / "archive" / "experiments" / "2026-11-14_blindfolded_pilot",
 }
 DETECTOR_ORDER = ["pico_224", "pico_320", "yolo26n_224", "yolo26n_320", "r4a_320", "yolo26n_640", "yolov8n_640",
                   "ssdlite320", "frcnn_mnv3_320", "frcnn_r50_v2"]

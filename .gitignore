@@ -75,9 +75,10 @@ module3_edge/edge_voice/clips/
 module3_edge/edge_runtime/logs/
 
 # =========================
-# Items staged for deletion review (tracked files inside stay tracked)
+# Items staged for deletion review / quarantine (tracked files inside stay tracked)
 # =========================
 _to_delete/
+_quarantine/
 
 # =========================
 # Logs

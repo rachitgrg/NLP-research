@@ -4,7 +4,7 @@
 #
 # Every phase-2 tunable lives here and can be overridden with an
 # environment variable of the same name.  Don't scatter values in the
-# code.  Plan: research/paper_notes/WORK.md; direction: D-22.
+# code.  Plan: research/archive/paper_notes/WORK.md; direction: D-22.
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations

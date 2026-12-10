@@ -1,7 +1,0 @@
-model,set,subset,n,mae_b2_m,mae_ours_m
-grove_r4a_onnx_fp32,nyu_test,own_matches,908,0.8521686385293097,0.5259105563812462
-grove_r4a_onnx_fp32,owncheck_frames,own_matches,265,0.22740521192600607,0.2776869236280002
-grove_r4a_tflite_int8,nyu_test,own_matches,916,0.8713631764267381,0.5087985719431144
-grove_r4a_tflite_int8,owncheck_frames,own_matches,243,0.19773335126056424,0.2585084162503202
-grove_r4a_onnx_fp32,nyu_test,matched_by_all_models,870,0.8521244089883425,0.5261368521085961
-grove_r4a_tflite_int8,nyu_test,matched_by_all_models,870,0.8557954753997775,0.5037068140445894

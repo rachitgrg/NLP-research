@@ -1,0 +1,206 @@
+{
+  "canonical": [
+    {
+      "role": "EXP-08 ASR (run 1 summary & clips)",
+      "path": "research/experiments/2026-10-23_multilingual_offline_asr/run_2026-10-27/multilingual_2026-10-27_002602.csv",
+      "bytes": 17114,
+      "sha256": "dc31cc2526b2bb652558415acbcf5997ba7c8b6418ebd463209f001d0c9cc0e0"
+    },
+    {
+      "role": "EXP-08 ASR Table 09",
+      "path": "research/results/tables/table_09_offline_asr_exp08.md",
+      "bytes": 2080,
+      "sha256": "f811345de52067a0855aab50da0daed93943d37227ff8cb5284338ca8334b56a"
+    },
+    {
+      "role": "EXP-10 Edge CPU latency",
+      "path": "research/results/tables/table_11_edge_feasibility_exp10.md",
+      "bytes": 1891,
+      "sha256": "32fb214e26283809f8e494d068346c8d8a114d1457b6f29cc4972ed09274f78c"
+    },
+    {
+      "role": "EXP-11 Clean val2017 Phase-1 baseline",
+      "path": "research/experiments/2026-10-27_detector_baseline_val2017/baseline_val2017_2026-10-27_143755.json",
+      "bytes": 1849,
+      "sha256": "f33313afca91a744b6ab3cbcbd62737e1bfc15c189227e6726c2a11f216a8e65"
+    },
+    {
+      "role": "EXP-13 NYU-Edge v1 / OwnCheck v1 freeze",
+      "path": "research/experiments/2026-11-07_nyu_edge_dataset/nyu_edge_report_2026-11-07_235428.json",
+      "bytes": 12278,
+      "sha256": "a3a49d12cad0bca82a926bd97990ddf176d33f744eef72780ba539f26399d2dc"
+    },
+    {
+      "role": "EXP-14 Distance baselines & M5",
+      "path": "research/experiments/2026-11-10_distance_model/distance_eval_2026-11-10_001007.json",
+      "bytes": 21393,
+      "sha256": "8474f290e305f2ee85ea57d677f93a32e6fea8fef476214410ab9cd1cafa8bc8"
+    },
+    {
+      "role": "EXP-14 M5 LOCO",
+      "path": "research/experiments/2026-11-10_distance_model/loco_2026-11-10_001007.csv",
+      "bytes": 7788,
+      "sha256": "35b1539ca8e3ca3879a3e1e478d0646c822451a16c12cb7d773cf3e4f344354f"
+    },
+    {
+      "role": "EXP-15 9-model detector accuracy (merged)",
+      "path": "research/experiments/2026-11-10_detector_comparison/detectors_2026-11-12_merged.csv",
+      "bytes": 2842,
+      "sha256": "00334dfde8205e719db1960b41aa58e1b8f88550c970d3c251fd699b9f7a5dea"
+    },
+    {
+      "role": "EXP-15 9-model profiling (merged)",
+      "path": "research/experiments/2026-11-10_detector_comparison/profile_2026-11-12_merged.csv",
+      "bytes": 795,
+      "sha256": "3df17ae74a8d543b86a4c30631122fda93f17e6d18a9a8563f130b3edf5da11b"
+    },
+    {
+      "role": "EXP-15 9-model NYU/OwnCheck (merged CSV)",
+      "path": "research/experiments/2026-11-10_detector_comparison/detection_distance_conf0.25_2026-11-12_merged.csv",
+      "bytes": 2251,
+      "sha256": "c10e4e5536678b3ecd742e6437b4fcc1c97faf83bb683b49618c53dacbb471ec"
+    },
+    {
+      "role": "EXP-15 8-baseline NYU/OwnCheck JSON",
+      "path": "research/experiments/2026-11-10_detector_comparison/detection_distance_conf0.25_2026-11-12_150642.json",
+      "bytes": 5269,
+      "sha256": "54dae56b7ab4078f11f8f537fe29a19345660624b4a8f34084badace5e1002ef"
+    },
+    {
+      "role": "EXP-15 pico_r3 NYU/OwnCheck JSON",
+      "path": "research/experiments/2026-11-10_detector_comparison/detection_distance_conf0.25_2026-11-12_151556.json",
+      "bytes": 1296,
+      "sha256": "0192a4d0c46fa42afeaed943d36f20d2d0bead32abf47472212c8c4cdbf74bf6"
+    },
+    {
+      "role": "EXP-16 Grove V2 pico_r3 + yolo26n + M5",
+      "path": "research/experiments/2026-11-12_chip_fit/chip_fit_2026-11-12_171618.csv",
+      "bytes": 681,
+      "sha256": "c92ce5637447d52974d3dd9c5face02a918e0acdf63628cfbca479fafee54e67"
+    },
+    {
+      "role": "EXP-16 Grove V2 accuracy JSON",
+      "path": "research/experiments/2026-11-12_chip_fit/detection_distance_conf0.25_2026-11-12_171557.json",
+      "bytes": 3268,
+      "sha256": "eb0993eb3a53e13c4089bf1e208858ccbdd91d5b73974b908a2b7715b1d776ef"
+    },
+    {
+      "role": "EXP-16 M5 int8 drift",
+      "path": "research/experiments/2026-11-12_chip_fit/distance_int8_2026-11-12_171559.json",
+      "bytes": 1166,
+      "sha256": "5c6896b39cee4be84361078031cb0864c11aad30a3ac328c00fe8e3c62c23f8d"
+    },
+    {
+      "role": "EXP-19 r4a (200-ep) val2017-49",
+      "path": "research/experiments/2026-11-14_run4_pretrained/detectors_2026-12-07_190626.csv",
+      "bytes": 419,
+      "sha256": "44d9efd5ec2ff3092efcb53b46af5d9811af7a6205e7a40f32ffbcfe15ecfd85"
+    },
+    {
+      "role": "EXP-19 r4a (200-ep) profiling",
+      "path": "research/experiments/2026-11-14_run4_pretrained/profile_2026-12-07_190746.csv",
+      "bytes": 168,
+      "sha256": "30811d52fd08dbbe9bee04d183cb29c53053234879ce3537f3de3b4675290e32"
+    },
+    {
+      "role": "EXP-19 r4a NYU/OwnCheck @0.25",
+      "path": "research/experiments/2026-11-14_run4_pretrained/detection_distance_conf0.25_2026-12-07_190817.json",
+      "bytes": 1313,
+      "sha256": "34185fcf7dae7f4b74397924ce0674bbb4b8110d4832970e081530218e80c8d6"
+    },
+    {
+      "role": "EXP-19 r4a NYU/OwnCheck @0.10",
+      "path": "research/experiments/2026-11-14_run4_pretrained/detection_distance_conf0.1_2026-12-07_190839.json",
+      "bytes": 1229,
+      "sha256": "b1f4f0629131b71c3032cba3a0680de4393bb7f3fd0711e117e3f2daf67c6a34"
+    },
+    {
+      "role": "EXP-19 r4a int8 & Vela chip fit",
+      "path": "research/experiments/2026-11-14_run4_pretrained/chip_fit_2026-12-07_191856.csv",
+      "bytes": 518,
+      "sha256": "7eeac01851d3409b05a5fd122ea07a115fe32a7e08cf691e3b697c719066d38f"
+    },
+    {
+      "role": "EXP-19 r4a board-path NYU/OwnCheck",
+      "path": "research/experiments/2026-11-14_run4_pretrained/detection_distance_conf0.25_2026-12-07_191855.json",
+      "bytes": 1999,
+      "sha256": "ec22dc7d5e119b8148a76dc8530bd7e9fa8094e43d6783cfce9ccb6f223dc3ed"
+    },
+    {
+      "role": "EXP-20 pico_r3 head seed 0/1/2",
+      "path": "research/experiments/2026-11-14_distance_head/distance_head_eval_2026-12-07_013121.json",
+      "bytes": 8915,
+      "sha256": "c201e87ca8c148017d59aa575a1f4c13808c7569184d5bd838da27442c706081"
+    },
+    {
+      "role": "EXP-20 r4a head seed 0 (incl. matched r4a)",
+      "path": "research/experiments/2026-11-14_distance_head/distance_head_eval_2026-12-07_190942.json",
+      "bytes": 8824,
+      "sha256": "3e05ed9fc27db630164ba1e3af3d7e803d16d6e57f3d2a1f87e33dda7e567de5"
+    },
+    {
+      "role": "EXP-20 r4a head seed 1",
+      "path": "research/experiments/2026-11-14_distance_head/distance_head_eval_2026-12-07_190954.json",
+      "bytes": 8838,
+      "sha256": "0c9d57d4c89ad9559bcc96b54f9d04d5d60a25445f440fcedc43426311af7ef5"
+    },
+    {
+      "role": "EXP-20 r4a head seed 2",
+      "path": "research/experiments/2026-11-14_distance_head/distance_head_eval_2026-12-07_191006.json",
+      "bytes": 8835,
+      "sha256": "32abb0cbd3d415ef550e56f5616a10b23ea415b090c69561db66a526034114d5"
+    },
+    {
+      "role": "EXP-20 r4a head int8 + Vela",
+      "path": "research/experiments/2026-11-14_distance_head/distance_int8_2026-12-07_192224.json",
+      "bytes": 1214,
+      "sha256": "ee4db8222aca4d1ce8c1fedb13cd2738273b7e21549a7bdc303605b1ca84751b"
+    },
+    {
+      "role": "EXP-20 r4a head chip-fit CSV",
+      "path": "research/experiments/2026-11-14_distance_head/chip_fit_2026-12-07_192224.csv",
+      "bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
+    },
+    {
+      "role": "EXP-17 12-session integration log",
+      "path": "research/experiments/2026-11-14_end_to_end_edge/sessions_analysis_2026-12-07_190500.json",
+      "bytes": 1090,
+      "sha256": "f48524953cb0341dc219a0b73f0af2418414fd23f2e93441abc447cec5cc6010"
+    },
+    {
+      "role": "EXP-17 per-session breakdown",
+      "path": "research/experiments/2026-11-14_end_to_end_edge/sessions_analysis_2026-12-07_190500.csv",
+      "bytes": 1071,
+      "sha256": "6ba9e4ab1ccef8144b4f0ab85e7d6e5fddcca78ccae7df205fb2c1759cc83db6"
+    },
+    {
+      "role": "Rigor verification (CIs, cap-matched M5, LOCO, Ridge/DirectMLP, M55, ASR)",
+      "path": "research/experiments/2026-12-07_rigor_verification/rigor_verification_2026-12-07_203649.json",
+      "bytes": 122457,
+      "sha256": "22bcb4fdcea7c13b17cdc973379ab3c1d2e77f9b5a1e7dca15a015511a9d5180"
+    }
+  ],
+  "superseded_same_day": [
+    [
+      "2026-11-10_detector_comparison",
+      "detectors_2026-11-10_*, *_142501/150058/1512*/1513*/1515*/1516*",
+      "Component runs (pico_r3 + 8 baselines) consolidated into *_2026-11-12_merged.*."
+    ],
+    [
+      "2026-11-14_run4_pretrained",
+      "detectors_2026-12-07_010631.*, detectors_2026-12-07_012319.*, chip_fit_2026-12-07_013024.*, detection_distance_*_010843/010908/012950.*",
+      "Intermediate ep-180 pre-resume checkpoint runs; superseded by 190626-191856 (200/200 ep)."
+    ],
+    [
+      "2026-11-14_distance_head",
+      "distance_head_eval_2026-12-07_013509/013526/013543.*, chip_fit_2026-12-07_013620.*",
+      "Intermediate ep-180 r4a head runs; superseded by 190942-192224 (200/200 ep)."
+    ],
+    [
+      "2026-11-12_chip_fit",
+      "probe_2026-11-12/",
+      "Pre-fix export probe (in-graph decode + unsplit Concat); superseded by 170135-171618."
+    ]
+  ]
+}

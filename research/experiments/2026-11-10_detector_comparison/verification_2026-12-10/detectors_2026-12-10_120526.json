@@ -1,0 +1,65 @@
+{
+  "script": "module3_edge/edge_bench/evaluate_detectors.py",
+  "date": "2026-12-10T12:20:05",
+  "git_commit": "c6dec17",
+  "pico_weights": "edge_training\\runs\\pico_a_r3_49c_320_2026-11-09\\weights\\best.pt",
+  "images": 5000,
+  "max_images": null,
+  "device": "0",
+  "settings": {
+    "score_threshold": 0.001,
+    "max_det": 300,
+    "app_conf": 0.25,
+    "iou_thresholds": "0.50:0.95",
+    "ultralytics_nms_iou": 0.7,
+    "matching": "Ultralytics match_predictions rule"
+  },
+  "export_dir": "",
+  "weights": {
+    "pico_224": {
+      "file": "best.pt",
+      "sha256": "b0d200b1a628d462e10cfcf1535e5d7b8fe6122d7109d9cf7bcee36e606e68ba"
+    },
+    "pico_320": {
+      "file": "best.pt",
+      "sha256": "b0d200b1a628d462e10cfcf1535e5d7b8fe6122d7109d9cf7bcee36e606e68ba"
+    },
+    "yolo26n_224": {
+      "file": "yolo26n.pt",
+      "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+    },
+    "yolo26n_320": {
+      "file": "yolo26n.pt",
+      "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+    },
+    "r4a_320": {
+      "file": "best.pt",
+      "sha256": "b7f25426adedee130c2f33e86c0fbb145fc1a03edb272f8c0ffb1c908f48b07d"
+    },
+    "yolo26n_640": {
+      "file": "yolo26n.pt",
+      "sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+    },
+    "yolov8n_640": {
+      "file": "yolov8n.pt",
+      "sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36"
+    }
+  },
+  "cross_check_exp11": {
+    "expected_map50": 0.496,
+    "got": 0.4894,
+    "passes": true,
+    "full_set": true
+  },
+  "predictions_dir": "edge_bench\\runs\\2026-12-10_120526",
+  "versions": {
+    "torch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "ultralytics": "8.4.172",
+    "opencv": "5.0.0"
+  },
+  "files": {
+    "detectors": "detectors_2026-12-10_120526.csv",
+    "detectors_per_class": "detectors_per_class_2026-12-10_120526.csv"
+  }
+}

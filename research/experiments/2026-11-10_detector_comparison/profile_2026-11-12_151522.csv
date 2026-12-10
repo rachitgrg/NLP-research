@@ -1,2 +1,0 @@
-model,input_hw,params,gflops,fp32_mb,cpu1t_forward_ms,cpu1t_end_to_end_ms,gpu_forward_ms,gpu_end_to_end_ms
-frcnn_mnv3_320,480x640 (resized inside),19386354,2.012,77.81,37.34,93.77,10.99,20.62

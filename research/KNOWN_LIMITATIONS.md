@@ -1,6 +1,6 @@
 # Known Limitations (`TinyReach` Research & Safety Bounds)
 
-Full numbered ledger (`L1`–`L18`) and claims blacklist live in [`paper_notes/claims_and_limitations.md`](paper_notes/claims_and_limitations.md). Key critical bounds:
+Full numbered ledger (`L1`–`L18`) and claims blacklist live in [`archive/paper_notes/claims_and_limitations.md`](archive/paper_notes/claims_and_limitations.md). Key critical bounds:
 
 1. **No Physical Microcontroller Silicon Measurement (Category C):** All Grove Vision AI V2 numbers (`53.5 ms` / `112.8 ms` / `0.061 ms` NPU, SRAM, Flash, `0 CPU ops`) come from Arm Vela `5.2.0` compile simulation (`himax_vela.ini`, `My_Mem_Mode_Parent`, `64`-MAC / `2,432 KiB` specs sourced from Seeed Wiki & Himax guide) and PC `ai_edge_litert` int8 emulation. Physical HX6538 latency, power draw, camera capture, bilinear letterbox, `82,320` logit checks, NMS, and stride-8/16 pooling remain unmeasured.
 2. **Live Desktop `FeatureDistance` Differs From Board Int8 Dataflow:** `edge_runtime/distance_estimator.py` runs `DetectorFeatures` in PyTorch `fp32` as a second backbone pass and rejects `--export-dir` for `--distance-model feature`.

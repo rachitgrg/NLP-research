@@ -1,6 +1,13 @@
 # Research log
 
-Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 were reconstructed from git history and file dates. Old paths (`module-1/`, `module-2/`, `module-3/`) are mapped to new ones in `README.md`.
+Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 were reconstructed from git history and file dates. Old paths (`module-1/`, `module-2/`, `module-3/`) are mapped to new ones in `README.md`. Historical entries below retain their original pre-cleanup paths; on 2026-12-10, Phase-1/deferred experiments, `paper_notes/`, `draft_v1/`, and `research_audit/` were moved to `research/archive/`.
+
+---
+
+## 2026-12-10 — Reproducibility cleanup, `research/archive/`, `research/INDEX.md`, and offline verification
+- **Quarantine (`D:\NLP-Research\_quarantine\`, logged in `cleanup_log.csv`, zero permanent deletions):** Moved unused detector prediction dumps (`module3_edge/edge_bench/runs/`), superseded exports (`edge_export/out/{2026-11-12_160538,165327,2026-12-07_r4a,2026-12-07_r4a_fh,2026-12-07_r4a_with_feat}`), timing/unused training & distance runs, superseded intermediate `ep-180` / component result sub-files inside active experiments, `timing_test/`, `probe_2026-11-12/`, and `__pycache__`/`.pytest_cache`. Kept `data/yolo_*`, `module3_edge/edge_bench/evaluate_detectors.py`, `module2_vision/training/`, `r4b`, `013257` NYU detections, `research/dataset/`, `research/baselines/`, `record_samples.py`, and `main.tex` untouched.
+- **Archival (`research/archive/`):** Moved `EXP-03`, `EXP-05`, `EXP-06`, `EXP-07`, `EXP-09` (+ `table_10`), `EXP-11`, `EXP-12` (`run1` root files + `run2`, keeping `run3_2026-11-09` & `run3_design_2026-11-09` active under Option 2), `EXP-18`, `2026-10-28_informal_demo_sessions`, `2026-10-27_draft_v1`, `fig_14`, `generate_paper_figures_v1.py`, `generate_architecture_figure.py`, `research_audit/` (`archive/audit_2026-12-07/`), `paper_notes/`, and unchanged pre-cleanup copies of `PROVENANCE_2026-12-07.{json,md}` (`archive/results/`).
+- **Index, paths & verification:** Created `research/INDEX.md` mapping Paper Tables I–V and Figures 1–5; updated active generator scripts, `PROVENANCE_2026-12-07.{md,json}`, `README.md`, `CLAUDE.md`, `research/README.md`, `MANIFEST.md`, and `REPRODUCIBILITY.md`; ran offline reproduction & table/figure diff checks into `research/reproduction_2026-12-10/`.
 
 ---
 

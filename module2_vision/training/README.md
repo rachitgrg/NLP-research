@@ -1,6 +1,6 @@
 # Training — YOLOv8n fine-tuning (15 indoor classes)
 
-Fine-tunes YOLOv8n on 15 COCO classes for the assistant. The current model and its results are recorded in `research/experiments/2026-10-20_yolov8n_15class_finetune/`.
+Fine-tunes YOLOv8n on 15 COCO classes for the assistant. The current model and its results are archived in `research/archive/experiments/2026-10-20_yolov8n_15class_finetune/`.
 
 | File | Purpose |
 |---|---|

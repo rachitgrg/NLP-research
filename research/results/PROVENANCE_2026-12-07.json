@@ -20,7 +20,7 @@
     },
     {
       "role": "EXP-11 Clean val2017 Phase-1 baseline",
-      "path": "research/experiments/2026-10-27_detector_baseline_val2017/baseline_val2017_2026-10-27_143755.json",
+      "path": "research/archive/experiments/2026-10-27_detector_baseline_val2017/baseline_val2017_2026-10-27_143755.json",
       "bytes": 1849,
       "sha256": "f33313afca91a744b6ab3cbcbd62737e1bfc15c189227e6726c2a11f216a8e65"
     },
@@ -185,22 +185,22 @@
     [
       "2026-11-10_detector_comparison",
       "detectors_2026-11-10_*, *_142501/150058/1512*/1513*/1515*/1516*",
-      "Component runs (pico_r3 + 8 baselines) consolidated into *_2026-11-12_merged.*."
+      "Component runs (pico_r3 + 8 baselines) consolidated into *_2026-11-12_merged.*; moved to _quarantine/ during 2026-12-10 cleanup."
     ],
     [
       "2026-11-14_run4_pretrained",
       "detectors_2026-12-07_010631.*, detectors_2026-12-07_012319.*, chip_fit_2026-12-07_013024.*, detection_distance_*_010843/010908/012950.*",
-      "Intermediate ep-180 pre-resume checkpoint runs; superseded by 190626-191856 (200/200 ep)."
+      "Intermediate ep-180 pre-resume checkpoint runs; superseded by 190626-191856 (200/200 ep); moved to _quarantine/."
     ],
     [
       "2026-11-14_distance_head",
       "distance_head_eval_2026-12-07_013509/013526/013543.*, chip_fit_2026-12-07_013620.*",
-      "Intermediate ep-180 r4a head runs; superseded by 190942-192224 (200/200 ep)."
+      "Intermediate ep-180 r4a head runs; superseded by 190942-192224 (200/200 ep); moved to _quarantine/."
     ],
     [
       "2026-11-12_chip_fit",
       "probe_2026-11-12/",
-      "Pre-fix export probe (in-graph decode + unsplit Concat); superseded by 170135-171618."
+      "Pre-fix export probe (in-graph decode + unsplit Concat); superseded by 170135-171618; moved to _quarantine/."
     ]
   ]
 }

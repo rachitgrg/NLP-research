@@ -251,7 +251,7 @@ The closed-set model only knows its 15 classes. Since 2026-10-23, any other targ
 warnings (`detection/detector_factory.py`, `HybridDetector`). The open-vocabulary model is
 only loaded when needed; for the 15 classes nothing changes.
 
-Measured at a desk (`research/experiments/2026-10-23_open_vocab_comparison/`, EXP-06):
+Measured at a desk (`research/archive/experiments/2026-10-23_open_vocab_comparison/`, EXP-06):
 
 | Target | Found (0.25 + smoothing) | Note |
 |---|---|---|

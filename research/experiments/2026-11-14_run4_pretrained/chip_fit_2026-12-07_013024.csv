@@ -1,2 +1,0 @@
-model,classes,params,int8_tflite_bytes,vela_tflite_bytes,macs,npu_ops,cpu_ops,sram_kib,flash_kib,vela_ms,vela_fps,sram_ok,flash_ok,latency_ok,all_npu,map50_95_onnx_fp32,map50_onnx_fp32,nyu_le2m_onnx_fp32,owncheck_frames_onnx_fp32,map50_95_tflite_fp32,map50_tflite_fp32,map50_95_tflite_int8,map50_tflite_int8,nyu_le2m_tflite_int8,owncheck_frames_tflite_int8
-r4a,49,2384391,6459176,2754208,530859520.0,1267,0,1121.8,2328.0,112.9,8.9,True,True,True,True,0.2485,0.366,0.425,0.446,0.2485,0.366,0.2404,0.3589,0.418,0.409

@@ -1,6 +1,6 @@
 # Dataset record
 
-> **2026-11-07 (D-23): historical record.** The notebooks, `MODULE_2_WORK_SUMMARY.md`, `eda/`, `figures/`, RefCOCO (`data/raw/refcoco`, `refcoco_processed.csv`), tables 04–07 and figures fig_08–13 were removed from the working tree; they are kept at tag `v1-offline-laptop`. `data/processed/coco_processed.csv` is kept (phase-1 `train.py` reads it). Phase-2 data (NYU Depth V2, the 49-class COCO subset, the own-camera check) get their own records (`paper_notes/WORK.md` M1–M4).
+> **2026-11-07 (D-23): historical record.** The notebooks, `MODULE_2_WORK_SUMMARY.md`, `eda/`, `figures/`, RefCOCO (`data/raw/refcoco`, `refcoco_processed.csv`), tables 04–07 and figures fig_08–13 were removed from the working tree; they are kept at tag `v1-offline-laptop`. `data/processed/coco_processed.csv` is kept (phase-1 `train.py` reads it). Phase-2 data (NYU Depth V2, the 49-class COCO subset, the own-camera check) get their own records (`archive/paper_notes/WORK.md` M1–M4).
 
 Produced by notebooks `module2_vision/notebooks/01_dataset_inspection.ipynb`, `02_data_preprocessing.ipynb` and `03_eda.ipynb` (Python 3.13.1 kernel, global Python; outputs dated 2026-09-15/16). Notebook narrative: `MODULE_2_WORK_SUMMARY.md`.
 
@@ -62,7 +62,7 @@ Expression counts per split (`eda/expression_statistics.csv`; each scheme covers
 ## Class list used by the detector (15 classes, `module2_vision/training/dataset.yaml`)
 0 person · 1 chair · 2 dining table · 3 couch · 4 bed · 5 bottle · 6 cup · 7 bowl · 8 laptop · 9 cell phone · 10 book · 11 tv · 12 backpack · 13 umbrella · 14 suitcase
 
-The obstacle classes are 0–4; the rest are find targets (rationale in `decisions.md` D-03). Detector train/val split: see `research/experiments/2026-10-20_yolov8n_15class_finetune/`.
+The obstacle classes are 0–4; the rest are find targets (rationale in `decisions.md` D-03). Detector train/val split: archived in `research/archive/experiments/2026-10-20_yolov8n_15class_finetune/`.
 
 ## Folder contents
 

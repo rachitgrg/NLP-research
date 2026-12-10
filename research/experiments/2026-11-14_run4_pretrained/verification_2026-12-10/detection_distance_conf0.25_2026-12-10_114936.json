@@ -1,0 +1,72 @@
+{
+  "script": "module3_edge/edge_bench/detection_distance.py",
+  "date": "2026-12-10T11:49:36",
+  "pico_weights": "",
+  "export_dir": "edge_export\\out\\2026-12-07_r4a_ep200",
+  "conf": 0.25,
+  "near_m": 2.0,
+  "distance_model": "2026-11-10_000949_plain",
+  "distance_method": "plain MLP, close-range guard 'prior'",
+  "nyu": "NYU-Edge v1 test, 49-class instances, IoU >= 0.5 one-to-one",
+  "owncheck": "OwnCheck v1 object frames",
+  "common_matched_instances": 846,
+  "summary": {
+    "grove_r4a_onnx_fp32": {
+      "nyu_rate_le_2m": 0.4253658536585366,
+      "nyu_rate_all": 0.3332116788321168,
+      "nyu_matched": 913,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.43434343434343436,
+      "owncheck_placements_found": 14,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P06",
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "grove_r4a_tflite_int8": {
+      "nyu_rate_le_2m": 0.40780487804878046,
+      "nyu_rate_all": 0.32153284671532845,
+      "nyu_matched": 881,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.38552188552188554,
+      "owncheck_placements_found": 12,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P22",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    }
+  },
+  "files": {
+    "detection_rate_nyu": "detection_rate_nyu_conf0.25_2026-12-10_114936.csv",
+    "detection_owncheck": "detection_owncheck_conf0.25_2026-12-10_114936.csv",
+    "detection_distance": "detection_distance_conf0.25_2026-12-10_114936.csv"
+  }
+}

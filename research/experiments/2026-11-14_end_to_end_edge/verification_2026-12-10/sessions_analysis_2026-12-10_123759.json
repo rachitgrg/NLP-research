@@ -1,0 +1,42 @@
+{
+  "script": "module3_edge/edge_pilot/analyse.py",
+  "date": "2026-12-10T12:37:59",
+  "inputs": {
+    "logs": [
+      "session_latency_2026-12-07.csv"
+    ],
+    "observations": "observations.csv"
+  },
+  "summary": {
+    "all": {
+      "sessions": 12,
+      "logged": 12,
+      "arrived": 12,
+      "guidance_ok": 12,
+      "median_first_sighting_s": 7.1579999999999995,
+      "median_arrival_s": 32.342,
+      "median_distance_at_arrival_m": 0.25,
+      "max_distance_at_arrival_m": 0.5
+    },
+    "en": {
+      "sessions": 6,
+      "logged": 6,
+      "arrived": 6,
+      "guidance_ok": 6,
+      "median_first_sighting_s": 5.5165,
+      "median_arrival_s": 38.180499999999995,
+      "median_distance_at_arrival_m": 0.22499999999999998,
+      "max_distance_at_arrival_m": 0.5
+    },
+    "hi": {
+      "sessions": 6,
+      "logged": 6,
+      "arrived": 6,
+      "guidance_ok": 6,
+      "median_first_sighting_s": 8.692,
+      "median_arrival_s": 28.3155,
+      "median_distance_at_arrival_m": 0.25,
+      "max_distance_at_arrival_m": 0.4
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "script": "module1_audio/evaluation/multilingual_benchmark.py",
+  "date": "2026-12-10_112928",
+  "git_commit": "c6dec17",
+  "manifest": "D:\\NLP-Research\\module1_audio\\evaluation\\multilingual\\recordings.csv",
+  "clips": 120,
+  "backends": [
+    "whisper:tiny+hint",
+    "whisper:base+hint",
+    "whisper:small+hint",
+    "whisper:medium+hint",
+    "whisper:large-v3",
+    "whisper:large-v3+hint"
+  ],
+  "devices": {
+    "whisper:tiny+hint": "cuda",
+    "whisper:base+hint": "cuda",
+    "whisper:small+hint": "cuda",
+    "whisper:medium+hint": "cuda",
+    "whisper:large-v3": "cuda",
+    "whisper:large-v3+hint": "cuda"
+  },
+  "load_times_s": {
+    "whisper:tiny+hint/en": 0.94,
+    "whisper:tiny+hint/hi": 0.21,
+    "whisper:base+hint/en": 0.52,
+    "whisper:base+hint/hi": 0.28,
+    "whisper:small+hint/en": 1.23,
+    "whisper:small+hint/hi": 0.9,
+    "whisper:medium+hint/en": 3.8,
+    "whisper:medium+hint/hi": 3.51,
+    "whisper:large-v3/auto": 11.53,
+    "whisper:large-v3+hint/en": 8.86,
+    "whisper:large-v3+hint/hi": 7.89
+  },
+  "offline_mode": true,
+  "beam_size": 5,
+  "compute_type": "auto (int8_float16 cuda / int8 cpu)",
+  "faster_whisper": "1.2.1",
+  "python": "3.13.1",
+  "parser": "spaCy en_core_web_sm + nlp/query_parser.py",
+  "normalizer": "module2_vision/matching/target_normalizer.py"
+}

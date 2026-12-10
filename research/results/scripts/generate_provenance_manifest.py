@@ -17,7 +17,7 @@ CANONICAL_FILES = [
     ("EXP-08 ASR (run 1 summary & clips)", "research/experiments/2026-10-23_multilingual_offline_asr/run_2026-10-27/multilingual_2026-10-27_002602.csv"),
     ("EXP-08 ASR Table 09", "research/results/tables/table_09_offline_asr_exp08.md"),
     ("EXP-10 Edge CPU latency", "research/results/tables/table_11_edge_feasibility_exp10.md"),
-    ("EXP-11 Clean val2017 Phase-1 baseline", "research/experiments/2026-10-27_detector_baseline_val2017/baseline_val2017_2026-10-27_143755.json"),
+    ("EXP-11 Clean val2017 Phase-1 baseline", "research/archive/experiments/2026-10-27_detector_baseline_val2017/baseline_val2017_2026-10-27_143755.json"),
     ("EXP-13 NYU-Edge v1 / OwnCheck v1 freeze", "research/experiments/2026-11-07_nyu_edge_dataset/nyu_edge_report_2026-11-07_235428.json"),
     ("EXP-14 Distance baselines & M5", "research/experiments/2026-11-10_distance_model/distance_eval_2026-11-10_001007.json"),
     ("EXP-14 M5 LOCO", "research/experiments/2026-11-10_distance_model/loco_2026-11-10_001007.csv"),
@@ -47,10 +47,10 @@ CANONICAL_FILES = [
 ]
 
 SUPERSEDED = [
-    ("2026-11-10_detector_comparison", "detectors_2026-11-10_*, *_142501/150058/1512*/1513*/1515*/1516*", "Component runs (pico_r3 + 8 baselines) consolidated into *_2026-11-12_merged.*."),
-    ("2026-11-14_run4_pretrained", "detectors_2026-12-07_010631.*, detectors_2026-12-07_012319.*, chip_fit_2026-12-07_013024.*, detection_distance_*_010843/010908/012950.*", "Intermediate ep-180 pre-resume checkpoint runs; superseded by 190626-191856 (200/200 ep)."),
-    ("2026-11-14_distance_head", "distance_head_eval_2026-12-07_013509/013526/013543.*, chip_fit_2026-12-07_013620.*", "Intermediate ep-180 r4a head runs; superseded by 190942-192224 (200/200 ep)."),
-    ("2026-11-12_chip_fit", "probe_2026-11-12/", "Pre-fix export probe (in-graph decode + unsplit Concat); superseded by 170135-171618."),
+    ("2026-11-10_detector_comparison", "detectors_2026-11-10_*, *_142501/150058/1512*/1513*/1515*/1516*", "Component runs (pico_r3 + 8 baselines) consolidated into *_2026-11-12_merged.*; moved to _quarantine/ during 2026-12-10 cleanup."),
+    ("2026-11-14_run4_pretrained", "detectors_2026-12-07_010631.*, detectors_2026-12-07_012319.*, chip_fit_2026-12-07_013024.*, detection_distance_*_010843/010908/012950.*", "Intermediate ep-180 pre-resume checkpoint runs; superseded by 190626-191856 (200/200 ep); moved to _quarantine/."),
+    ("2026-11-14_distance_head", "distance_head_eval_2026-12-07_013509/013526/013543.*, chip_fit_2026-12-07_013620.*", "Intermediate ep-180 r4a head runs; superseded by 190942-192224 (200/200 ep); moved to _quarantine/."),
+    ("2026-11-12_chip_fit", "probe_2026-11-12/", "Pre-fix export probe (in-graph decode + unsplit Concat); superseded by 170135-171618; moved to _quarantine/."),
 ]
 
 
