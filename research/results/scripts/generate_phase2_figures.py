@@ -28,14 +28,14 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from generate_phase2_tables import DIRS, ROOT, latest, read_csv  # noqa: E402
+from generate_phase2_tables import DIRS, ROOT, latest, latest_containing, read_csv  # noqa: E402
 
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]        # categorical slots 1-4, fixed order
 INK, INK2, GRID, SURFACE = "#1f1f1e", "#5f5e58", "#e4e3df", "#ffffff"
 DPI = 300
 BAND_ORDER = ["lt_0.45", "0.45-0.75", "0.75-1.25", "1.25-2", "2-5"]
 BAND_LABELS = {"lt_0.45": "< 0.45"}
-LABEL_OFFSETS = {"ssdlite320": (6, -10), "yolo26n_224": (-12, 7)}   # avoid overlapping point labels
+LABEL_OFFSETS = {"ssdlite320": (6, -10), "yolo26n_224": (-12, 7), "r4a_320": (6, -10), "yolo26n_320": (5, 6)}   # avoid overlapping point labels
 
 
 def style(ax, ylabel: str = "", xlabel: str = "") -> None:
@@ -60,23 +60,28 @@ def save(fig, path: Path, replace: bool) -> str:
     return f"wrote {path.name}"
 
 
-def fig_15(det_csv: Path, prof_csv: Path):
+def fig_15(det_csv: Path, prof_csv: Path, extra_det: Path | None = None, extra_prof: Path | None = None):
     acc = {r["model"]: float(r["map50_95"]) for r in read_csv(det_csv) if r["label_set"] == "edge49"}
     prof = {r["model"]: r for r in read_csv(prof_csv)}
+    if extra_det is not None:
+        acc.update({r["model"]: float(r["map50_95"]) for r in read_csv(extra_det) if r["label_set"] == "edge49"})
+    if extra_prof is not None:
+        prof.update({r["model"]: r for r in read_csv(extra_prof)})
     fig, ax = plt.subplots(figsize=(6.2, 3.8))
     for m, y in acc.items():
         if m not in prof:
             continue
-        x, ours = float(prof[m]["gflops"]), m.startswith("pico")
+        x, ours = float(prof[m]["gflops"]), (m.startswith("pico") or m.startswith("r4a"))
+        label = "TinyReach (pico-A / r4a)" if ours else "stock / reference"
         ax.scatter(x, y, s=46, color=SERIES[0] if ours else SERIES[1], edgecolor=SURFACE, linewidth=1.5, zorder=3,
-                   label="pico-A r3 (ours)" if ours else "stock / reference")
+                   label=label)
         ax.annotate(m, (x, y), xytext=LABEL_OFFSETS.get(m, (5, 4)), textcoords="offset points", fontsize=7, color=INK)
     ax.set_xscale("log")
     style(ax, "mAP50-95, val2017, 49 classes", "GFLOPs per frame (log)")
     h, lab = ax.get_legend_handles_labels()
     uniq = dict(zip(lab, h))
     ax.legend(uniq.values(), uniq.keys(), fontsize=8, frameon=False, loc="upper left")
-    ax.set_title("Detector accuracy vs compute (EXP-15)", fontsize=10, color=INK, loc="left")
+    ax.set_title("Detector accuracy vs compute (EXP-15 / EXP-19)", fontsize=10, color=INK, loc="left")
     return fig
 
 
@@ -131,8 +136,10 @@ def fig_17(eval_csv: Path, min_n: int = 30):
     return fig
 
 
-def fig_18(chip_csv: Path):
-    rows = read_csv(chip_csv)
+def fig_18(chip_csv: Path, extra_chip_csvs: list[Path] = ()):
+    rows = list(read_csv(chip_csv))
+    for p in extra_chip_csvs:
+        rows += read_csv(p)
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
     for ax, (key, title) in zip(axes, [("map50_95", "mAP50-95, val2017-49"), ("nyu_le2m", "NYU ≤ 2 m detection @0.25")]):
         xs = range(len(rows))
@@ -216,14 +223,18 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     d = DIRS
     det, prof = latest(d["detectors"], "detectors_20*_merged.csv"), latest(d["detectors"], "profile_20*_merged.csv")
+    r4a_det = latest_containing(d["run4"], "detectors_20*.csv", "r4a_320")
+    r4a_prof = latest(d["run4"], "profile_20*.csv")
     ev = latest(d["distance"], "distance_eval_*.csv")
-    head = latest(d["head"], "distance_head_eval_*.csv")
+    r4a_h_json = latest_containing(d["head"], "distance_head_eval_*.json", '"nyu_test_r4a"', '"2026-12-07_174728_feathead"')
+    head = r4a_h_json.with_suffix(".csv") if (r4a_h_json and r4a_h_json.with_suffix(".csv").exists()) else latest(d["head"], "distance_head_eval_*.csv")
     chip = latest(d["chip"], "chip_fit_*.csv")
+    r4a_chip = latest(d["run4"], "chip_fit_*.csv")
     pilot = latest(d["pilot"], "pilot_analysis_*.json")
-    jobs = [("fig_15_detector_size_accuracy.png", (det and prof) and (lambda: fig_15(det, prof))),
+    jobs = [("fig_15_detector_size_accuracy.png", (det and prof) and (lambda: fig_15(det, prof, r4a_det, r4a_prof))),
             ("fig_16_distance_error_per_band.png", ev and (lambda: fig_16(ev, head))),
             ("fig_17_distance_error_per_class.png", ev and (lambda: fig_17(ev))),
-            ("fig_18_int8_accuracy.png", chip and (lambda: fig_18(chip))),
+            ("fig_18_int8_accuracy.png", chip and (lambda: fig_18(chip, [r4a_chip] if r4a_chip else []))),
             ("fig_19_pilot_paired.png", pilot and (lambda: fig_19(pilot))),
             ("fig_20_phase2_architecture.png", lambda: fig_20())]
     for name, make in jobs:

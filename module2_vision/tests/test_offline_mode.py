@@ -73,6 +73,14 @@ def test_offline_check_reports_missing_items(monkeypatch, capsys, no_network):
     assert oc.main() == 0
 
 
+def test_offline_check_edge_flag(monkeypatch, capsys, no_network):
+    import tools.offline_check as oc
+
+    monkeypatch.setattr(oc, "run_checks", lambda edge=False: [oc.Check("Edge", bool(edge), "edge")])
+    assert oc.main(["--edge"]) == 0
+    assert "[OK" in capsys.readouterr().out
+
+
 def test_offline_check_runs_without_network(no_network):
     import tools.offline_check as oc
 

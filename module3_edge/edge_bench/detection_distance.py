@@ -38,7 +38,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from edge_bench.evaluate_detectors import OUT_DIR, _write_csv, build, model_specs, pico_weights  # noqa: E402
+from edge_bench.evaluate_detectors import OUT_DIR, _write_csv, build, model_specs, pico_weights, r4a_weights  # noqa: E402
 from edge_config.config import NYU_EDGE_DIR, NYU_EDGE_VERSION_DIR, OWNCHECK_DIR, SIZE_TABLE_PATH, distance_band  # noqa: E402
 from edge_distance import rows as R  # noqa: E402
 from edge_distance.features import SizeTable  # noqa: E402
@@ -89,6 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Detection rate and distance error per detector (NYU test, OwnCheck).")
     ap.add_argument("--models", nargs="+", default=None)
     ap.add_argument("--pico", default=None)
+    ap.add_argument("--r4a", default=None, help="run-4a fine-tuned weights (adds r4a_320)")
     ap.add_argument("--device", default="0")
     ap.add_argument("--conf", type=float, default=APP_CONF, help="operating confidence")
     ap.add_argument("--distance-runs", default=None, help="M5 run stamp (default: latest)")
@@ -102,9 +103,10 @@ def main(argv: list[str] | None = None) -> int:
 
     from edge_distance.eval_distance import latest_runs, load_model
 
-    names = [n for n in (args.models or list(model_specs(None, args.export_dir))) if n != "best15_640"]   # 15 classes only
+    r4a = r4a_weights(args.r4a, bool(args.models and "r4a_320" in args.models))
+    names = [n for n in (args.models or list(model_specs(None, args.export_dir, r4a))) if n != "best15_640"]   # 15 classes only
     pico = pico_weights(args.pico, any(n.startswith("pico") for n in names))
-    specs = model_specs(pico, args.export_dir)
+    specs = model_specs(pico, args.export_dir, r4a)
     sizes = SizeTable.load(SIZE_TABLE_PATH)
     runs = latest_runs(args.distance_runs)
     dmodel = load_model(runs["plain"])

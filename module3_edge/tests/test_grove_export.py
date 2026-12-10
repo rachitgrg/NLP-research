@@ -117,3 +117,11 @@ def test_export_specs_from_manifest(tmp_path):
     assert s["kind"] == "exported" and s["hw"] == (256, 320) and s["names"] == ["person", "cup"]
     assert ev.export_specs(None) == {}
     assert "grove_pico_r3_onnx_fp32" in ev.model_specs(None, tmp_path)
+
+
+def test_r4a_spec_optional(tmp_path):
+    assert "r4a_320" not in ev.model_specs(None)
+    w = tmp_path / "best.pt"
+    w.write_bytes(b"pt")
+    specs = ev.model_specs(None, r4a=w)
+    assert specs["r4a_320"] == {"kind": "ultralytics", "path": w, "imgsz": 320, "label_sets": ["edge49", "phase1_15"]}

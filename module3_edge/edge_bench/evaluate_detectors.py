@@ -142,15 +142,23 @@ def score(preds: dict[str, list[dict]], labels: dict[str, tuple[np.ndarray, np.n
 
 
 # ── models ────────────────────────────────────────────────────
-def pico_weights(path: str | None, needed: bool) -> Path | None:
-    if not needed:
-        return Path(path) if path else None
+def _resolve_weights(path: str | None, needed: bool, flag: str) -> Path | None:
+    if not needed and not path:
+        return None
     if not path:
-        raise SystemExit("pico models need --pico <best.pt> (e.g. edge_training/runs/<run>/weights/best.pt)")
+        raise SystemExit(f"requested model needs {flag} <best.pt>")
     p = Path(path)
     if not p.is_file():
-        raise SystemExit(f"--pico: {p} not found")
+        raise SystemExit(f"{flag}: {p} not found")
     return p.resolve()
+
+
+def pico_weights(path: str | None, needed: bool) -> Path | None:
+    return _resolve_weights(path, needed, "--pico")
+
+
+def r4a_weights(path: str | None, needed: bool) -> Path | None:
+    return _resolve_weights(path, needed, "--r4a")
 
 
 EXPORT_VARIANTS = ("onnx_fp32", "tflite_fp32", "tflite_int8")
@@ -175,7 +183,7 @@ def export_specs(export_dir: Path | None) -> dict[str, dict]:
     return specs
 
 
-def model_specs(pico: Path | None, export_dir: Path | None = None) -> dict[str, dict]:
+def model_specs(pico: Path | None, export_dir: Path | None = None, r4a: Path | None = None) -> dict[str, dict]:
     w = MODULE2_ROOT / "weights"
     best15 = MODULE2_ROOT / "training" / "runs" / "train" / "weights" / "best.pt"
     specs = {
@@ -190,6 +198,8 @@ def model_specs(pico: Path | None, export_dir: Path | None = None) -> dict[str, 
         "frcnn_r50_v2": {"kind": "torchvision", "name": "frcnn_r50_v2"},
         "frcnn_mnv3_320": {"kind": "torchvision", "name": "frcnn_mnv3_320"},
     }
+    if r4a is not None:
+        specs["r4a_320"] = {"kind": "ultralytics", "path": r4a, "imgsz": 320}
     specs.update(export_specs(export_dir))
     for s in specs.values():
         s["label_sets"] = ["phase1_15"] if s.get("keep") == PHASE1_15 else ["edge49", "phase1_15"]
@@ -248,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Evaluate every detector on val2017 (49 and 15 classes).")
     ap.add_argument("--models", nargs="+", default=None)
     ap.add_argument("--pico", default=None, help="pico-A weights (needed for pico_224 / pico_320)")
+    ap.add_argument("--r4a", default=None, help="run-4a fine-tuned weights (adds r4a_320)")
     ap.add_argument("--max-images", type=int, default=None, help="first N images only (quick check)")
     ap.add_argument("--device", default="0")
     ap.add_argument("--out", type=Path, default=None, help="output folder (default: the EXP-15 folder; use a scratch folder for smoke tests)")
@@ -261,9 +272,10 @@ def main(argv: list[str] | None = None) -> int:
     import torchvision
     import ultralytics
 
-    names = args.models or list(model_specs(None, args.export_dir))
+    r4a = r4a_weights(args.r4a, bool(args.models and "r4a_320" in args.models))
+    names = args.models or list(model_specs(None, args.export_dir, r4a))
     pico = pico_weights(args.pico, any(n.startswith("pico") for n in names))
-    specs = model_specs(pico, args.export_dir)
+    specs = model_specs(pico, args.export_dir, r4a)
     unknown = [n for n in names if n not in specs]
     if unknown:
         raise SystemExit(f"unknown models {unknown}; choose from {list(specs)}")

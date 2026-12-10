@@ -12,6 +12,7 @@ import edge_config.config as cfg
 def test_defaults():
     assert (cfg.CAMERA_INDEX, cfg.CAPTURE_WIDTH, cfg.CAPTURE_HEIGHT) == (0, 640, 480)
     assert cfg.REACH_DISTANCE_M == 0.45 and cfg.ARRIVAL_CONFIRM_FRAMES == 5
+    assert cfg.CLOSE_RANGE_GUARD_MODE == "prior"
     assert cfg.BUCKET_HYSTERESIS_M == 0.10
     assert cfg.EDGE_DETECTOR == "yolo26n" and cfg.EDGE_IMGSZ == 320
     assert cfg.EDGE_DATA_DIR == cfg.DATA_DIR / "edge_dataset"

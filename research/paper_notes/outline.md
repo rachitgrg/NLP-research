@@ -32,14 +32,16 @@ Replaces the phase-1 outline, kept as `outline_phase1_2026-10-27.md`. Written be
 7. **Limitations** (`claims_and_limitations.md`): distance trained and tested on NYU's Kinect camera and scenes; own-camera check only 4 objects × few distances; Vela estimates, no real board; speech still on the laptop GPU; blindfolded sighted participants, small n.
 8. **Conclusion and future work:** measure on the real board (camera + pre/post-processing), haptic final-reach cue, more own-camera data, on-board speech.
 
-## Experiments and their status (2026-11-14)
+## Experiments and their status (2026-12-07)
 | Section | Experiment | Status |
 |---|---|---|
 | 4 | EXP-13 data v1 | ✅ done |
 | 5.1 | EXP-14 distance model | ✅ done (C25–C27) |
-| 5.1 | EXP-20 feature-aware head | code done; feature cache built with pico-A r3 (2026-11-14); train/eval not run |
+| 5.1 | EXP-20 feature-aware head (`pico_r3` & 200-ep `r4a`) | ✅ done across 3 seeds on NYU, real matched boxes, OwnCheck (`3/3` seeds beat M5), int8 & Vela (C30, C32–C33) |
 | 5.2 | EXP-12 pico-A, EXP-15 comparison | ✅ done |
-| 5.2 | EXP-19 run 4a / 4b | timing test passed (6.4 min/epoch); training not run |
-| 5.3 | EXP-16 chip fit | ✅ done (C28–C29); run-4 models still to export |
-| 5.4 | EXP-17 sessions | sheets ready; not run |
-| 5.5 | EXP-18 pilot | sheets ready; ethics question open; not run |
+| 5.2 | EXP-19 run 4a / 4b | ✅ `r4a` finished 200/200 ep & M6/M7 evaluated (C31, D-30); `r4b` stopped after ep 1 (optional) |
+| 5.3 | EXP-16 chip fit | ✅ done (`pico_r3`, `yolo26n`, `r4a`, `r4a --with-features`, M5, both EXP-20 heads; C28–C29, C31, C33) |
+| 5.4 | EXP-17 sessions | ✅ done (`12/12` arrived & `guidance OK`, C34, `table_15_sessions_exp17.md`) |
+| 5.5 | EXP-18 pilot | deferred to Future Work (no volunteers / IRB in current scope) |
+
+Full LaTeX manuscript drafted at `research/paper/2026-12_tinyreach_v2/`.

@@ -52,7 +52,9 @@ def test_pilot_and_session_tables_from_analysis(tmp_path):
                                                  "median_first_sighting_s": 2.0, "median_arrival_s": 14.2,
                                                  "median_distance_at_arrival_m": 0.4, "max_distance_at_arrival_m": 0.6}}}),
                  encoding="utf-8")
-    assert "| all | 12 | 10 | 11 | 2.0 | 14.2 | 0.40 | 0.60 |" in T.table_15(s)
+    t15 = T.table_15(s)
+    assert "| all | 12 | 10 | 11 | 2.0 | 14.2 | 0.40 | 0.60 |" in t15
+    assert "approx. distance" in t15 and "tape distance" not in t15
 
 
 def test_real_tables_render_when_inputs_exist(tmp_path):
@@ -61,6 +63,33 @@ def test_real_tables_render_when_inputs_exist(tmp_path):
     if chip is None:
         pytest.skip("EXP-16 not present")
     assert "| pico_r3 |" in T.table_14(chip, None)
+
+
+def test_chip_fit_report_renders_optional_feature_head():
+    from edge_export import chip_fit_report as CR
+
+    man = {"models": {
+        "distance": {"params": 1665, "vela": {"inference_ms": 0.024, "sram_kib": 0.1, "flash_kib": 2.4, "npu_ops": 3, "cpu_ops": 0}},
+        "feature_head": {"params": 3729, "vela": {"inference_ms": 0.050, "sram_kib": 0.2, "flash_kib": 5.0, "npu_ops": 5, "cpu_ops": 0}},
+    }}
+    dist = {
+        "results": {"nyu_test_outline_49": {"n": 10, "pytorch_fp32": {"mae_m": 0.544}, "tflite_fp32": {"mae_m": 0.544},
+                                            "tflite_int8": {"mae_m": 0.546, "max_abs_diff_to_fp32_m": 0.02}, "pinhole_B2_mae_m": 1.347}},
+        "feature_head_results": {"nyu_test_outline_49": {"n": 10, "pytorch_fp32": {"mae_m": 0.463}, "tflite_fp32": {"mae_m": 0.463},
+                                                         "tflite_int8": {"mae_m": 0.465, "max_abs_diff_to_fp32_m": 0.01}, "pinhole_B2_mae_m": 1.347}},
+    }
+    md_text = CR.markdown(man, [], dist, {})
+    assert "Distance MLP (M5)" in md_text and "Feature-aware head (EXP-20)" in md_text and "0.465" in md_text
+    assert "| Model | Params |" not in md_text
+
+
+def test_real_tables_include_run4a_and_exp20():
+    T = _load("generate_phase2_tables")
+    t14 = T.latest(T.DIRS["chip"], "chip_fit_*.csv")
+    r4a_t = T.latest(T.DIRS["run4"], "chip_fit_*.csv")
+    if t14 and r4a_t:
+        out = T.table_14(t14, None, [r4a_t])
+        assert "| r4a |" in out and "| pico_r3 |" in out
 
 
 def test_architecture_figure_renders(tmp_path):
@@ -87,3 +116,17 @@ def test_check_numbers_file_values_keep_csv_fields_apart(tmp_path):
     (tmp_path / "b.md").write_text("635,341 params; inf\n", encoding="utf-8")
     floats, ints = C.file_values([tmp_path / "a.csv", tmp_path / "b.md"])
     assert 0.232 in floats and 0.1469 in floats and "635341" in ints
+
+
+def test_check_numbers_tex_and_ratio_warnings():
+    C = _load("check_numbers")
+    tex = r"""
+    \documentclass{IEEEtran}
+    \begin{document}
+    Table~\ref{tab:one} reports \textbf{0.408} ($418/1,025$) and \textbf{0.544} ($1,234/2,740$).
+    \end{document}
+    """
+    nums = [t for t, _, _ in C.doc_numbers(tex, is_tex=True)]
+    assert "0.408" in nums and "1,025" in nums and "0.544" in nums
+    warns = C.ratio_warnings(tex, is_tex=True)
+    assert len(warns) == 1 and warns[0][1] == "1,234/2,740"

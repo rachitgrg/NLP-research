@@ -85,8 +85,9 @@ class TestTargetNormalizer:
         assert normalize_target("my bottle") == "bottle"
 
     def test_alias_phone_to_cell_phone(self):
-        """'phone' is an alias for 'cell phone'."""
+        """'phone' and 'cellphone' both normalize to 'cell phone'."""
         assert normalize_target("phone") == "cell phone"
+        assert normalize_target("cellphone") == "cell phone"
 
     def test_alias_sofa_to_couch(self):
         """'sofa' is an alias for 'couch'."""

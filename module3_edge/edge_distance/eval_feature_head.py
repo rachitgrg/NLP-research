@@ -74,14 +74,30 @@ def load_feature_head(run: Path):
     return m, cfg
 
 
+def features_for_rows(rows: dict, detector_weights: Path, device: str = "cpu") -> np.ndarray:
+    """Extract concatenated [17 geom, pooled detector neck] features directly at `rows['box']`."""
+    from edge_distance.build_feature_cache import extract_set, nyu_image
+    from edge_distance.detector_features import DetectorFeatures
+
+    geom, _ = R.features(rows)
+    fx = DetectorFeatures(detector_weights, device=device)
+    img = extract_set(fx, rows, nyu_image, "detect")
+    return np.concatenate([geom, img], 1).astype(np.float32)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="M5 vs feature-aware distance head (EXP-20).")
     ap.add_argument("--features", type=Path, required=True)
     ap.add_argument("--run", type=Path, required=True, help="…_feathead run folder")
     ap.add_argument("--plain-run", default=None, help="M5 run stamp (default latest)")
+    ap.add_argument("--detect-csv", type=Path, default=None, help="optional NYU detections CSV to evaluate on real detector boxes")
+    ap.add_argument("--detect-name", default="nyu_test_pico", help="set name for --detect-csv")
+    ap.add_argument("--detector-weights", type=Path, default=None, help="detector .pt for --detect-csv (default: feature cache detector)")
+    ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     args = ap.parse_args(argv)
 
+    from edge_config.config import MODULE_ROOT
     from edge_distance.eval_distance import latest_runs, load_model
     from edge_distance.train_feature_head import aligned, load_cache
 
@@ -109,6 +125,20 @@ def main(argv: list[str] | None = None) -> int:
                          for r in ev if r["group_type"] == "all"}
         print(name, {m: round(v["mae_m"], 3) for m, v in summary[name].items() if v.get("mae_m") is not None})
 
+    det_info = None
+    if args.detect_csv is not None:
+        det_rows, det_match = R.nyu_detector_rows(sizes, args.detect_csv)
+        w = args.detector_weights or (MODULE_ROOT / cmeta["detector"]["path"])
+        dev = f"cuda:{args.device}" if str(args.device).isdigit() else args.device
+        x_det = features_for_rows(det_rows, w, device=dev)
+        ev = evaluate(args.detect_name, det_rows, predictions(det_rows, x_det, plain, feat_model))
+        long_rows += ev
+        summary[args.detect_name] = {r["method"]: {k: r.get(k) for k in ("n", "mae_m", "median_ae_m", "absrel", "delta_1_25",
+                                                                         "reach_f1", "bucket_acc")}
+                                     for r in ev if r["group_type"] == "all"}
+        det_info = {"csv": args.detect_csv.name, "detector_weights": str(w), **det_match}
+        print(args.detect_name, {m: round(v["mae_m"], 3) for m, v in summary[args.detect_name].items() if v.get("mae_m") is not None})
+
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     args.out.mkdir(parents=True, exist_ok=True)
     csv_p, json_p = args.out / f"distance_head_eval_{stamp}.csv", args.out / f"distance_head_eval_{stamp}.json"
@@ -117,11 +147,14 @@ def main(argv: list[str] | None = None) -> int:
     from edge_distance.eval_distance import _write_csv
 
     _write_csv(csv_p, long_rows)
-    json_p.write_text(json.dumps({"script": "module3_edge/edge_distance/eval_feature_head.py",
-                                  "date": dt.datetime.now().isoformat(timespec="seconds"),
-                                  "features": args.features.name, "feature_meta": cmeta, "feature_head_run": args.run.name,
-                                  "feature_head": {k: fcfg[k] for k in ("params", "n_feat", "best_epoch", "best_val_l1_log")},
-                                  "plain_run": plain_run.name, "summary": summary}, indent=2), encoding="utf-8")
+    payload = {"script": "module3_edge/edge_distance/eval_feature_head.py",
+               "date": dt.datetime.now().isoformat(timespec="seconds"),
+               "features": args.features.name, "feature_meta": cmeta, "feature_head_run": args.run.name,
+               "feature_head": {k: fcfg[k] for k in ("params", "n_feat", "best_epoch", "best_val_l1_log")},
+               "plain_run": plain_run.name, "summary": summary}
+    if det_info:
+        payload["detected_boxes"] = det_info
+    json_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"wrote {csv_p}")
     return 0
 

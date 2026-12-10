@@ -1,0 +1,411 @@
+% main.tex — TinyReach Phase 2 manuscript (revised 2026-12-07)
+% Compiles on Overleaf (pdfLaTeX + BibTeX).
+% Target template note (M8): currently formatted in IEEEtran conference style;
+% switch \documentclass if submitting to a journal requiring a specific class.
+% Every reported metric traces to research/results/PROVENANCE_2026-12-07.md.
+
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newsavebox{\tabfitbox}
+\newcommand{\fitcol}[1]{\sbox{\tabfitbox}{#1}\ifdim\wd\tabfitbox>\columnwidth\resizebox{\columnwidth}{!}{\usebox{\tabfitbox}}\else\usebox{\tabfitbox}\fi}
+\newcommand{\fittwocol}[1]{\sbox{\tabfitbox}{#1}\ifdim\wd\tabfitbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\tabfitbox}}\else\usebox{\tabfitbox}\fi}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{TinyReach: A Microcontroller-Budgeted, Offline Bilingual Voice-Guided Object Finder with Feature-Aware Monocular Distance Estimation}
+
+\author{%
+\makebox[\textwidth][c]{%
+  \begin{minipage}[t]{0.315\textwidth}\centering
+    {\large Rachit Garg}\\[3pt]
+    {\fontsize{8}{9.5}\selectfont
+    Dept.\ of Computer Science and Engineering\\
+    (Artificial Intelligence),\\
+    Krishna Institute of Engineering \&\\
+    Technology (KIET),\\
+    Delhi-NCR, Ghaziabad, Uttar Pradesh, India.\\
+    rachit.2428cseai1308@kiet.edu}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.315\textwidth}\centering
+    {\large Priyanshi}\\[3pt]
+    {\fontsize{8}{9.5}\selectfont
+    Dept.\ of Computer Science and Engineering\\
+    (Artificial Intelligence),\\
+    Krishna Institute of Engineering \&\\
+    Technology (KIET),\\
+    Delhi-NCR, Ghaziabad, Uttar Pradesh, India.\\
+    priyanshi.2428cseai1@kiet.edu}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.315\textwidth}\centering
+    {\large Mayank Chaudhary}\\[3pt]
+    {\fontsize{8}{9.5}\selectfont
+    Dept.\ of Computer Science and Engineering\\
+    (Artificial Intelligence),\\
+    Krishna Institute of Engineering \&\\
+    Technology (KIET),\\
+    Delhi-NCR, Ghaziabad, Uttar Pradesh, India.\\
+    mayank.2428cseai1522@kiet.edu}
+  \end{minipage}%
+}\\[1.4em]
+\makebox[\textwidth][c]{%
+  \begin{minipage}[t]{0.34\textwidth}\centering
+    {\large Mohd Suleman Aqdam}\\[3pt]
+    {\fontsize{8}{9.5}\selectfont
+    Dept.\ of Computer Science and Engineering\\
+    (Artificial Intelligence),\\
+    Krishna Institute of Engineering \&\\
+    Technology (KIET),\\
+    Delhi-NCR, Ghaziabad, Uttar Pradesh, India.\\
+    mohd.2428cseai1990@kiet.edu}
+  \end{minipage}\hspace{3em}%
+  \begin{minipage}[t]{0.34\textwidth}\centering
+    {\large Mridula}\\[3pt]
+    {\fontsize{8}{9.5}\selectfont
+    Dept.\ of Computer Science and Engineering\\
+    (Artificial Intelligence),\\
+    Krishna Institute of Engineering \&\\
+    Technology (KIET),\\
+    Delhi-NCR, Ghaziabad, Uttar Pradesh, India.\\
+    mridula.2428cseai149@kiet.edu}
+  \end{minipage}%
+}%
+}
+
+\maketitle
+
+\begin{abstract}
+Locating misplaced indoor objects without cloud connectivity remains challenging for blind and low-vision users, as compact systems often sacrifice small-object recall, rely on English-only commands, or substitute uncalibrated box-area thresholds for metric distance. We present TinyReach, a bilingual (Hindi and English) offline object finder whose perception and ranging pipeline is co-designed for microcontroller NPU compile feasibility (Arm Ethos-U55-64, 2,432\,KiB SRAM ceiling) alongside an on-device Whisper speech front end and pre-rendered 16\,kHz audio cues on a companion host. On 120 quiet-room voice queries across three speakers, offline Whisper \texttt{large-v3} recovers 90.0\% of English and Hindi targets at 0.55\,s median GPU latency (vs.\ 95.8\% cloud reference, $p = 0.094$ corrected). By moving unsupported \texttt{TopK}/\texttt{Gather} decoding to the host/Cortex-M55 and rewriting multi-branch \texttt{Concat} blocks into exact $1\times 1$ convolutions, 49-class YOLO26 detectors compile to Ethos-U55 int8 with zero NPU fallback ops in compiler simulation (112.9\,ms for fine-tuned 49-class YOLO26n at 0.2410 int8 mAP50-95 and 0.408 $\le 2$\,m NYU detection rate—at parity with stock int8 YOLO26n's 0.398—and 53.5\,ms for a 635\,K-parameter scratch model). For metric ranging, a 5,265-parameter head combining 24-class pinhole priors, geometric box features, and pooled stride-8/16 detector neck maps cuts NYU-Edge v1 MAE from 1.347\,m (pinhole) and 0.544\,m (geometry MLP) to 0.426--0.437\,m across three seeds (0.356--0.379\,m on matched detections, 0.061\,ms NPU estimate) and outperforms a capacity-matched geometry control. Because NYU Depth V2 contains no samples $<0.72$\,m, close-range arrival decisions ($<0.75$\,m) revert to the calibrated pinhole prior. Offline system integration is verified in a 12-session desktop smoke test.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Assistive technology, visual impairment, Ethos-U55, TinyML, monocular object distance, YOLO26, int8 quantization, multilingual ASR, Hindi.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Vision impairment affects over 2.2 billion people globally~\cite{who2019vision}, with demographic ageing projected to drive continued increases in moderate-to-severe vision loss~\cite{bourne2021trends}. A recurring daily task for blind and low-vision (BLV) individuals is retrieving misplaced personal objects—a bottle, mug, phone, book, or remote control—inside cluttered rooms without sighted assistance~\cite{manduchi2012vision,tapu2020wearable,kuriakose2022tools}. Despite advances in mobile and smart-glasses vision~\cite{microsoft_seeingai_findmythings,google_lookout,bemyeyes_bemyai}, three practical engineering obstacles limit adoption in privacy-sensitive and resource-constrained settings. First, cloud multimodal systems require continuous network connectivity and ship household imagery off-device~\cite{xie2024emerging}, while most pipelines assume English-only speech~\cite{radford2023whisper,javed2024indicvoices}. Second, prior prototypes either depend on laptop/smartphone GPUs or sacrifice small-object recall when shrunk aggressively~\cite{pratap2025adaptive,peluso2020upydnet}. Third, simple ``within-reach'' stopping heuristics—such as declaring arrival when a bounding box exceeds 22\% of frame area—fail across object classes and poses, providing neither metric distance nor reliable close-range stopping~\cite{haseeb2018disnet,zhu2019object,vajgl2022distyolo}.
+
+Building on our earlier bilingual offline laptop prototype (\emph{Phase 1}), which established voice-to-target parsing and desktop retrieval across 10 sessions, this work presents \textbf{TinyReach} (\emph{Phase 2}). TinyReach redesigns visual detection, metric distance estimation, and audio output around a microcontroller neural accelerator compile budget (\textbf{Grove Vision AI V2}, Himax WiseEye2 HX6538 with Arm Cortex-M55 and Ethos-U55-64 NPU; $\le 200$\,ms NPU frame estimate and $\le 2,432$\,KiB [2.375\,MiB] shared SRAM), while evaluating where an MCU NPU is compile-feasible and where host compute or silicon verification remains necessary. Specifically, our work answers four research questions:
+\begin{itemize}
+    \item \textbf{RQ1 (Bilingual Speech Front-End):} How accurately and quickly can offline speech recognition extract English and Hindi target requests compared with a cloud ASR baseline under controlled quiet-room conditions?
+    \item \textbf{RQ2 (MCU Detector Compile-Feasibility \& Co-Design):} What accuracy--latency trade-off exists across scratch-trained tiny YOLO architectures (\texttt{pico\_r3}) and fine-tuned 49-class compact backbones (\texttt{r4a}), and how must modern YOLO graphs be transformed to compile to an Ethos-U55 NPU without unsupported tensor operators?
+    \item \textbf{RQ3 (Physics-Grounded \& Feature-Aware Distance):} Does a tiny int8 correction head conditioned on calibrated class-size priors and pooled detector neck features outperform pure pinhole geometry, area rules, linear tabular baselines, and a capacity-matched geometry MLP across same-camera (\texttt{NYU-Edge v1}) and cross-camera (\texttt{OwnCheck v1}) evaluations, and how does depth-dataset near-field truncation constrain close-range arrival?
+    \item \textbf{RQ4 (Quantization Parity \& Deployment Bounds):} What is the int8 quantization gap on the board-matched preprocessing path, what off-graph work remains on the Cortex-M55 host, and which measurement limits remain?
+\end{itemize}
+
+Our four concrete contributions are:
+\begin{enumerate}
+    \item \textbf{Compiler-Friendly NPU Export Path:} By stripping unsupported \texttt{ReduceMax}/\texttt{TopK}/\texttt{Gather} decode subgraphs for host/Cortex-M55 top-$N$ decoding and applying an algebraically exact \texttt{Concat}-to-$1\times 1$ convolution graph rewrite (19 rewrites), we eliminate \texttt{onnx2tf} translation errors and achieve 100\% Ethos-U55 int8 NPU compile feasibility (\texttt{pico\_r3}: 53.5\,ms / 641.4\,KiB SRAM; \texttt{r4a}: 112.9\,ms plain and 112.8\,ms with neck features / 1,121.8\,KiB SRAM), alongside explicit op and memory accounting for off-graph M55 tasks.
+    \item \textbf{Ten-Model Detector Benchmark \& 49-Class Quantized Parity:} We evaluate 10 detector configurations across COCO \texttt{val2017-49}, \texttt{NYU-Edge v1} ($\le 2$\,m indoor detection rate), and \texttt{OwnCheck v1}, showing that fine-tuned 49-class \texttt{r4a} (2.38\,M params) retains 0.2410 int8 mAP50-95 and achieves parity with stock 80-class int8 YOLO26n (0.408 vs.\ 0.398 $\le 2$\,m NYU rate, $p = 0.652$) within a 112.9\,ms Vela NPU estimate.
+    \item \textbf{Physics-Prior + Neck-Feature Monocular Distance Head & Rigorous Controls:} Combining 24-class Kinect size priors (\texttt{B2}) with a 5,265-parameter stride-8/16 neck-feature residual head lowers NYU-Edge v1 MAE from 1.347\,m (pinhole) and 0.544\,m (geometry MLP \texttt{M5}) to \textbf{0.426--0.437\,m} across three seeds on ground-truth boxes ($-0.107$ to $-0.119$\,m vs.\ \texttt{M5}, 95\% clustered CI $[-0.139, -0.085]$) and \textbf{0.356--0.379\,m} on matched \texttt{r4a} detections ($n=900$). We verify that a 3-seed capacity-matched \texttt{M5} control (5,230 params) does not reproduce this gain, quantify class encoding in neck features ($70.8\%$ linear-probe top-1) alongside 16/16 held-out LOCO superiority over pinhole, and clearly attribute close-range ($<0.75$\,m) reachability to the deterministic pinhole guard.
+    \item \textbf{Offline Bilingual Integration Smoke Test \& Transparent Envelope:} We integrate offline Whisper queries (\texttt{en}/\texttt{hi}), deterministic 16\,kHz audio clips (82 EN + 82 HI), and guarded distance arrival in a 12-session offline desktop smoke test (reporting per-session closed-set vs.\ laptop open-vocabulary routing), while documenting physical silicon, multi-camera, and user-study gaps.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Assistive Object Search and Multilingual Voice Interfaces}
+BLV visual assistance spans human-in-the-loop question answering~\cite{bigham2010vizwiz,gurari2018vizwiz}, teachable personal object recognizers~\cite{kacorri2017teachable,massiceti2021orbit,morrison2023findmythings,wen2024findmythings,microsoft_seeingai_findmythings}, indoor beacon navigation~\cite{ahmetovic2016navcog}, and smartphone/wearable detectors paired with LiDAR, depth sensors, or large vision-language models~\cite{google_lookout,sridhar2025navisense,marquezcarpintero2026aiden,liu2026robofind}. Commercial apps like Seeing AI~\cite{microsoft_seeingai_findmythings} and Be My AI~\cite{bemyeyes_bemyai} rely on smartphones or cloud servers, whereas recent multimodal prototypes such as NaviSense~\cite{sridhar2025navisense} depend on mobile LiDAR and VLM compute. Indian-language voice accessibility remains under-served: while Whisper~\cite{radford2023whisper} and specialized Indian benchmarks such as Vistaar~\cite{bhogale2023vistaar} and IndicVoices~\cite{javed2024indicvoices} examine transcription accuracy across Indic accents, end-to-end evaluations scoring spoken queries by downstream object-retrieval target match remain scarce. TinyReach isolates compact CTranslate2 Whisper inference (\texttt{faster-whisper}~\cite{systran_fasterwhisper}) plus rule-based \texttt{spaCy} target parsing~\cite{honnibal2020spacy} on host hardware while budgeting visual detection and ranging for an MCU NPU.
+
+\subsection{Tiny Detectors and Microcontroller Vision}
+Single-stage YOLO architectures~\cite{redmon2016yolo,jocher2023ultralytics,jocher2026yolo26} and open-vocabulary detectors such as YOLO-World~\cite{cheng2024yoloworld} and YOLOE~\cite{wang2025yoloe} excel at GPU real-time detection, while Pratap et al.~\cite{pratap2025adaptive} benchmark real-time detectors for indoor navigation assistance. On sub-megabyte microcontrollers, Peluso et al.~\cite{peluso2020upydnet} brought monocular dense depth (\(\mu\)PyD-Net) to STM32/Cortex-M hardware, and Nadalini et al.~\cite{nadalini2025mcu} explored on-device continual learning for monocular depth on ultra-low-power MCUs. Executing modern attention-equipped object detectors (\texttt{YOLO26}) alongside distance heads under strict int8 SRAM and operator constraints requires co-designing the post-processing boundary and graph connectivity to prevent unsupported NPU operators.
+
+\subsection{Per-Object Monocular Distance Estimation}
+Prior approaches estimate bounding-box distance either via multi-layer regressors on geometric box features alone—such as DisNet~\cite{haseeb2018disnet}—by appending dedicated regression branches to YOLO heads on vehicle/road benchmarks—such as Dist-YOLO~\cite{vajgl2022distyolo}, DECADE~\cite{shahzad2024decade}, and smartphone-oriented EdgeYOLO+Depth~\cite{ilse_edgeyolodepth}—or via pinhole camera similarity over nominal class dimensions as in ADG-YOLO~\cite{wang2025adgyolo}, while Zhu et al.~\cite{zhu2019object} predict object-specific distance from RGB appearance cues. Purely geometric MLPs miss visual context inside the object's crop, whereas end-to-end YOLO depth heads tie the detector to depth-annotated RGB datasets like NYU Depth V2~\cite{silberman2012nyu} (whose scenes lack diverse small household categories and truncate below 0.72\,m). TinyReach anchors predictions onto an empirical 24-class Kinect size prior (\texttt{B2}, matching ADG-YOLO's geometric principle), learns multiplicative log-depth residual corrections conditioned on both geometry and pooled frozen detector neck features, and enforces a physical close-range guard where depth datasets lack near-field samples.
+
+\section{System Architecture and Method}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig_20_phase2_architecture.png}
+    \caption{TinyReach Phase 2 dual-profile architecture. The host laptop handles bilingual voice decoding (Whisper + \texttt{spaCy}) and deterministic pre-rendered audio guidance clips (82 EN + 82 HI), while the vision and distance stack splits into an Ethos-U55 MCU-compiled edge branch (\texttt{r4a} or \texttt{pico\_r3} + neck-feature distance head; board silicon not yet run) and a laptop open-vocabulary fallback (\texttt{YOLOE-26s}).}
+    \label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} illustrates the TinyReach Phase 2 architecture connecting host bilingual audio interaction to the MCU-budgeted perception and distance stack.
+
+\subsection{Bilingual Offline Front-End and Deterministic Audio Guidance}
+The host subsystem converts spoken Hindi or English queries (``Where is my bottle?'', ``Meri bottle kahan hai?'') using on-device \texttt{faster-whisper}~\cite{systran_fasterwhisper} in \texttt{translate} mode (mapping Hindi utterances directly into English) followed by rule-based noun-phrase and synonym extraction in \texttt{spaCy}~\cite{honnibal2020spacy} (\texttt{en\_core\_web\_sm}). For closed-set deployment (\texttt{edge} profile), requests map onto the 49 indoor COCO classes; on a laptop host without strict closed-set enforcement, unseen requests (e.g., keys, watch) route to text-prompted \texttt{YOLOE-26s}~\cite{wang2025yoloe,jocher2026yolo26} for direction-only search. Each active search frame produces a compact JSON guidance event ($<100$\,bytes) encoding target azimuth bin (\texttt{left}, \texttt{center}, \texttt{right}), hysteresis-smoothed metric distance bucket, and reach confirmation ($\le 0.45$\,m for 5 consecutive frames). Rather than runtime speech synthesis, the edge voice player concatenates pre-rendered 16\,kHz mono WAV fragments (82 English clips via Microsoft David, 64.4\,s total; 82 Hindi clips via Microsoft Hemant, 76.7\,s total).
+
+\subsection{Edge Detector Co-Design and Ethos-U55 Compile Adaptation}
+Our target microcontroller platform is the Seeed Studio Grove Vision AI V2 (Himax WiseEye2 HX6538 SoC: Arm Cortex-M55 + Arm Ethos-U55-64 NPU, 2,432\,KiB [2.375\,MiB] shared internal SRAM, 16\,MiB external flash; hardware ceilings from Seeed Wiki and Himax WiseEye2 config), targeting $\le 200$\,ms NPU compute ($\ge 5$\,FPS) under Vela's \texttt{My\_Mem\_Mode\_Parent} (\texttt{Shared\_Sram}-equivalent mode where int8 weights reside in flash and the activation arena occupies SRAM). Standard $320\times 240$ QVGA camera frames cannot pass unmodified because 240 is not divisible by stride 32 at the P5 neck; frames are therefore letterboxed to $256\times 320$ (1,680 spatial anchors across strides 8, 16, and 32).
+
+We investigate two detector regimes over the 49 indoor classes:
+\begin{enumerate}
+    \item \textbf{Scratch-trained tiny backbone (\texttt{pico\_r3}):} Starting from a 0.125-width, 0.33-depth YOLO26 template, op-by-op peak-activation replay showed that peak int8 working memory occurs at the first stem layer (245.0\,KiB [250,880\,B] at $224\times 224$; 400.0\,KiB [409,600\,B] at $256\times 320$), so widening only deeper channels (\texttt{max\_channels} $512 \rightarrow 1024$) raises deployed capacity from 354,365 to 635,341 parameters without increasing peak stem SRAM.
+    \item \textbf{Fine-tuned pretrained compact YOLO26n (\texttt{r4a}):} Initializing from 80-class COCO pretrained YOLO26n weights, remapping 49/49 classification rows by class name, and fine-tuning for 200 epochs at 320\,px yields 2,384,391 deployed fused parameters (1.0526\,GFLOPs at $256\times 320$).
+\end{enumerate}
+
+Direct ONNX-to-TFLite-to-Vela export of stock Ultralytics YOLO26 graphs fails on Ethos-U55 for two structural reasons. First, Ultralytics' end-to-end one-to-one head embeds \texttt{ReduceMax}, \texttt{TopK}, and \texttt{Gather} operators inside the compute graph; neither Vela 5.2.0 (\texttt{ethos-u55-64}) nor TFLite Micro supports \texttt{TopK}. We strip the post-decode head prior to export, outputting six raw anchor tensors (box distances and class logits at strides 8, 16, 32) plus optional stride-8/16 neck feature maps, and move exact threshold filtering and class-wise NMS to host/firmware code. Second, \texttt{onnx2tf 2.3.15} mis-transposes tensors following multi-branch \texttt{Concat} nodes feeding convolutions. Replacing each \texttt{Concat([x\_1,\dots,x\_k]) -> Conv(W, b)} block with the algebraically exact equivalence $\sum_{i=1}^{k}\text{Conv}(W_i, 0)(x_i) + b$ (19 graph rewrites on \texttt{r4a}) preserves floating-point outputs while allowing clean full-integer int8 NPU compilation using 200 calibration images from \texttt{NYU-Edge v1} train.
+
+\textbf{Off-Graph Cortex-M55 Cost Accounting:} Because NPU zero-fallback holds specifically for the neural network subgraphs, the companion Cortex-M55 CPU remains responsible for (i) $640\times 480 \rightarrow 256\times 320$ bilinear letterboxing ($\approx 9.2\times 10^5$ ops), (ii) scanning $1,680 \times 49 = 82,320$ int8 raw class logits against a pre-sigmoid threshold before dequantizing/decoding surviving candidates, (iii) class-wise NMS, (iv) retaining $120.0$\,KiB of stride-8/16 int8 neck maps ($64\times 32\times 40 + 128\times 16\times 20$ bytes) and mean-pooling inside candidate boxes ($\approx 12,288$ integer adds for a box covering 10\% of the frame, up to $122,880$ full-frame), and (v) float standardization of 209 inputs ($17 + 192$) prior to the distance head. Physical silicon timings for these M55 stages are left to future hardware benchmarking.
+
+\subsection{Physics-Prior and Neck-Feature Monocular Distance Head}
+Pixel-area stopping thresholds ($\ge 22\%$ frame fill) conflate intrinsic object size with proximity. TinyReach estimates metric depth $\hat{d}$ (m) via a two-stage anchored residual formulation, evaluated against both geometric and tabular baselines:
+
+\subsubsection{Area-Rule Baseline (\texttt{B0}) and Pinhole Priors (\texttt{B1}, \texttt{B2})}
+For the \texttt{B0} baseline, a per-class log-linear ordinary least-squares fit $\log d = a_c + b_c \log(A_{\text{box}} / A_{\text{img}})$ is fitted on the NYU training split for every class with $n \ge 30$ instances and $b_c \le 0$ (falling back to a shared all-class fit otherwise), paired with Phase 1's $22\%$ box-area rule for reach classification. For the physics prior, empirical median bounding-box dimensions $(H_c, W_c)$ at median mask depth are computed from non-border-truncated training masks in NYU Depth V2 using Kinect intrinsics $(f_x, f_y)$. Requiring $n \ge 10$ valid instances yields known size priors for 24 of the 49 edge classes (e.g., \emph{bottle} $0.186\times 0.075$\,m, \emph{cup} $0.118\times 0.090$\,m, \emph{book} $0.179\times 0.302$\,m); remaining classes fall back to the cross-class median size with an explicit \texttt{size\_unknown} flag. At test time on any calibrated camera with intrinsics $(f_x, f_y)$, height pinhole prior is $d_{\text{h}} = H_c f_y / h_{\text{px}}$ (\texttt{B1}), and \texttt{B2} switches to width prior $d_{\text{w}} = W_c f_x / w_{\text{px}}$ whenever the box touches the top or bottom image edge.
+
+\subsubsection{Geometry-Only Residual MLP (\texttt{M5}) and Tabular Controls}
+To correct systematic aspect, perspective truncation, and pose variations, \texttt{M5} predicts a multiplicative factor over \texttt{B2}:
+\begin{equation}
+\hat{d}_{\text{geom}} = d_{\text{B2}} \cdot \exp\bigl(g_{\theta}(\mathbf{x}_{\text{geom}})\bigr),
+\end{equation}
+where $\mathbf{x}_{\text{geom}}\in\mathbb{R}^{17}$ stacks normalized center/size $(c_x, c_y, w, h)$, aspect $w/h$, $\log(wh)$, four frame-edge touch indicators, $\log d_{\text{h}}$, $\log d_{\text{w}}$, $\log d_{\text{B2}}$, detector confidence, $(H_c, W_c)$, and \texttt{size\_unknown}. A compact $17\rightarrow 32\rightarrow 32\rightarrow 1$ MLP (1,665 parameters) is trained with L1 loss on $\log d$ (Adam, lr $10^{-3}$, weight decay $10^{-4}$, batch 256, patience 30). To isolate nonlinearity, prior anchoring, and parameter capacity, we also train three controls on the exact same 17 features and splits: (a) \textbf{Ridge-17} (closed-form L2-regularized linear regression on $\log d - \log d_{\text{B2}}$, $\alpha=1.0$ selected on val), (b) \textbf{Direct-Log MLP} ($17\rightarrow 32\rightarrow 32\rightarrow 1$ predicting $\log d$ without the \texttt{B2} anchor), and (c) a \textbf{capacity-matched geometry MLP} ($17\rightarrow 63\rightarrow 63\rightarrow 1$, 5,230 parameters, 3 seeds).
+
+\subsubsection{Detector Neck Feature-Aware Head}
+Geometric coordinates alone cannot distinguish a distant book lying flat on a table from a close tilted book or support surface context. Rather than running a separate dense depth backbone, we tap the detector's frozen neck feature maps at strides 8 and 16 (layers 16 and 19: \texttt{feat\_p3} and \texttt{feat\_p4}). For each candidate box, mean-pooling grid cells whose centers fall inside the box (falling back to the center cell for sub-stride boxes) yields $\mathbf{z}\in\mathbb{R}^{L}$ ($L=32+64=96$ for \texttt{pico\_r3}; $L=64+128=192$ for \texttt{r4a}). A linear projection maps $\mathbf{z}$ to 16 dimensions, concatenates $\mathbf{x}_{\text{geom}}\in\mathbb{R}^{17}$, and passes through a 32-unit MLP (3,729 total params for \texttt{pico\_r3}; 5,265 for \texttt{r4a}) predicting $\exp(h_{\phi}(\mathbf{z}, \mathbf{x}_{\text{geom}}))$ on the same log-L1 objective. Because the head operates per detected box over pooled vectors rather than dense spatial tensors, it compiles to a 5-op secondary Ethos-U55 TFLite model.
+
+\subsubsection{Close-Range Pinhole Guard ($<0.75$\,m)}
+Empirical auditing of NYU Depth V2 revealed zero kept object instances closer than $0.72$\,m (Section~\ref{sec:datasets}). Consequently, unguarded MLPs never predict reachability ($\le 0.45$\,m) on close-up views (predictions bottom out near $0.96$\,m on \texttt{OwnCheck}). Our runtime applies a deterministic guard: whenever $d_{\text{B2}} < 0.75$\,m, $\hat{d}$ reverts directly to $d_{\text{B2}}$. This preserves calibrated near-field stopping, meaning \textbf{all close-range reach classification ($\le 0.45$\,m) is driven by the pinhole prior rather than the learned head}.
+
+\section{Datasets and Experimental Protocol}\label{sec:datasets}
+
+\subsection{49-Class Indoor Detection Benchmark (COCO)}
+For edge training, we constructed a 49-class indoor subset from COCO \texttt{train2014} and (\texttt{val2014} $\setminus$ \texttt{val2017})~\cite{lin2014coco} retaining non-crowd boxes $>1$\,px wide/tall: 96,662 images and 624,524 bounding boxes, with zero image-ID overlap against COCO \texttt{val2017-49} (5,000 images, 26,779 boxes; also cross-scored on the 15-class Phase 1 subset, 19,185 boxes). All timing and quantization profiles use fixed $256\times 320$ letterboxing matching HX6538 QVGA constraints.
+
+\subsection{NYU-Edge v1 and OwnCheck v1 Distance Benchmarks}
+\textbf{NYU-Edge v1:} Built from raw un-inpainted Kinect \texttt{rawDepths} of the 1,449 densely labeled NYU Depth V2 images~\cite{silberman2012nyu} ($640\times 480$, $f_x=518.86$, $f_y=519.47$). Mapping 894 NYU labels onto the 49 edge classes covers 43 classes with instances. Filtering $<50\%$ valid mask depth (9,547), area $<100$\,px (440), clipped $10.0$\,m values (82), and instances $>5.0$\,m (2,098) leaves \textbf{22,897 instances} across scene-disjoint splits: 10,591 train (673 images, 217 scenes), 1,998 scene-grouped val (122 images, 32 scenes), and 10,308 test (654 images, 215 scenes; \textbf{2,740} in the 49 edge classes, of which \textbf{1,025} lie at $\le 2.0$\,m). Minimum depth is \textbf{0.720\,m} (train) / \textbf{0.729\,m} (test), confirming zero within-reach ($\le 0.45$\,m) training coverage. We define \textbf{NYU $\le 2$\,m detection rate} formally as the fraction of 49-class NYU test instances with ground-truth depth $\le 2.0$\,m ($n=1,025$) matched one-to-one (greedy by IoU, same class, $\text{IoU}\ge 0.5$) by a prediction with confidence $\ge 0.25$.
+
+\textbf{OwnCheck v1:} To test cross-camera behavior on an independent webcam ($640\times 480$, checkerboard-calibrated, $f_x=531.1$, $f_y=530.6$), one author recorded 4 everyday objects (\emph{bottle, cup, book, remote}) at 7 tape-measured distances from \textbf{0.30 to 2.00\,m} (28 reviewed frame-1 object placements plus 558 YOLO-detected object frames, and 5 empty placements totaling 104 frames). Two protocol deviations were logged and analyzed separately: at 0.30\,m ($n=4$ placements), objects are hand-held and partly cropped by camera FOV (hence metrics are also reported without 0.30\,m, $n=24$); and the \emph{book} lies flat while the \emph{remote} is held upright (opposite to NYU's flat-lying remote median size $0.058\times 0.099$\,m).
+
+\subsection{Speech Corpus, Statistical Protocol, and Compiler Setup}
+Speech evaluation uses 120 quiet-room utterances (3 speakers $\times$ 20 commands $\times$ \{EN, HI\}) scored after rule-based normalization by target-class match. Auditing the 20 prompts shows they cover \textbf{10 of the 49} closed-set classes (\emph{backpack, book, bottle, bowl, cell phone, chair, cup, laptop, tv, umbrella}) plus 7 open-vocabulary items. We report Wilson 95\% confidence intervals for binomial proportions and exact two-sided McNemar tests (with Bonferroni $\times 6$ correction) against the cloud baseline. Hardware profiling compares single-thread Ryzen 5 7640HS CPU, RTX 3050 6\,GB laptop GPU, TFLite int8 emulation (\texttt{ai\_edge\_litert}), and Arm Vela 5.2.0 (\texttt{ethos-u55-64}, Himax \texttt{My\_Sys\_Cfg} / \texttt{My\_Mem\_Mode\_Parent}, equivalent to \texttt{Shared\_Sram}). Distance metrics report MAE (m), Median AE (m), AbsRel, $\delta<1.25$, spoken bucket accuracy, Reach F1 ($\le 0.45$\,m), and 95\% bootstrap CIs ($B=2,000$) clustered by image index on NYU test and by placement ID on \texttt{OwnCheck} multi-frame evaluations.
+
+\section{Experiments and Results}
+
+\subsection{Multilingual Offline Speech Front-End}
+Table~\ref{tab:asr} summarizes speech-to-target accuracy across five Whisper sizes against cloud Sarvam Saaras v3~\cite{sarvam_saaras_v3} on the 120 quiet-room prompts. Small footprints (\texttt{tiny}/\texttt{base}) fail sharply in Hindi (33.3--55.0\% accuracy), whereas \texttt{large-v3+hint} recovers \textbf{90.0\%} EN (95\% CI $[79.9, 95.3]\%$) and \textbf{90.0\%} HI ($[79.9, 95.3]\%$) at \textbf{0.55\,s} median GPU latency vs.\ cloud Sarvam's 95.8\% ($[90.6, 98.2]\%$, 0.47\,s). On paired clips, Sarvam never errs where \texttt{large-v3+hint} succeeds (0 vs.\ 7 discordant clips, exact McNemar $p=0.016$ uncorrected, $p=0.094$ after Bonferroni $\times 6$), indicating a consistent 5.8-point directional gap that is not statistically significant at $n=120$ after multiple-comparison correction. Auto-detection frequently mislabels spoken Hindi as Urdu (21/60 clips on \texttt{large-v3}), increasing latency (0.92\,s) with similar accuracy (90.8\%). Because \texttt{large-v3+hint} requires \textbf{7.48\,s} on laptop CPU vs.\ 0.55\,s on GPU, speech ASR remains on the companion laptop GPU while vision and distance target the MCU NPU.
+
+\begin{table}[t]
+\centering
+\caption{Quiet-Room Bilingual Speech-to-Target Recognition (Whisper vs.\ Sarvam, $n=60$ EN + $60$ HI, RTX 3050 GPU)}
+\label{tab:asr}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\fitcol{\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Recognizer} & \textbf{EN} & \textbf{HI} & \textbf{All [95\% CI]} & \textbf{Med.} & \textbf{Max} & \textbf{HI ID} & \textbf{McN.\ $p_{\text{adj}}$} \\
+ & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(s)} & \textbf{(s)} & & \textbf{(Bonf.$\times 6$)} \\
+\midrule
+\texttt{tiny+hint}     & 76.7 & 33.3 & 55.0 [46.1, 63.6] & 0.08 & 1.51 & given & $<0.001$ \\
+\texttt{base+hint}     & 83.3 & 55.0 & 69.2 [60.4, 76.7] & 0.11 & 0.65 & given & $<0.001$ \\
+\texttt{small+hint}    & 88.3 & 81.7 & 85.0 [77.5, 90.3] & 0.17 & 0.64 & given & $0.006$ \\
+\texttt{medium+hint}   & 86.7 & 90.0 & 88.3 [81.4, 92.9] & 0.35 & 1.40 & given & $0.023$ \\
+\texttt{large-v3}      & 91.7 & 90.0 & 90.8 [84.3, 94.8] & 0.92 & 2.22 & 36 hi/21 ur & $0.188$ \\
+\texttt{large-v3+hint} & 90.0 & 90.0 & 90.0 [83.3, 94.2] & 0.55 & 1.73 & given & $0.094$ \\
+Sarvam Saaras v3       & 95.0 & 96.7 & 95.8 [90.6, 98.2] & 0.47 & 0.92 & given & ref \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Ten-Model Detector Scaling and 49-Class Parity}
+
+\begin{table*}[t]
+\centering
+\caption{PyTorch Detector Comparison Across 49 Indoor Classes (Batch 1 Median 1-Thread CPU Latency)}
+\label{tab:detectors}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\fittwocol{\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{GFLOPs} & \textbf{CPU 1t (ms)} & \textbf{mAP50} & \textbf{mAP50-95} & \textbf{R@0.25} & \textbf{NYU $\le$2m} & \textbf{OwnCheck fr.} & \textbf{Placed (/28)} \\
+\midrule
+\texttt{pico\_224}       & 635,341   & 0.16   & 7.2    & 0.209 & 0.131 & 0.224 & 0.231 & 0.281 & 8 \\
+\texttt{pico\_320}       & 635,341   & 0.30   & 10.5   & 0.257 & 0.166 & 0.283 & 0.280 & 0.330 & 10 \\
+\texttt{yolo26n\_224}    & 2,408,932 & 0.56   & 11.6   & 0.288 & 0.194 & 0.256 & 0.332 & 0.279 & 8 \\
+\texttt{yolo26n\_320}    & 2,408,932 & 1.08   & 18.0   & 0.381 & 0.265 & 0.345 & 0.424 & 0.529 & 15 \\
+\textbf{\texttt{r4a\_320} (FT-49)} & \textbf{2,384,391} & \textbf{1.05} & \textbf{18.0} & \textbf{0.378} & \textbf{0.258} & \textbf{0.394} & \textbf{0.426} & \textbf{0.434} & \textbf{14} \\
+\texttt{yolo26n\_640}    & 2,408,932 & 4.09   & 52.6   & 0.496 & 0.357 & 0.489 & 0.493 & 0.768 & 24 \\
+\texttt{yolov8n\_640}    & 3,151,904 & 6.56   & 65.3   & 0.456 & 0.322 & 0.493 & 0.468 & 0.685 & 22 \\
+\texttt{ssdlite320}      & 3,440,060 & 1.17   & 49.6   & 0.306 & 0.189 & 0.319 & 0.389 & 0.466 & 13 \\
+\texttt{frcnn\_mnv3\_320}& 19,386,354& 2.01   & 93.8   & 0.342 & 0.202 & 0.396 & 0.442 & 0.488 & 14 \\
+\texttt{frcnn\_r50\_v2}  & 43,712,278& 633.16 & 4,995.9& 0.623 & 0.424 & 0.799 & 0.745 & 0.921 & 28 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_15_detector_size_accuracy.png}
+    \caption{Accuracy--parameter and CPU-latency Pareto frontier across all 10 detector configurations on COCO \texttt{val2017-49} and indoor \texttt{NYU-Edge} $\le 2$\,m detection rate.}
+    \label{fig:pareto}
+\end{figure}
+
+Table~\ref{tab:detectors} and Fig.~\ref{fig:pareto} summarize the size--recall frontier across 10 single-seed models (\texttt{conf = 0.25} operating threshold). Scratch-trained \texttt{pico\_320} runs at 10.5\,ms single-thread CPU latency but reaches 0.166 mAP50-95 and 0.280 \texttt{NYU $\le 2$\,m} detection rate (missing all \emph{book} and \emph{remote} placements on \texttt{OwnCheck}). Fine-tuning COCO-pretrained YOLO26n for 200 epochs on the 96.7\,K-image 49-class corpus (\texttt{r4a}, best checkpoint ep.\ 197, val mAP50-95 0.2634 / mAP50 0.3850; ep.\ 198 mAP50 0.3853) achieves \textbf{parity} with stock \texttt{yolo26n\_320} on mAP50-95 (0.258 vs.\ 0.265) and \texttt{NYU $\le 2$\,m} (0.426 vs.\ 0.424) while raising recall at 0.25 (0.394 vs.\ 0.345) at identical 18.0\,ms CPU latency. Note that at \texttt{conf = 0.25}, \texttt{r4a\_320} matches 914 of all 2,740 NYU-49 test instances (all-distance match rate \textbf{0.334}) and achieves \textbf{0.426} on the $\le 2$\,m subset ($n=1,025$); lowering target confidence to \texttt{0.10} raises the all-distance match rate to \textbf{0.450} ($1,234/2,740$), the $\le 2$\,m detection rate to \textbf{0.544}, and \texttt{OwnCheck} coverage to 0.620 of frames; 19/28 placements. Even pretrained 320\,px detectors find 14--15/28 \texttt{OwnCheck} placements at 0.25, confirming small distant targets (\emph{remote}) and flat books remain hard below 640\,px.\footnote{An exploratory 200-epoch distillation run pairing the \texttt{r4a} teacher with \texttt{pico\_r3} was halted after epoch 1 (483.6\,s/ep, $\sim$27\,h estimated) and left for future work.}
+
+\subsection{Grove Vision AI V2 Compile Estimates and Int8 Parity}
+
+\begin{table*}[t]
+\centering
+\caption{Grove Vision AI V2 (\texttt{ethos-u55-64}, $256\times 320$) Vela 5.2.0 Compile Estimates \& Int8 Accuracy Parity}
+\label{tab:chipfit}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\fittwocol{\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\multicolumn{10}{@{}l}{\textbf{(a) 49-Class Object Detectors} (COCO \texttt{val2017-49} mAP50-95 and \texttt{NYU-Edge} $\le 2$\,m rate at \texttt{conf=0.25})} \\
+\midrule
+\textbf{Detector} & \textbf{Params} & \textbf{NPU / CPU Ops} & \textbf{SRAM (KiB)} & \textbf{Flash (KiB)} & \textbf{Vela (ms)} & \textbf{mAP fp32} & \textbf{mAP int8} & \textbf{NYU $\le$2m fp32} & \textbf{NYU $\le$2m int8} \\
+\midrule
+\texttt{pico\_r3} (49 cl.)       & 635,341   & 885 / 0   & 641.4   & 707.9    & 53.5    & 0.1621 & 0.1469 & 0.279 & 0.259 \\
+\texttt{yolo26n} (80 cl.)       & 2,408,932 & 1267 / 0  & 1121.9  & 2344.8   & 113.8   & 0.2523 & 0.2395 & 0.424 & 0.398 \\
+\texttt{r4a} (49 cl.)           & 2,384,391 & 1267 / 0  & 1121.8  & 2327.4   & 112.9   & 0.2504 & 0.2410 & 0.425 & 0.408 \\
+\texttt{r4a --with-features}    & 2,384,391 & 1267 / 0  & 1121.8  & 2327.3   & 112.8   & ---    & ---    & ---   & --- \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{(b) Monocular Distance Heads} (\texttt{NYU-Edge} test-49 and \texttt{OwnCheck v1} MAE in metres, \texttt{prior} guard)} \\
+\midrule
+\textbf{Distance Head} & \textbf{Params} & \textbf{NPU / CPU Ops} & \textbf{SRAM (KiB)} & \textbf{Flash (KiB)} & \textbf{Vela (ms)} & \textbf{NYU fp32 (m)} & \textbf{NYU int8 (m)} & \textbf{OwnCh.\ fp32 (m)} & \textbf{OwnCh.\ int8 (m)} \\
+\midrule
+\texttt{M5} geometry MLP        & 1,665     & 3 / 0     & 0.1     & 2.4      & 0.024   & 0.544 & 0.546 & 0.511 & 0.514 \\
+\texttt{EXP-20} head (\texttt{pico\_r3}) & 3,729 & 5 / 0 & 0.2     & 4.6      & 0.047   & 0.463 & 0.464 & 0.556 & 0.554 \\
+\texttt{EXP-20} head (\texttt{r4a})      & 5,265 & 5 / 0 & 0.3     & 5.9      & 0.061   & \textbf{0.437} & \textbf{0.440} & \textbf{0.422} & \textbf{0.426} \\
+\bottomrule
+\end{tabular}}
+\vspace{1mm}
+\parbox{0.96\textwidth}{\footnotesize Note: Vela timings and SRAM figures reflect Ethos-U55 NPU compiler estimates only (\texttt{My\_Mem\_Mode\_Parent}, weights in flash, arena in SRAM; equivalent to \texttt{Shared\_Sram}); off-graph Cortex-M55 letterboxing, raw decode/NMS, and feature pooling ($120.0$\,KiB buffer) are excluded and unmeasured on physical silicon.}
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_18_int8_accuracy.png}
+    \caption{Board-path ($256\times 320$ raw decode + NMS) fp32 vs.\ int8 accuracy alongside Vela 5.2.0 compiler NPU latency estimates for \texttt{pico\_r3}, stock \texttt{yolo26n}, and fine-tuned \texttt{r4a}.}
+    \label{fig:int8}
+\end{figure}
+
+Table~\ref{tab:chipfit} and Fig.~\ref{fig:int8} verify that every neural subgraph compiles 100\% to the Ethos-U55-64 NPU below the 200\,ms and 2,432\,KiB (2.375\,MiB) SRAM budget in Vela simulation:
+\begin{enumerate}
+    \item Exporting stride-8 and stride-16 neck tensors alongside raw detection heads (\texttt{feat\_p3} $(1,64,32,40)$ + \texttt{feat\_p4} $(1,128,16,20)$) adds zero NPU runtime or SRAM penalty (112.76\,ms, 1,121.84\,KiB SRAM, 1,267 NPU ops) because both feature tensors reside in the backbone output schedule; the 5-op \texttt{r4a} feature distance head adds 0.061\,ms NPU time and 0.27\,KiB SRAM (112.8\,ms total NPU compute).
+    \item Under full-integer int8 quantization at $256\times 320$, \texttt{r4a} drops by $0.0094$ mAP50-95 ($0.2504 \rightarrow 0.2410$) and maintains parity with quantized stock \texttt{yolo26n} on \texttt{NYU $\le 2$\,m} detection rate: $418/1,025 = 0.408$ (95\% CI $[0.378, 0.438]$) vs.\ $408/1,025 = 0.398$ ($[0.369, 0.428]$, two-proportion $p=0.652$), and $881/2,740 = 0.322$ vs.\ $840/2,740 = 0.307$ across all depths ($p=0.233$). Distance heads show $\le 0.003$\,m NYU / $\le 0.004$\,m \texttt{OwnCheck} int8 drift.
+\end{enumerate}
+
+\subsection{Monocular Distance, Feature-Aware Head, Controls, and Guard Analysis}
+
+\begin{table*}[t]
+\centering
+\caption{Monocular Distance Accuracy Across Baselines, Tabular Controls, Geometry MLP (\texttt{M5}), and Feature Head (\texttt{EXP-20})}
+\label{tab:distance}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\fittwocol{\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Evaluation Set} & \textbf{Method} & \textbf{$n$} & \textbf{MAE (m) [95\% CI]} & \textbf{Med.\ AE} & \textbf{AbsRel} & \textbf{$\delta<1.25$} & \textbf{Bucket} & \textbf{Reach F1} \\
+\midrule
+NYU all (outline)      & \texttt{B0} area rule             & 10,308 & 0.656 [0.637, 0.673] & 0.536 & 0.289 & 0.520 & 0.559 & --- \\
+NYU all (outline)      & \texttt{B2} pinhole prior          & 10,308 & 1.544 [1.487, 1.602] & 0.988 & 0.610 & 0.289 & 0.408 & --- \\
+NYU all (outline)      & \texttt{M5} geom.\ (no guard / +g) & 10,308 & \textbf{0.580} / 0.683 & \textbf{0.462} & \textbf{0.255} & \textbf{0.586} & \textbf{0.608} & --- \\
+\midrule
+NYU-49 (outline)       & \texttt{B0} area / \texttt{B2} pinhole & 2,740 & 0.609 / 1.347 & 0.498 / 0.696 & 0.290 / 0.567 & 0.517 / 0.370 & 0.516 / 0.474 & --- \\
+NYU-49 (outline)       & \texttt{Ridge-17} / \texttt{DirectMLP} (+g) & 2,740 & 0.572 / 0.544 & --- & 0.274 / 0.257 & 0.544 / 0.584 & 0.543 / 0.578 & --- \\
+NYU-49 (outline)       & \texttt{M5} geom.\ (no guard)      & 2,740  & 0.523 & 0.416 & 0.252 & 0.607 & 0.591 & --- \\
+NYU-49 (outline)       & \texttt{M5} geom.\ (3s: 1,665 p) +g & 2,740 & 0.541--0.544 [0.517, 0.567] & 0.425 & 0.257--0.261 & 0.589--0.594 & 0.578 & --- \\
+NYU-49 (outline)       & \texttt{M5} cap-matched (3s: 5,230 p) +g & 2,740 & 0.543--0.552 [0.518, 0.576] & --- & 0.262--0.269 & 0.586--0.592 & --- & --- \\
+NYU-49 (outline)       & \texttt{EXP-20} \texttt{pico\_r3} (3s) +g & 2,740 & 0.462--0.463 & --- & 0.216 & 0.661 & 0.641 & --- \\
+NYU-49 (outline)       & \texttt{EXP-20} \texttt{r4a} (3s: 5,265 p) +g & 2,740 & \textbf{0.426--0.437} [0.406, 0.457] & \textbf{0.326--0.342} & \textbf{0.195--0.200} & \textbf{0.683--0.703} & \textbf{0.643--0.653} & --- \\
+NYU-49 (outline)       & \texttt{EXP-20} \texttt{r4a} (3s, no g) & 2,740 & 0.402--0.412 & 0.315--0.330 & 0.183--0.188 & 0.703--0.719 & 0.659--0.669 & --- \\
+\midrule
+NYU, \texttt{r4a} det. & \texttt{B0} / \texttt{B2} / \texttt{Ridge-17} +g & 900 & 0.533 / 0.930 / 0.537 & --- / 0.596 / --- & 0.266 / 0.430 / 0.282 & 0.549 / 0.386 / 0.541 & --- / 0.427 / --- & --- \\
+NYU, \texttt{r4a} det. & \texttt{M5} (3s) / cap-matched (3s) +g & 900 & 0.486--0.492 / 0.488--0.506 & 0.380 (s0) & 0.251--0.255 / 0.254--0.266 & 0.591--0.596 & 0.550 (s0) & --- \\
+NYU, \texttt{r4a} det. & \texttt{EXP-20} \texttt{r4a} (3s) +g & 900 & \textbf{0.356--0.379} [0.333, 0.405] & \textbf{0.274--0.286} & \textbf{0.174--0.188} & \textbf{0.703--0.741} & \textbf{0.623--0.657} & --- \\
+\midrule
+OwnCheck (placed)      & \texttt{B0} area / \texttt{B2} prior & 28   & 0.856 / 0.681 [0.387, 1.037] & 0.662 / 0.447 & 1.547 / 0.754 & 0.179 / 0.179 & 0.179 / 0.321 & 0.222 / 0.571 \\
+OwnCheck (placed)      & \texttt{Ridge-17} / \texttt{DirectMLP} +g & 28 & 0.593 / 0.442 [0.299, 0.600] & --- & 0.888 / 0.677 & 0.179 / 0.250 & --- & 0.571 \\
+OwnCheck (placed)      & \texttt{M5} (3s) / cap-matched (3s) +g & 28 & 0.486--0.511 / 0.473--0.560 & 0.295 (s0) & 0.702--0.751 / 0.686--0.808 & 0.250 / 0.179--0.250 & 0.393 (s0) & 0.571 \\
+OwnCheck (placed)      & \texttt{EXP-20} \texttt{r4a} (3s) +g & 28     & \textbf{0.422 / 0.456 / 0.477} [0.283, 0.628] & \textbf{0.225--0.408} & \textbf{0.609--0.684} & 0.214--0.250 & 0.393 & 0.571 \\
+OwnCheck (no 0.30\,m)  & \texttt{M5} / \texttt{EXP-20} \texttt{r4a} (3s) & 24 & 0.537 / \textbf{0.433--0.493} & \textbf{0.290--0.473} & \textbf{0.531--0.589} & 0.208--0.250 & 0.333 (\texttt{M5}) & 0.286 \\
+OwnCheck (frames)      & \texttt{B2} / \texttt{M5} +g       & 558    & 0.719 / 0.501 [0.342, 0.676] & 0.436 / 0.296 & 0.799 / 0.771 & 0.165 / 0.262 & 0.387 (\texttt{M5}) & 0.583 (\texttt{M5}) \\
+OwnCheck (frames)      & \texttt{EXP-20} \texttt{r4a} (3s) +g & 558  & \textbf{0.412 / 0.445 / 0.469} [0.277, 0.621] & \textbf{0.214--0.354} & \textbf{0.621--0.702} & 0.224--0.262 & 0.385--0.391 & 0.583 \\
+\bottomrule
+\end{tabular}}
+\vspace{1mm}
+\parbox{0.96\textwidth}{\footnotesize Notation: \texttt{+g} applies the close-range \texttt{prior} guard ($<0.75$\,m); \texttt{(3s)} denotes seeds \texttt{s0/s1/s2}; 95\% CIs are $B=2,000$ bootstrap intervals clustered by image index on NYU and placement ID on \texttt{OwnCheck} frames (multi-seed \texttt{3s} rows report the outer min--max envelope across seeds).}
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_16_distance_error_per_band.png}
+    \caption{Distance MAE across range bands (\texttt{NYU-Edge v1} and \texttt{OwnCheck v1}) comparing pinhole geometry (\texttt{B2}), geometry MLP (\texttt{M5}), and the \texttt{EXP-20} feature heads on \texttt{pico\_r3} and \texttt{r4a}.}
+    \label{fig:dist_band}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{fig_17_distance_error_per_class.png}
+    \caption{Per-class NYU test MAE ($n \ge 30$): geometry correction (\texttt{M5} + guard) suppresses gross pinhole errors on slanted or multi-instance indoor categories (e.g., chair, table, bed, backpack).}
+    \label{fig:dist_class}
+\end{figure}
+
+Table~\ref{tab:distance} and Figs.~\ref{fig:dist_band}--\ref{fig:dist_class} support four principal findings:
+\begin{enumerate}
+    \item \textbf{Pinhole-anchored geometry MLP vs.\ area rule and tabular baselines:} Across all 10,308 NYU test instances, unguarded \texttt{M5} lowers MAE from 1.544\,m (\texttt{B2}) and 0.656\,m (\texttt{B0}) to 0.580\,m; adding the $<0.75$\,m \texttt{prior} guard raises NYU-all MAE to 0.683\,m (trading accuracy where \texttt{B2} under-estimates occluded NYU boxes to preserve $<0.75$\,m webcam calibration). On the 49-class subset ($n=2,740$), guarded \texttt{M5} (0.541--0.544\,m across 3 seeds; 0.523\,m unguarded) outperforms \texttt{B0} (0.609\,m, $\Delta = -0.065$\,m $[{-0.087}, {-0.041}]$) and linear \texttt{Ridge-17} (0.572\,m, $+0.028$\,m $[+0.012, +0.044]$), while matching \texttt{DirectMLP} (0.544\,m) on NYU. Interestingly, on \texttt{OwnCheck} ($n=28$), \texttt{DirectMLP} reaches 0.442\,m vs.\ \texttt{M5}'s 0.511\,m because direct log-prediction avoids \texttt{B2}'s large flat-book error above 0.75\,m, whereas both rely on the same $<0.75$\,m pinhole guard below 0.75\,m.
+    \item \textbf{Neck features drive significant gains not explained by parameter capacity:} On NYU-49 ($n=2,740$), the 5,265-parameter \texttt{r4a} feature head lowers MAE to \textbf{0.426--0.437\,m} across 3 seeds ($\Delta = -0.107$ to $-0.119$\,m vs.\ \texttt{M5}, 95\% clustered CI $[-0.139, -0.085]$), and achieves \textbf{0.356--0.379\,m} on real matched \texttt{r4a} detections ($n=900$, $\Delta = -0.114$ to $-0.137$\,m, CI $[-0.165, -0.084]$). Crucially, a 3-seed capacity-matched \texttt{M5} control (5,230 params) yields 0.543--0.552\,m (NYU-49) and 0.488--0.506\,m (matched boxes), confirming that the 192-d visual neck representation—not parameter count—drives the improvement. On \texttt{OwnCheck v1}, all three \texttt{r4a} head seeds achieve lower point MAE than \texttt{M5} (0.422/0.456/0.477\,m vs.\ 0.511\,m on $n=28$; 0.412/0.445/0.469\,m vs.\ 0.501\,m across 558 frames), though wide CIs at $n=28$ (paired $\Delta$ CI $[-0.150, -0.033]$ for s0; crossing zero for s1/s2) indicate cross-camera superiority remains statistically suggestive rather than conclusive.
+    \item \textbf{Class encoding and Leave-One-Class-Out generalization:} A linear probe over the frozen 192-d \texttt{r4a} neck vectors classifies the 49 NYU categories at \textbf{70.8\%} top-1 accuracy (92.5\% top-5; majority baseline 24.2\%), showing that detector neck features encode object-class semantics alongside appearance and support context. Nevertheless, under strict Leave-One-Class-Out evaluation across all 16 categories with $\ge 30$ training samples, the held-out \texttt{r4a} feature head outperforms pinhole \texttt{B2} on \textbf{16/16} unseen classes (including \emph{tv}: $0.454 \rightarrow 0.357$\,m, where \texttt{M5} lost at $0.732$\,m), noting that held-out classes retain their nominal size prior in the size table.
+    \item \textbf{Close-range guard drives reachability:} Removing the $<0.75$\,m guard causes unguarded models to predict $\ge 0.96$\,m on \texttt{OwnCheck}, yielding zero Reach Recall. Enabling the guard restores Reach F1 to \textbf{0.571} on placements ($0.583$ on frames)—identical for \texttt{B2}, \texttt{M5}, and \texttt{EXP-20}—confirming that near-field arrival is entirely governed by the calibrated pinhole prior while the learned head improves mid- and far-range depth.
+\end{enumerate}
+
+\subsection{Offline End-to-End Desktop Integration Smoke Test}
+We aligned the runtime close-range guard default to \texttt{prior} and evaluated the complete voice-to-arrival offline loop (200-epoch \texttt{r4a} + matched feature head via explicit \texttt{run\_exp17.py} flags + pre-rendered clips; baseline CLI retains \texttt{yolo26n}/\texttt{m5} fallback defaults) across 12 scripted desktop sessions (6 objects $\times$ \{EN, HI\}, network off, target confidence lowered to \textbf{0.15} after overlap tests while non-target obstacle classes stay at 0.25).
+
+\begin{table}[t]
+\centering
+\caption{Offline End-to-End Desktop Smoke Test (12 Sessions, Single Author Tester, Hand-Approximated Arrival Distances)}
+\label{tab:exp17}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\fitcol{\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Group} & \textbf{Sess.} & \textbf{Stack (r4a+D / Area / OV)} & \textbf{Arr.} & \textbf{Sight (s)} & \textbf{Arr.\ (s)} & \textbf{Med.\ $d$ (m)} & \textbf{Max $d$} \\
+\midrule
+All      & 12 & 6 / 1 / 5 & 12 & 7.2 & 32.3 & 0.25 & 0.50 \\
+English  & 6  & 3 / 0 / 3 & 6  & 5.5 & 38.2 & 0.22 & 0.50 \\
+Hindi    & 6  & 3 / 1 / 2 & 6  & 8.7 & 28.3 & 0.25 & 0.40 \\
+\bottomrule
+\end{tabular}}
+\vspace{1mm}
+\parbox{0.96\columnwidth}{\footnotesize Stack breakdown: 6 closed-set \texttt{r4a}+feature distance (\emph{bottle, cup, book} $\times$ EN/HI); 1 \texttt{r4a}+area arrival (HI \emph{cell phone}, lacking NYU size prior); 5 laptop \texttt{YOLOE-26s} open-vocab (\emph{keys, watch} $\times$ EN/HI, plus EN ``cellphone'').}
+\end{table}
+
+Table~\ref{tab:exp17} records \textbf{12/12 functional completions} as an integration smoke check (38--65\,B telemetry payloads): (1) Whisper tagged 5/6 Hindi commands as \texttt{ur}, yet reply-language aliasing preserved Hindi audio clips and recovered 6/6 Hindi target classes (11/12 overall normalized query matches); (2) single-word ``cellphone'' in session 3 fell back cleanly to laptop \texttt{YOLOE-26s} (with no pre-rendered target audio clip), while two-word ``cell phone'' in session 9 used \texttt{r4a} with area arrival (since \emph{cell phone} lacks an $n\ge 10$ NYU size prior); and (3) dim lighting, blurry webcam optics, non-detection at $\sim 2.0$\,m until moving closer, and hand-approximated arrival distances bound this check to functional software verification rather than navigational accuracy. The 6-participant blindfolded human study (\texttt{EXP-18}) has not been conducted and remains future work pending IRB ethics approval.
+
+\section{Discussion and Limitations}
+Seven concrete bounds qualify our findings:
+\begin{enumerate}
+    \item \textbf{Compile estimates vs.\ physical HX6538 silicon:} All Grove Vision AI V2 metrics come from Vela 5.2.0 NPU simulation and \texttt{ai\_edge\_litert} int8 emulation. Physical silicon timings for Cortex-M55 capture, letterboxing, stride-8/16 pooling, and C top-$N$ decode remain unmeasured.
+    \item \textbf{Single-camera distance training and 0.72\,m floor:} Regressors train solely on NYU Depth V2 Kinect frames ($\ge 0.72$\,m). Near-field arrival ($<0.75$\,m) therefore relies exclusively on \texttt{B2}'s pinhole prior, and \texttt{OwnCheck} spans only 4 objects in 1 room ($n=28$) with wide CIs.
+    \item \textbf{Class encoding in neck features:} Linear probing confirms 70.8\% class separability in frozen \texttt{r4a} neck features; although 16/16 LOCO generalization holds when size priors are available, the feature head is coupled to a specific frozen detector backbone.
+    \item \textbf{Speech bounds and laptop GPU dependency:} Whisper \texttt{large-v3} requires 0.55\,s on RTX 3050 GPU vs.\ 7.48\,s on CPU, and the 120-clip quiet-room corpus tests 3 speakers across 10 of the 49 closed-set categories.
+    \item \textbf{24/49 size priors and small/flat targets:} Only 24 of 49 classes have $n\ge 10$ valid NYU size samples; unusual poses (upright \emph{remote}, flat \emph{book}) degrade fixed priors, and small distant targets show low recall at $256\times 320$.
+    \item \textbf{Single-seed detector runs:} Detector benchmarks reflect \texttt{seed=0} training runs; \texttt{r4a} initialized from COCO-pretrained weights yields parity with stock YOLO26n at 49 classes rather than multi-seed statistical superiority.
+    \item \textbf{No BLV user study or tape-measured live navigation:} The 12-session desktop check used a single sighted author, dim lighting, lowered target confidence (0.15), 5/12 laptop open-vocab fallbacks, and hand-approximated distances.
+\end{enumerate}
+
+\section{Conclusion and Future Work}
+TinyReach demonstrates that bilingual offline object retrieval and calibrated metric ranging can be co-designed for a microcontroller NPU compile envelope. By pairing a \texttt{TopK}-free decode boundary and exact \texttt{Concat}-to-$1\times 1$ convolution rewrites with 49-class YOLO26n and a 5,265-parameter neck-feature distance head anchored onto empirical 24-class size priors, the neural subgraphs compile to 1,122\,KiB SRAM and 112.8\,ms Vela-estimated NPU compute with zero NPU fallback ops, reducing matched-box NYU distance MAE by 59--62\% relative to pinhole geometry (0.930\,m $\rightarrow$ 0.356--0.379\,m) and outperforming a capacity-matched geometry control. Immediate next steps require hardware or human participants: (1) benchmarking the exported binaries on a physical Grove Vision AI V2 board with measured Cortex-M55 decode/pooling timings; (2) collecting multi-camera close-range ($<0.75$\,m) metric object data; (3) adding a zero-shot monocular depth baseline; and (4) executing an IRB-approved BLV/blindfolded user study.
+
+\section*{Statements and Declarations}
+% [M9 USER INPUT REQUIRED BEFORE SUBMISSION — fill in venue-specific disclosures:]
+\noindent\textbf{Ethics and Consent:} No blind or low-vision human-subject trials were conducted in this study (deferred to future work pending institutional ethics/IRB approval). \emph{[Confirm informed consent details for the 3 quiet-room voice speakers in EXP-08 and single-author OwnCheck/desktop recordings.]}
+
+\noindent\textbf{Author Contributions:} \emph{[Specify CRediT roles across all five authors and identify which author(s) conducted the webcam and desktop checks.]}
+
+\noindent\textbf{AI-Assisted Development Disclosure:} \emph{[Disclose AI coding/documentation assistance in accordance with target venue policy; repository session logs are documented in \texttt{CLAUDE.md}.]}
+
+\noindent\textbf{Code, Data, and License Availability:} Source code, experiment logs, and table/figure scripts are maintained at \url{https://github.com/rachitgrg/NLP-research}. Third-party Ultralytics detector components are subject to AGPL-3.0; Whisper (\texttt{faster-whisper}) and \texttt{spaCy} are MIT-licensed. \emph{[Add external repository/archive URL if releasing trained model checkpoints.]}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

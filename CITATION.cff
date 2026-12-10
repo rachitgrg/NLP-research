@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use TinyReach or its datasets/models in academic work, please cite it as below."
+title: "TinyReach: A Microcontroller-Budgeted, Offline Bilingual Voice-Guided Object Finder with Feature-Aware Monocular Distance Estimation"
+type: software
+authors:
+  - family-names: Garg
+    given-names: Rachit
+    email: rachit.2428cseai1308@kiet.edu
+    affiliation: "Krishna Institute of Engineering & Technology (KIET), Delhi-NCR, India"
+  - given-names: Priyanshi
+    email: priyanshi.2428cseai1@kiet.edu
+    affiliation: "Krishna Institute of Engineering & Technology (KIET), Delhi-NCR, India"
+  - family-names: Chaudhary
+    given-names: Mayank
+    email: mayank.2428cseai1522@kiet.edu
+    affiliation: "Krishna Institute of Engineering & Technology (KIET), Delhi-NCR, India"
+  - family-names: Aqdam
+    given-names: Mohd Suleman
+    email: mohd.2428cseai1990@kiet.edu
+    affiliation: "Krishna Institute of Engineering & Technology (KIET), Delhi-NCR, India"
+  - given-names: Mridula
+    email: mridula.2428cseai149@kiet.edu
+    affiliation: "Krishna Institute of Engineering & Technology (KIET), Delhi-NCR, India"
+repository-code: "https://github.com/rachitgrg/NLP-research"
+keywords:
+  - assistive technology
+  - visual impairment
+  - Ethos-U55
+  - TinyML
+  - monocular distance estimation
+  - multilingual speech recognition
+  - Hindi
+license: GPL-3.0-or-later
+notes: "Third-party detector dependencies (Ultralytics YOLO26 / YOLOE-26 / YOLOv8) are licensed under AGPL-3.0; Whisper (faster-whisper) and spaCy are MIT."

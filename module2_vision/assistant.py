@@ -69,10 +69,15 @@ ASSISTANT_BANNER = """\
 """
 
 
+_last_raw_text: str = ""
+
+
 def _get_target_from_speech(
     duration: int, speaker: TTSSpeaker, timer: StageTimer | None = None
 ) -> tuple[str | None, str | None]:
     """Prompt user and extract (target object, spoken language) using Module 1."""
+    global _last_raw_text
+    _last_raw_text = ""
     timer = timer or StageTimer()
     try:
         from pipeline.m3_pipeline import load_voice_pipeline, run_voice_pipeline
@@ -121,7 +126,8 @@ def _get_target_from_speech(
 
     target = target_info.get("target", "")
     language = target_info.get("language")
-    print(f"\n  Heard ({language}): {target_info.get('raw_text', '')!r}")
+    _last_raw_text = str(target_info.get("raw_text", "") or "")
+    print(f"\n  Heard ({language}): {_last_raw_text!r}")
     return (target if target else None), language
 
 

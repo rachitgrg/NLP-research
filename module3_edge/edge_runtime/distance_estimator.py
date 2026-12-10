@@ -24,11 +24,11 @@ from pathlib import Path
 
 import numpy as np
 
-from edge_config.config import CALIB_DIR, OWNCHECK_EDGE_MARGIN_PX, SIZE_TABLE_PATH
+from edge_config.config import CALIB_DIR, CLOSE_RANGE_GUARD_MODE, OWNCHECK_EDGE_MARGIN_PX, SIZE_TABLE_PATH
 from edge_distance.features import Camera, SizeTable, box_features
 from edge_distance.model import apply_guard
 
-DEFAULT_GUARD = "prior"                   # D-29 draft / EXP-14 on OwnCheck
+DEFAULT_GUARD = CLOSE_RANGE_GUARD_MODE    # D-29 draft / EXP-14 on OwnCheck ("prior")
 
 
 def latest_calibration(camera_index: int = 0, calib_dir: Path = CALIB_DIR) -> Path | None:

@@ -34,7 +34,7 @@ Next free IDs: **D-32, EXP-21, C31** (check the files before using one).
 ## Tests
 - `cd module1_audio; ..\.venv\Scripts\python -m pytest tests -q` (74 tests on 2026-11-07)
 - `cd module2_vision; ..\.venv\Scripts\python -m pytest tests -q` (212 tests on 2026-11-14)
-- `cd module3_edge; ..\.venv\Scripts\python -m pytest tests -q` (199 tests on 2026-11-14, code up to M10)
+- `cd module3_edge; ..\.venv\Scripts\python -m pytest tests -q` (210 tests on 2026-12-07)
 - Tests mock the camera, YOLO, Whisper and TTS. The `no_network` fixture (both conftests) fails a test that opens a connection. Hardware behaviour needs a manual run; `assistant.py --scenario <name>` logs per-stage timings to `tools/results/session_latency_<date>.csv`.
 
 ## Conventions

@@ -95,11 +95,11 @@ DISTANCE_EVAL_BANDS: tuple[tuple[str, float, float], ...] = (
 # Close-range guard (user decision 2026-11-08): NYU-Edge v1 has no training
 # instance closer than 0.72 m and only 6 below 0.75 m, so below
 # CLOSE_RANGE_GUARD_M the learned correction is not trusted.
-#   mode "prior": prior alone below the guard
+#   mode "prior": prior alone below the guard (D-29 / EXP-14 / EXP-20)
 #   mode "blend": prior at/below CLOSE_RANGE_LOW_M, linear to the model at the guard
 CLOSE_RANGE_GUARD_M: float = _env_float("CLOSE_RANGE_GUARD_M", 0.75)
 CLOSE_RANGE_LOW_M: float = _env_float("CLOSE_RANGE_LOW_M", 0.45)
-CLOSE_RANGE_GUARD_MODE: str = os.environ.get("CLOSE_RANGE_GUARD_MODE", "blend")
+CLOSE_RANGE_GUARD_MODE: str = os.environ.get("CLOSE_RANGE_GUARD_MODE", "prior")
 DISTANCE_RUNS_DIR = MODULE_ROOT / "edge_distance" / "runs"          # gitignored: model.pt + config.json
 OWNCHECK_EDGE_MARGIN_PX: int = _env_int("OWNCHECK_EDGE_MARGIN_PX", 2)  # own camera: box this close = cut off
 

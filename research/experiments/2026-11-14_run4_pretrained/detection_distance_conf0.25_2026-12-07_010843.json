@@ -1,0 +1,45 @@
+{
+  "script": "module3_edge/edge_bench/detection_distance.py",
+  "date": "2026-12-07T01:08:43",
+  "pico_weights": "",
+  "export_dir": "",
+  "conf": 0.25,
+  "near_m": 2.0,
+  "distance_model": "2026-11-10_000949_plain",
+  "distance_method": "plain MLP, close-range guard 'prior'",
+  "nyu": "NYU-Edge v1 test, 49-class instances, IoU >= 0.5 one-to-one",
+  "owncheck": "OwnCheck v1 object frames",
+  "common_matched_instances": 909,
+  "summary": {
+    "r4a_320": {
+      "nyu_rate_le_2m": 0.4253658536585366,
+      "nyu_rate_all": 0.33175182481751825,
+      "nyu_matched": 909,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.44612794612794615,
+      "owncheck_placements_found": 14,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P17",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    }
+  },
+  "files": {
+    "detection_rate_nyu": "detection_rate_nyu_conf0.25_2026-12-07_010843.csv",
+    "detection_owncheck": "detection_owncheck_conf0.25_2026-12-07_010843.csv",
+    "detection_distance": "detection_distance_conf0.25_2026-12-07_010843.csv"
+  }
+}

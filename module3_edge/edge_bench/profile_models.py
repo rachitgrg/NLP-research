@@ -47,7 +47,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from edge_bench.evaluate_detectors import OUT_DIR, _write_csv, build, model_specs, pico_weights  # noqa: E402
+from edge_bench.evaluate_detectors import OUT_DIR, _write_csv, build, model_specs, pico_weights, r4a_weights  # noqa: E402
 from edge_config.config import DATA_DIR, MODULE_ROOT  # noqa: E402
 
 FRAME_W, FRAME_H = 640, 480
@@ -141,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Params, FLOPs, size and latency of every detector.")
     ap.add_argument("--models", nargs="+", default=None)
     ap.add_argument("--pico", default=None)
+    ap.add_argument("--r4a", default=None, help="run-4a fine-tuned weights (adds r4a_320)")
     ap.add_argument("--no-latency", action="store_true")
     ap.add_argument("--allow-busy", action="store_true", help="measure latency although the GPU is in use")
     ap.add_argument("--out", type=Path, default=None, help="output folder (default: the EXP-15 folder; use a scratch folder for smoke tests)")
@@ -152,9 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     import torchvision
     import ultralytics
 
-    names = args.models or list(model_specs(None))
+    r4a = r4a_weights(args.r4a, bool(args.models and "r4a_320" in args.models))
+    names = args.models or list(model_specs(None, r4a=r4a))
     pico = pico_weights(args.pico, any(n.startswith("pico") for n in names))
-    specs = model_specs(pico)
+    specs = model_specs(pico, r4a=r4a)
     busy = other_gpu_processes()
     latency = not args.no_latency
     if latency and busy and not args.allow_busy:

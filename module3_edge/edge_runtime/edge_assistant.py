@@ -52,7 +52,8 @@ from typing import Any, Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from edge_config.config import (  # noqa: E402  (offline flags first)
-    ARRIVAL_CONFIRM_FRAMES, EDGE_CLASSES, EDGE_DETECTOR, EDGE_IMGSZ, MODULE2_ROOT, MODULE_ROOT, add_phase1_to_path,
+    ARRIVAL_CONFIRM_FRAMES, DISTANCE_RUNS_DIR, EDGE_CLASSES, EDGE_DETECTOR, EDGE_IMGSZ, MODULE2_ROOT, MODULE_ROOT,
+    add_phase1_to_path,
 )
 
 add_phase1_to_path()
@@ -62,6 +63,7 @@ UNSUPPORTED_LOG = LOG_DIR / "unsupported_requests.csv"
 EDGE_FIELDS = ["profile", "detector", "imgsz", "int8", "distance_model", "detector_path", "arrival_rule",
                "speak_distance", "distance_available", "strict_edge", "speech_output", "max_event_bytes"]
 DETECTORS = {"yolo26n": MODULE2_ROOT / "weights" / "yolo26n.pt",
+             "r4a": MODULE_ROOT / "edge_training" / "runs" / "r4a_yolo26n_ft49_320" / "weights" / "best.pt",
              "pico_r3": MODULE_ROOT / "edge_training" / "runs" / "pico_a_r3_49c_320_2026-11-09" / "weights" / "best.pt"}
 EDGE_CONFIDENCE = 0.25                       # the app's operating point (M6)
 
@@ -141,6 +143,13 @@ def default_detector_factory(args) -> tuple[Any, dict]:
                  "int8": False, "weights": str(weights)}
 
 
+def latest_feature_run() -> Path:
+    runs = sorted(DISTANCE_RUNS_DIR.glob("*_feathead"))
+    if not runs:
+        raise SystemExit(f"no *_feathead run in {DISTANCE_RUNS_DIR}; run train_feature_head.py or pass --feature-run")
+    return runs[-1]
+
+
 def default_estimator_factory(args, detector_info: dict):
     """→ distance estimator or None (--distance-model none)."""
     if args.distance_model == "none":
@@ -154,11 +163,10 @@ def default_estimator_factory(args, detector_info: dict):
         from edge_distance.eval_distance import latest_runs
 
         return GeometryDistance(latest_runs(None)["plain"], calib)
-    if not args.feature_run:
-        raise SystemExit("--distance-model feature needs --feature-run <…_feathead>")
+    feature_run = Path(args.feature_run) if args.feature_run else latest_feature_run()
     if "weights" not in detector_info:
         raise SystemExit("the feature head needs the PyTorch detector (not --export-dir)")
-    return FeatureDistance(Path(args.feature_run), Path(detector_info["weights"]), calib, device=args.device)
+    return FeatureDistance(feature_run, Path(detector_info["weights"]), calib, device=args.device)
 
 
 def default_speaker_factory(args, language: str, target: str):
@@ -225,31 +233,55 @@ class EdgeSession:
     finished_early: bool = False
 
 
+def clip_languages() -> set[str]:
+    """Languages available as pre-rendered 16 kHz WAV clip sets under edge_voice/clips/."""
+    from edge_voice.clip_player import CLIPS_DIR
+
+    if not CLIPS_DIR.is_dir():
+        return set()
+    return {p.name for p in CLIPS_DIR.iterdir() if p.is_dir() and any(p.glob("*.wav"))}
+
+
 def build_session(args, raw_target: str, spoken_language: str | None, spoken_text: str = "",
                   detector_factory: Callable = default_detector_factory,
                   estimator_factory: Callable = default_estimator_factory,
                   speaker_factory: Callable = default_speaker_factory,
                   open_vocab_factory: Callable | None = None,
-                  log_dir: Path = LOG_DIR) -> EdgeSession:
+                  log_dir: Path = LOG_DIR,
+                  timings: dict[str, float] | None = None) -> EdgeSession:
     from audio_feedback.tts_speaker import SpeechPriority, voice_languages
-    from config.config import REPLY_LANGUAGE
+    from config.config import OFFLINE_MODE, REPLY_LANGUAGE
     from detection.detector_factory import prepare_target_detector
     from guidance.obstacle_detector import ObstacleDetector
     from guidance.phrases import choose_reply_language, phrase
     from matching.target_matcher import TargetMatcher
     from matching.target_normalizer import normalize_target
     from matching.temporal_filter import TargetTracker
+    from navigation.session_log import StageTimer
+    from speech.asr_config import ASR_BACKEND, ASR_MODEL_SIZE
 
     from edge_runtime.distance_locator import DistanceLocator, ObservingDetector
     from edge_runtime.messages import EventBus
 
     target = normalize_target(raw_target)
-    language = choose_reply_language(spoken_language, voices=args.voices or voice_languages(), setting=REPLY_LANGUAGE)
+    if args.voices is not None:
+        voices = args.voices
+    elif args.speech == "clips":
+        voices = clip_languages() or ({"en", "hi"} if args.mock_audio else set())
+    else:
+        voices = voice_languages()
+    language = choose_reply_language(spoken_language, voices=voices, setting=REPLY_LANGUAGE)
     speaker = speaker_factory(args, language, target)
+    timer = StageTimer()
     row = {"scenario": args.scenario, "target": target, "spoken_language": spoken_language or "",
-           "reply_language": language, "device": args.device, "camera_index": args.camera, "profile": "edge",
+           "reply_language": language, "device": args.device, "camera_index": args.camera,
+           "asr_backend": ASR_BACKEND if spoken_language else "typed",
+           "asr_model": ASR_MODEL_SIZE if (spoken_language and ASR_BACKEND == "whisper") else "",
+           "offline_mode": OFFLINE_MODE, "profile": "edge",
            "arrival_rule": args.arrival, "speak_distance": not args.no_distance_speech,
            "strict_edge": args.strict_edge, "speech_output": args.speech, "distance_model": args.distance_model}
+    if timings:
+        row.update(timings)
 
     in_49 = target in EDGE_CLASSES
     if not in_49:
@@ -260,10 +292,13 @@ def build_session(args, raw_target: str, spoken_language: str | None, spoken_tex
                         "finish_reason": "unsupported"})
             return EdgeSession(target, language, None, None, None, speaker, None, row, finished_early=True)
 
-    detector, info = detector_factory(args)
+    with timer.stage("model_load_s"):
+        detector, info = detector_factory(args)
     row.update({k: info[k] for k in ("detector", "imgsz", "int8")})
     kw = {} if open_vocab_factory is None else {"open_vocab_factory": open_vocab_factory}
-    setup = prepare_target_detector(detector, target, args.device, **kw)
+    with timer.stage("detector_setup_s"):
+        setup = prepare_target_detector(detector, target, args.device, **kw)
+    row.update(timer.values)
     row["detection_mode"] = setup.mode
     row["detector_path"] = "edge-49" if in_49 else ("open-vocab-laptop-only" if setup.mode == "open-vocab" else "none")
     if setup.mode == "unsupported":
@@ -347,16 +382,25 @@ def main(argv: list[str] | None = None) -> int:
                                 obstacles=not args.no_obstacles, scenario=args.scenario)
         return 0
     raw, spoken_lang, spoken_text = args.target, None, args.target or ""
+    voice_timings: dict[str, float] = {}
     if not raw:
         import assistant
         from audio_feedback.tts_speaker import TTSSpeaker
+        from navigation.session_log import StageTimer
 
-        raw, spoken_lang = assistant._get_target_from_speech(args.duration, TTSSpeaker(use_mock=args.mock_audio))
-        spoken_text = raw or ""
+        v_timer = StageTimer()
+        assistant._last_raw_text = ""
+        with v_timer.stage("asr_s"):
+            raw, spoken_lang = assistant._get_target_from_speech(args.duration, TTSSpeaker(use_mock=args.mock_audio))
+        voice_timings = v_timer.values
+        spoken_text = getattr(assistant, "_last_raw_text", "") or raw or ""
     if not raw:
         print("no target")
         return 1
-    session = build_session(args, raw, spoken_lang, spoken_text)
+    try:
+        session = build_session(args, raw, spoken_lang, spoken_text, timings=voice_timings)
+    except TypeError:
+        session = build_session(args, raw, spoken_lang, spoken_text)
     row = run_session(session, args.camera)
     print("session: " + ", ".join(f"{k}={v}" for k, v in row.items() if v not in (None, "")))
     return 0

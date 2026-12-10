@@ -17,7 +17,8 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | What happened, and when | `LOG.md` |
 | Why something is the way it is | `decisions.md` |
 | Which numbers are safe to cite | `paper_notes/claims_and_limitations.md` |
-| Source of each figure and table | `results/MANIFEST.md` |
+| Source of each figure and table | `results/MANIFEST.md`, `results/PROVENANCE_2026-12-07.md` |
+| Dataset & model cards / safety bounds | `DATASET_CARD.md`, `MODEL_CARD.md`, `KNOWN_LIMITATIONS.md` |
 | Phase-2 plan | `paper_notes/WORK.md` (milestones), `paper_notes/EXPLANATION.md` (reasoning) |
 | How to reproduce | `REPRODUCIBILITY.md` |
 
@@ -37,19 +38,20 @@ Everything the paper needs lives here: what was done (`LOG.md`), why (`decisions
 | `experiments/2026-10-27_offline_end_to_end/` | EXP-09 offline end-to-end sessions (C19): run 1 + re-run done 2026-10-27: 10/10 arrived in the final configuration after the D-20 fix, network off confirmed; C19 passed |
 | `experiments/2026-10-27_detector_baseline_val2017/` | EXP-11 clean detector baseline (R2): stock YOLOv8n beats the fine-tuned 15-class model on COCO val2017 on all 15 classes (mAP50 0.496 vs 0.444); C24 |
 | `experiments/2026-10-28_informal_demo_sessions/` | informal demo-session logs (2026-10-27 to 10-30); not scripted, not citable |
-| `experiments/2026-11-14_run4_pretrained/` | EXP-19 (M7b): run 4a/4b design; timing test passed with `--no-pin-memory` (6.4 min/epoch, 5 attempts logged); **not trained** |
-| `experiments/2026-11-14_distance_head/` | EXP-20 (M7c): feature-aware distance head on pico-A r3 features, 3 seeds: NYU test MAE 0.544 → 0.462–0.463 m; own webcam (n = 28) no consistent difference; C30; int8 board path not run |
-| `experiments/2026-11-14_end_to_end_edge/` | EXP-17 (M9): plan for 12 scripted offline sessions (`session_plan.csv`, empty `observations.csv`); **not run** |
-| `experiments/2026-11-14_blindfolded_pilot/` | EXP-18 (M9): pilot sheets for P01–P06 (seeded, counterbalanced), empty results sheet; ethics question open; **not run** |
-| `experiments/2026-11-12_chip_fit/` | EXP-16 (M7): Grove V2 chip fit — pico-A r3 / YOLO26n / distance MLP int8, 100 % on the Ethos-U55 (Vela est. 53.5 / 113.8 / 0.02 ms); int8 accuracy (mAP50-95 0.162 → 0.147, 0.252 → 0.240; distance MAE 0.544 → 0.546 m); converter fixes; C28–C29 |
-| `experiments/2026-11-10_detector_comparison/` | EXP-15 (M6): 10 detector × size settings on val2017-49, NYU ≤ 2 m and OwnCheck at conf 0.25 / 0.10, params/GFLOPs/latency, distance MAE per detector; pico-A r3 320 mAP50-95 0.166 vs YOLO26n 320 0.265 at 28 % of the GFLOPs; pico fails the D-30 rule (book/remote never found); D-30 open |
+| `experiments/2026-12-07_rigor_verification/` | Post-manuscript rigor checks (`rigor_checks.py`): clustered bootstrap 95% CIs, capacity-matched `M5` (`5,230` p), `EXP-20` 16/16 LOCO, neck class probe (`0.708`), `Ridge-17`/`DirectMLP` controls, M55 op accounting, and M4/M7 audits (`C35–C36`) |
+| `experiments/2026-11-14_run4_pretrained/` | EXP-19 (M7b): finished 200-ep `r4a_320` (best ep 197, `0.2634` val mAP50-95), M6 (`0.3785` mAP50, `0.426` NYU ≤ 2 m) & M7 Vela (`112.9 ms` plain / `112.8 ms` `--with-features`, `0.408` NYU ≤ 2 m int8); C31; `r4b` stopped after ep 1 (optional) |
+| `experiments/2026-11-14_distance_head/` | EXP-20 (M7c): feature-aware distance head on `pico_r3` (`0.462–0.463 m`, matched `0.376–0.403 m`, int8 `0.464 m`, Vela `0.047 ms`) and 200-ep **`r4a`** (`0.426–0.437 m`, matched `0.356–0.379 m`, **all 3/3 seeds beat M5 on OwnCheck `0.422–0.477 m` / frames `0.412–0.469 m`**, int8 `0.440 / 0.426 m`, Vela `0.061 ms`); C30, C32–C33 |
+| `experiments/2026-11-14_end_to_end_edge/` | EXP-17 (M9): **complete (12/12 arrived & guidance OK, median `7.2 s` sighting / `32.3 s` arrival, `target_conf=0.15`, offline)**; C34; single-tester dim/blurry webcam caveats logged |
+| `experiments/2026-11-14_blindfolded_pilot/` | EXP-18 (M9): pilot sheets for P01–P06 prepared; deferred to Future Work (no blindfolded volunteers / ethics in current scope) |
+| `experiments/2026-11-12_chip_fit/` | EXP-16 (M7): Grove V2 chip fit — `pico_r3` / `yolo26n` / `r4a` / distance MLP & feature heads compiled 100 % to Ethos-U55; C28–C29, C31, C33 |
+| `experiments/2026-11-10_detector_comparison/` | EXP-15 (M6): 10 detector × size settings (`pico_224/320`, `yolo26n`, `r4a_320`, `yolov8n`, `ssdlite`, `frcnn`); D-30 resolved (`r4a_320` + feature head; `pico_r3` latency Pareto) |
 | `experiments/2026-11-10_distance_model/` | EXP-14 (M5): distance model (1,665-param correction of the pinhole prior) vs area rule and pinhole on NYU-Edge v1 test, YOLO26n boxes and OwnCheck v1; LOCO; C25–C27; D-29 draft |
 | `experiments/2026-11-09_distance_data_v1/` | EXP-13 (M4): NYU-Edge v1 (D-26 applied; 22,897 instances, train/val/test 10,591/1,998/10,308) and OwnCheck v1 (28 placements) frozen with manifests; size table v2 |
 | `experiments/2026-11-07_pico_a_training/` | EXP-12 pico-A (49 classes, from scratch, 414 K params): 90 epochs, 6.7 h; val2017-edge49 mAP50 0.153, mAP50-95 0.090 (still rising); per-class CSV, curves, data build report; run 2 (from run 1's best.pt, patience 30; mAP50-95 0.0998) in `run2_2026-11-07/`; run-3 design (board fit D-27, candidate sizes, run 2 at 320) in `run3_design_2026-11-09/`; **run 3** (candidate B, 320 px, 96.7 K images, 250 epochs from scratch: mAP50 0.267, mAP50-95 0.171, best pico-A) in `run3_2026-11-09/` |
 | `experiments/2026-11-07_nyu_edge_dataset/` | NYU-Edge (M2, D-25): NYU Depth V2 labelled set → 25,077 instances with distance (673/122/654 images train/val/test), class mapping (user approved), size table for 24 of 49 classes; no instance closer than 0.72 m |
 | `experiments/2026-11-07_owncheck/` | own-camera check (M3): `SETUP.md` (camera setup sheet), `PROTOCOL.md` (4 objects bottle/cup/book/remote × 7 distances 0.30–2.00 m + 5 empty); `README.md`: session S1 recorded 2026-11-09 (33/33 placements, deviations accepted by the user); labels follow |
 | `paper/2026-10-27_draft_v1/` | phase-1 **paper draft v1** (IEEE LaTeX: `main.tex`, `references.bib`, `figures/`); README lists sources and open `[VERIFY]` items |
-| `results/MANIFEST.md` | figure/table → script, inputs, caveats |
+| `results/MANIFEST.md`, `results/PROVENANCE_2026-12-07.md` | figure/table → script, inputs, caveats; canonical SHA-256 provenance map (`F1`) |
 | `results/tables/` | tables 09–11 (EXP-08, EXP-09, EXP-10; 2026-10-27) (Markdown) |
 | `results/scripts/` | `generate_offline_tables.py`, `generate_architecture_figure.py` (`--out` for check runs); `generate_paper_figures_v1.py` (figures for paper draft v1) |
 | `figures/` | `fig_14_system_architecture.png` (phase-1 architecture, 300 dpi) |
@@ -78,6 +80,6 @@ Documents written before 2026-10-21 use the old paths. They were left unchanged 
 | `research/tables/`, `research/generate_*.py` | `research/results/tables/`, `research/results/scripts/` |
 | `PROJECT_AUDIT.md`, `IMPLEMENTATION_ROADMAP.md`, `STAGE_1_RESEARCH_AUDIT.md` (root) | `research/`, `research/paper_notes/`, `research/experiments/2026-09-16_asr_benchmark/` (all removed 2026-11-07, D-23) |
 
-Related-work scan and novelty check (2026-11-12): `paper_notes/related_work_2026-11-12.md`.
+Related-work scan and novelty check (2026-11-12, updated 2026-12-07): `paper_notes/related_work_2026-11-12.md`.
 
-Phase-2 code written 2026-11-14 (not yet run): run 4 (`module3_edge/edge_training/train_run4.py`, EXP-19), feature-aware distance head (`edge_distance/*feature*`, EXP-20, results → `experiments/2026-11-14_distance_head/`), edge assistant (M8), M9 tooling (`edge_pilot/`, results → `experiments/2026-11-14_end_to_end_edge/` and `2026-11-14_blindfolded_pilot/`), M10 scripts (`results/scripts/generate_phase2_*.py`, `check_numbers.py`). Mentor summary template: `paper_notes/MENTOR_SUMMARY_TEMPLATE.md`.
+Phase-2 artifacts completed 2026-12-07: finished 200-epoch `r4a_yolo26n_ft49_320` across M6/M7 (EXP-19, C31); `EXP-20` feature heads on `pico_r3` and 200-ep `r4a` + real matched boxes + OwnCheck (`3/3` seeds beat M5) + int8/Vela (C30, C32–C33); live 12-session `EXP-17` tabletop run (`12/12` arrived & guidance OK, `run_exp17.py`, C34); Phase 2 tables 12–15 (`523` numbers verified) and figures `fig_15–18, fig_20` in `results/`; complete Overleaf manuscript in `paper/2026-12_tinyreach_v2/`; mentor summary in `paper_notes/MENTOR_SUMMARY_2026-12-07.md`.

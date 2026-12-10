@@ -88,30 +88,34 @@ def markdown(manifest: dict, rows: list[dict], dist: dict | None, inputs: dict) 
     out = [f"# Chip fit: Grove Vision AI V2 ({dt.date.today().isoformat()})", "",
            f"Board budget (D-31): SRAM arena ≤ {GROVE_SRAM_KIB} KiB, weights in {GROVE_FLASH_KIB // 1024} MiB flash, "
            f"≤ {LATENCY_TARGET_MS:.0f} ms per frame. Vela {VELA_ACCELERATOR}, Himax config; input {h} × {w} int8.",
-           "**Latency is Vela's estimate for the NPU only** (no camera, preprocessing, NMS or distance features).", "",
-           "| Model | Params | int8 file | Vela file | NPU / CPU ops | SRAM KiB | Flash KiB | Vela ms (FPS) | Fits |",
-           "|---|---|---|---|---|---|---|---|---|"]
-    for r in rows:
-        ok = all(r[k] for k in ("sram_ok", "flash_ok", "latency_ok", "all_npu"))
-        out.append(f"| {r['model']} | {r['params']:,} | {r['int8_tflite_bytes']:,} B | {r['vela_tflite_bytes']:,} B | "
-                   f"{r['npu_ops']} / {r['cpu_ops']} | {r['sram_kib']} | {r['flash_kib']} | {r['vela_ms']} ({r['vela_fps']}) | "
-                   f"{'yes' if ok else 'no'} |")
-    out += ["", "Accuracy at the board's input (fixed 256 × 320 letterbox, one-to-many head + NMS):", "",
-            "| Model | mAP50-95 ONNX fp32 | TFLite fp32 | TFLite int8 | NYU ≤ 2 m @0.25 fp32 → int8 | OwnCheck frames fp32 → int8 |",
-            "|---|---|---|---|---|---|"]
-    for r in rows:
-        out.append(f"| {r['model']} | {r.get('map50_95_onnx_fp32', '–')} | {r.get('map50_95_tflite_fp32', '–')} | "
-                   f"{r.get('map50_95_tflite_int8', '–')} | {r.get('nyu_le2m_onnx_fp32', '–')} → {r.get('nyu_le2m_tflite_int8', '–')} | "
-                   f"{r.get('owncheck_frames_onnx_fp32', '–')} → {r.get('owncheck_frames_tflite_int8', '–')} |")
-    dm = manifest["models"].get("distance")
-    if dm:
+           "**Latency is Vela's estimate for the NPU only** (no camera, preprocessing, NMS or distance features)."]
+    if rows:
+        out += ["", "| Model | Params | int8 file | Vela file | NPU / CPU ops | SRAM KiB | Flash KiB | Vela ms (FPS) | Fits |",
+                "|---|---|---|---|---|---|---|---|---|"]
+        for r in rows:
+            ok = all(r[k] for k in ("sram_ok", "flash_ok", "latency_ok", "all_npu"))
+            out.append(f"| {r['model']} | {r['params']:,} | {r['int8_tflite_bytes']:,} B | {r['vela_tflite_bytes']:,} B | "
+                       f"{r['npu_ops']} / {r['cpu_ops']} | {r['sram_kib']} | {r['flash_kib']} | {r['vela_ms']} ({r['vela_fps']}) | "
+                       f"{'yes' if ok else 'no'} |")
+        out += ["", "Accuracy at the board's input (fixed 256 × 320 letterbox, one-to-many head + NMS):", "",
+                "| Model | mAP50-95 ONNX fp32 | TFLite fp32 | TFLite int8 | NYU ≤ 2 m @0.25 fp32 → int8 | OwnCheck frames fp32 → int8 |",
+                "|---|---|---|---|---|---|"]
+        for r in rows:
+            out.append(f"| {r['model']} | {r.get('map50_95_onnx_fp32', '–')} | {r.get('map50_95_tflite_fp32', '–')} | "
+                       f"{r.get('map50_95_tflite_int8', '–')} | {r.get('nyu_le2m_onnx_fp32', '–')} → {r.get('nyu_le2m_tflite_int8', '–')} | "
+                       f"{r.get('owncheck_frames_onnx_fp32', '–')} → {r.get('owncheck_frames_tflite_int8', '–')} |")
+    for key, label in (("distance", "Distance MLP (M5)"), ("feature_head", "Feature-aware head (EXP-20)")):
+        dm = manifest["models"].get(key)
+        if not dm:
+            continue
         v = dm["vela"]
-        out += ["", f"Distance MLP: {dm['params']:,} params, Vela {v['inference_ms']:.3f} ms, SRAM {v['sram_kib']:.1f} KiB, "
-                    f"NPU ops {v.get('npu_ops')}, CPU ops {v.get('cpu_ops')}."]
-        if dist:
+        out += ["", f"{label}: {dm['params']:,} params, Vela {v['inference_ms']:.3f} ms, SRAM {v['sram_kib']:.1f} KiB, "
+                    f"flash {v['flash_kib']:.1f} KiB, NPU ops {v.get('npu_ops')}, CPU ops {v.get('cpu_ops')}."]
+        dres = dist.get("results" if key == "distance" else "feature_head_results") if dist else None
+        if dres:
             out += ["", "| Set | n | MAE fp32 (m) | MAE TFLite fp32 | MAE int8 | max |Δ| int8 vs fp32 (m) | pinhole B2 |",
                     "|---|---|---|---|---|---|---|"]
-            for s, r in dist["results"].items():
+            for s, r in dres.items():
                 out.append(f"| {s} | {r['n']} | {r['pytorch_fp32']['mae_m']:.3f} | {r['tflite_fp32']['mae_m']:.3f} | "
                            f"{r['tflite_int8']['mae_m']:.3f} | {r['tflite_int8']['max_abs_diff_to_fp32_m']:.3f} | "
                            f"{r['pinhole_B2_mae_m']:.3f} |")

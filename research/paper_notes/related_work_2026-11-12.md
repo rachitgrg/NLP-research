@@ -12,7 +12,7 @@
 | DECADE (arXiv 2410.19336, 2024) | Efficient distance-estimation modules for collision avoidance; uses Dist-YOLO as baseline. | Efficiency focus, driving domain. |
 | EdgeYOLO+Depth (Fraunhofer) | Head-only instance depth output; ≈ 0.15 ms extra; 52 FPS on a phone (Galaxy S23). | Phone-class edge, not a microcontroller; INT8 not mentioned in what we saw. |
 | ADG-YOLO (Drones 2025), ROD-YOLOv8 (IJIES 2025) | Similar-triangles ranging on detector boxes (pinhole, our B2 baseline) for UAV / road. | Our B2 baseline is this; our model corrects it. |
-| Size priors for dense depth on NYU (arXiv 2501.18444) | Average real-world object size as a prior improves monocular depth on NYUD2. | Supports our size-prior idea; dense depth, not per-object, not embedded. |
+| Adaptive Object Detection for Indoor Navigation Assistance (Pratap et al., arXiv 2501.18444, 2025) | Empirical performance comparison of real-time YOLO/object detectors for indoor assistive navigation. | Contextualizes indoor assistive detector trade-offs alongside our EXP-15/EXP-19 benchmarks (previously misnoted here; checked primary PDF record 2026-12-07). |
 | AVA-Bench (arXiv 2506.09082) | ≈ 9 K object-level absolute-depth pairs from NYU-Depth V2 and KITTI for foundation models. | Shows object-level NYU distance as a task; possible extra benchmark. |
 
 ## 2. Depth / distance on microcontrollers
@@ -43,7 +43,7 @@ Supported framing: "an on-device reach-guidance model", not "a new detector" and
 - That audio is the best final-reach cue: the literature leans to haptics; state audio as our choice and a limitation.
 
 ## 6. To read in full before writing the paper
-Dist-YOLO; DisNet; Zhu & Fang 2019; EdgeYOLO+Depth; µPyD-Net (CVPRW 2020 + journal); NaviSense; DLWV2; the smart-glasses reaching paper (Displays 2026); arXiv 2501.18444 (size priors on NYU); AVA-Bench (NYU object-depth subset); Furtak et al. 2025.
+Dist-YOLO; DisNet; Zhu & Fang 2019; EdgeYOLO+Depth; µPyD-Net (CVPRW 2020 + journal); NaviSense; DLWV2; the smart-glasses reaching paper (Displays 2026); Pratap et al. 2025 (arXiv 2501.18444, indoor detector benchmark); AVA-Bench (NYU object-depth subset); Furtak et al. 2025.
 
 ## Sources
 - Dist-YOLO: https://www.mdpi.com/2076-3417/12/3/1354
@@ -53,7 +53,7 @@ Dist-YOLO; DisNet; Zhu & Fang 2019; EdgeYOLO+Depth; µPyD-Net (CVPRW 2020 + jour
 - Zhu & Fang ICCV 2019: https://openaccess.thecvf.com/content_ICCV_2019/papers/Zhu_Learning_Object-Specific_Distance_From_a_Monocular_Image_ICCV_2019_paper.pdf
 - EdgeYOLO+Depth: https://publica.fraunhofer.de/signposting/describedby/c9037a0d-ac9d-4147-b803-3c66795c2cb5
 - ADG-YOLO: https://www.mdpi.com/2504-446X/9/10/707
-- Size priors on NYU: https://arxiv.org/pdf/2501.18444v2
+- Indoor detection benchmark (Pratap et al.): https://arxiv.org/abs/2501.18444 (verified primary metadata; removed erroneous size-prior attribution on 2026-12-07)
 - AVA-Bench: https://arxiv.org/pdf/2506.09082
 - µPyD-Net: https://openaccess.thecvf.com/content_CVPRW_2020/html/w28/Peluso_Enabling_Monocular_Depth_Perception_at_the_Very_Edge_CVPRW_2020_paper.html
 - Nadalini et al.: https://arxiv.org/abs/2512.00086v1

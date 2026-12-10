@@ -377,3 +377,65 @@ def test_board_detector_thresholds():
     assert b.detect(None) == []
     b.set_target("bottle", 0.10)
     assert [d["class_name"] for d in b.detect(None)] == ["bottle"] and b.class_names == {0: "bottle", 1: "cup"}
+
+
+def test_default_guard_follows_config_and_latest_feature_run(tmp_path, monkeypatch):
+    from edge_runtime import distance_estimator as DE
+    from edge_runtime import edge_assistant as EA
+
+    assert DE.DEFAULT_GUARD == "prior"
+    assert "r4a" in EA.DETECTORS
+    monkeypatch.setattr(EA, "DISTANCE_RUNS_DIR", tmp_path)
+    (tmp_path / "2026-11-14_100000_feathead").mkdir()
+    (tmp_path / "2026-11-14_200000_feathead").mkdir()
+    assert EA.latest_feature_run().name == "2026-11-14_200000_feathead"
+
+
+def test_assistant_logs_raw_transcript_in_unsupported(tmp_path, monkeypatch):
+    import assistant as p1_assistant
+    from audio_feedback import tts_speaker
+    from edge_runtime import edge_assistant as EA
+
+    monkeypatch.setattr(tts_speaker, "TTSSpeaker", lambda **kw: FakeSpeaker())
+    monkeypatch.setattr(p1_assistant, "_get_target_from_speech",
+                        lambda *a, **kw: setattr(p1_assistant, "_last_raw_text", "find my silver keys") or ("keys", "en"))
+    monkeypatch.setattr(EA, "UNSUPPORTED_LOG", tmp_path / "unsupported_requests.csv")
+    monkeypatch.setattr(EA, "LOG_DIR", tmp_path)
+
+    orig_build = EA.build_session
+
+    def _build(args, raw_target, lang, spoken_text=""):
+        args.voices = {"en", "hi"}
+        return orig_build(args, raw_target, lang, spoken_text,
+                          detector_factory=lambda a: (GrowingBottle(), {"detector": "fake", "imgsz": 320, "int8": False}),
+                          estimator_factory=lambda a, i: FakeEstimator(),
+                          speaker_factory=lambda a, l, t: FakeSpeaker(l),
+                          log_dir=tmp_path)
+
+    monkeypatch.setattr(EA, "build_session", _build)
+    monkeypatch.setattr(EA, "run_session", lambda s, c: {"finish_reason": s.row.get("finish_reason")})
+    assert EA.main(["--strict-edge", "--mock-audio", "--no-obstacles"]) == 0
+    rows = list(csv.DictReader(open(tmp_path / "unsupported_requests.csv", encoding="utf-8")))
+    assert rows[-1]["spoken_text"] == "find my silver keys" and rows[-1]["normalised_target"] == "keys"
+
+
+def test_clips_mode_ignores_missing_sapi_hindi_voice(tmp_path, monkeypatch):
+    from audio_feedback import tts_speaker
+    from edge_runtime import edge_assistant as EA
+
+    args = EA.build_parser().parse_args(["--mock-audio", "--no-obstacles", "--speech", "clips"])
+    assert args.voices is None
+    monkeypatch.setattr(EA, "clip_languages", lambda: {"en", "hi"})
+    monkeypatch.setattr(tts_speaker, "voice_languages", lambda: {"en"})
+    session = EA.build_session(
+        args, "bottle", "ur", "meri bottle kahan hai?",
+        detector_factory=lambda a: (GrowingBottle(), {"detector": "fake", "imgsz": 320, "int8": False}),
+        estimator_factory=lambda a, i: FakeEstimator(),
+        speaker_factory=lambda a, l, t: FakeSpeaker(l),
+        log_dir=tmp_path,
+        timings={"asr_s": 0.42},
+    )
+    assert session.language == "hi"
+    assert session.row["reply_language"] == "hi"
+    assert session.row["asr_s"] == 0.42
+    assert "model_load_s" in session.row and "detector_setup_s" in session.row

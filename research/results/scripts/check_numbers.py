@@ -1,14 +1,14 @@
 # check_numbers.py
-# WORK.md M10 step 6: "every number in the README and mentor summary appears in a result file".
-# Extracts the numbers of one or more Markdown documents and looks each up in the result files
-# (CSV / JSON / Markdown / TXT under research/experiments/ and research/results/tables/, the
-# document itself excluded).  A number with d decimals matches a file value that rounds to it at
-# d decimals, directly or as a percentage (× 100); an integer with >= 3 digits (commas allowed)
-# must appear exactly or as a rounded file value (641 KiB ← 641.39).  Small integers (< 100: counts, IDs, dates' parts) and numbers inside
-# backticks, links, IDs (EXP-15, D-31, C28, fig_15) and dates are ignored.  Prints the unmatched
-# numbers with their line; exit 1 if any.  It finds unsupported numbers; it does not prove the
-# matched ones are used in the right sense, so read the list it prints.
-# Usage (project root): .\.venv\Scripts\python research\results\scripts\check_numbers.py <doc.md> [<doc.md> ...]
+# WORK.md M10 step 6 + M5 arithmetic audit:
+#   "every number in the README, mentor summary, or manuscript appears in a result file".
+# Extracts checkable numbers from Markdown (.md) or LaTeX (.tex) documents and looks each up
+# in the result files (CSV / JSON / Markdown / TXT under research/experiments/ and
+# research/results/tables/, the document itself excluded).  A number with d decimals matches a
+# file value that rounds to it at d decimals, directly or as a percentage (× 100); an integer
+# with >= 3 digits (commas allowed) must appear exactly or as a rounded file value (641 KiB ← 641.39).
+# Small integers (< 100) and non-metric tokens (IDs, dates, LaTeX formatting args) are ignored.
+# Also flags explicit integer fractions k/n whose computed ratio does not match a paired decimal/percentage.
+# Usage (project root): .\.venv\Scripts\python research\results\scripts\check_numbers.py <doc> [<doc> ...]
 from __future__ import annotations
 
 import argparse
@@ -20,15 +20,50 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SOURCES = [ROOT / "research" / "experiments", ROOT / "research" / "results" / "tables"]
 EXTS = {".csv", ".json", ".md", ".txt"}
-NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?![\w])")
+NUM = re.compile(r"(?<![\w.])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\w])")
 SKIP = [re.compile(p) for p in (r"`[^`]*`", r"\]\([^)]*\)", r"https?://\S+", r"\b(?:EXP|D|C|R|M|P|S)-?\d+\b",
                                 r"\bfig_\d+\b", r"\btable_\d+\b", r"\b\d{4}-\d{2}-\d{2}\b", r"\b\d{1,2}:\d{2}\b")]
 
+# LaTeX commands whose arguments are formatting/labels/citations rather than reported metrics
+TEX_DROP_CMDS = [
+    re.compile(r"(?<!\\)%.*$"),
+    re.compile(r"\\(?:documentclass|usepackage|bibliographystyle|bibliography|graphicspath|cite|ref|label|url|href)\b(?:\[[^\]]*\])?\{[^}]*\}"),
+    re.compile(r"\\(?:fontsize|setlength|vspace|hspace|includegraphics|resizebox|parbox)\b(?:\[[^\]]*\])?(?:\{[^}]*\}){1,2}"),
+    re.compile(r"\\begin\{(?:minipage|tabular|table|figure)\*?\}(?:\[[^\]]*\])?(?:\{[^}]*\})?"),
+    re.compile(r"\\end\{[^}]+\}"),
+    re.compile(r"\\(?:r4a|r4b|pico_r3|yolo26n|yolov8n|yoloe|faster-whisper|spaCy|M5|B0|B1|B2)\b"),
+    re.compile(r"\b(?:r4a|r4b|pico_r3|pico_a|yolo26n_\d+|yolov8n_\d+|ssdlite\d+|frcnn_\w+|feat_p\d+|box_p\d+|2026-\d{2}-\d{2}_\w+)\b"),
+]
 
-def doc_numbers(text: str) -> list[tuple[str, int, str]]:
+
+def _clean_tex(text: str) -> str:
+    """Strip LaTeX boilerplate while keeping numeric metric text intact."""
+    out_lines = []
+    in_body = False
+    for line in text.splitlines():
+        if r"\begin{document}" in line:
+            in_body = True
+            continue
+        if not in_body and r"\documentclass" in text:
+            continue
+        if r"\begin{author}" in line or r"\author{" in line:
+            continue
+        s = line
+        for pat in TEX_DROP_CMDS:
+            s = pat.sub(" ", s)
+        s = s.replace(r"\,", " ").replace(r"\%", "%").replace("~", " ").replace("--", " ")
+        # Remove backslashed command names (keeping braced metric content)
+        s = re.sub(r"\\[a-zA-Z]+\*?", " ", s)
+        s = s.replace("{", " ").replace("}", " ").replace("$", " ")
+        out_lines.append(s)
+    return "\n".join(out_lines)
+
+
+def doc_numbers(text: str, is_tex: bool = False) -> list[tuple[str, int, str]]:
     """(number as written, line number, line) for every checkable number."""
+    src = _clean_tex(text) if is_tex else text
     out = []
-    for i, line in enumerate(text.splitlines(), 1):
+    for i, line in enumerate(src.splitlines(), 1):
         clean = line
         for p in SKIP:
             clean = p.sub(" ", clean)
@@ -40,6 +75,29 @@ def doc_numbers(text: str) -> list[tuple[str, int, str]]:
     return out
 
 
+def ratio_warnings(text: str, is_tex: bool = False) -> list[tuple[int, str, float, str]]:
+    """Flag clauses where an explicit integer fraction k/n appears next to a decimal/pct that disagrees with k/n."""
+    src = _clean_tex(text) if is_tex else text
+    warns = []
+    frac_re = re.compile(r"(?<![/\d.])(\d{1,3}(?:,\d{3})+|\d+)\s*/\s*(\d{1,3}(?:,\d{3})+|\d+)(?![/\d.])")
+    for i, line in enumerate(src.splitlines(), 1):
+        for m in frac_re.finditer(line):
+            k = int(m.group(1).replace(",", ""))
+            n = int(m.group(2).replace(",", ""))
+            if n < 20 or k > n:
+                continue
+            ratio = k / n
+            # Check immediate clause (up to 40 chars before fraction, stopping at , ; ] vs. or "and")
+            window = re.split(r"[,;\]]|\bvs\.|\band\b", line[max(0, m.start() - 40):m.start()])[-1]
+            decs = re.findall(r"(\d+\.\d+)\s*(%)?", window)
+            if decs:
+                val_s, pct = decs[-1]
+                val = float(val_s) / (100.0 if pct else 1.0)
+                if 0.0 <= val <= 1.0 and abs(val - ratio) > 0.02:
+                    warns.append((i, f"{m.group(1)}/{m.group(2)}", ratio, f"preceded by {val_s}{pct} in: {line.strip()[:100]}"))
+    return warns
+
+
 def file_values(paths: list[Path]) -> tuple[set[float], set[str]]:
     floats, ints = set(), set()
     for p in paths:
@@ -47,8 +105,8 @@ def file_values(paths: list[Path]) -> tuple[set[float], set[str]]:
             text = p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        if p.suffix == ".md":                         # "635,341" in Markdown → 635341 (never in CSV: fields)
-            text = re.sub(r"(?<!\d)(\d{1,3}(?:,\d{3})+)(?![\d.])", lambda m: m.group(1).replace(",", ""), text)
+        if p.suffix == ".md":                         # "635,341" or "1,121.84" in Markdown → unformatted (never in CSV)
+            text = re.sub(r"(?<!\d)(\d{1,3}(?:,\d{3})+)(?![\d])", lambda m: m.group(1).replace(",", ""), text)
         for m in re.finditer(r"-?\d+(?:\.\d+)?(?:[eE]-?\d+)?", text):
             s = m.group(0)
             try:
@@ -66,8 +124,9 @@ def matches(tok: str, floats: set[float], ints: set[str]) -> bool:
     if "." not in tok:
         n = tok.replace(",", "")
         return n in ints or any(round(v) == int(n) for v in floats)         # exact, or a rounded file value
-    d = len(tok.split(".")[1])
-    x = float(tok)
+    clean = tok.replace(",", "")
+    d = len(clean.split(".")[1])
+    x = float(clean)
     return any(round(v, d) == x or round(v * 100, d) == x for v in floats)
 
 
@@ -78,18 +137,28 @@ def result_files(exclude: set[Path]) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check that every number in a document appears in a result file.")
     ap.add_argument("docs", nargs="+", type=Path)
+    ap.add_argument("--check-ratios", action="store_true", help="Also flag k/n fractions that disagree with a preceding rate.")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     floats, ints = file_values(result_files({d.resolve() for d in args.docs}))
     bad = 0
     for doc in args.docs:
-        nums = doc_numbers(doc.read_text(encoding="utf-8"))
+        raw = doc.read_text(encoding="utf-8")
+        is_tex = doc.suffix.lower() == ".tex"
+        nums = doc_numbers(raw, is_tex=is_tex)
         miss = [(t, i, l) for t, i, l in nums if not matches(t, floats, ints)]
         print(f"{doc}: {len(nums)} numbers checked, {len(miss)} not found in result files")
         for t, i, l in miss:
             print(f"  line {i}: {t}   | {l[:110]}")
         bad += len(miss)
+        if args.check_ratios:
+            rw = ratio_warnings(raw, is_tex=is_tex)
+            if rw:
+                print(f"{doc}: {len(rw)} ratio warning(s)")
+                for i, frac, ratio, msg in rw:
+                    print(f"  line {i}: {frac} = {ratio:.3f} ({msg})")
+                bad += len(rw)
     return 1 if bad else 0
 
 

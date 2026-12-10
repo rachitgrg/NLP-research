@@ -62,3 +62,15 @@ def test_multiple_attributes(nlp):
     assert r["attributes"].get("size") == "small"
     assert r["attributes"].get("color") == "blue"
     assert r["attributes"].get("position") == "left"
+
+
+def test_only_attribute_words_does_not_leak_as_object(nlp):
+    r = parse_query(nlp, "Where is the small red one?")
+    assert r["intent"] == "find_object"
+    assert r["object"] is None
+
+
+def test_intent_word_boundary_ignores_substring_matches(nlp):
+    r = parse_query(nlp, "Find my multicolored bottle near the roundabout.")
+    assert r["intent"] == "find_object"
+    assert r["object"] == "bottle"

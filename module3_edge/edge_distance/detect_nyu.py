@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--conf", type=float, default=0.25)
     ap.add_argument("--split", default="test")
+    ap.add_argument("--tag", default="yolo26n", help="filename prefix (default yolo26n)")
     args = ap.parse_args(argv)
 
     import cv2
@@ -59,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         images = sorted(int(r["image_index"]) for r in csv.DictReader(f) if r["split"] == args.split)
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     DET_DIR.mkdir(parents=True, exist_ok=True)
-    cpath, jpath = DET_DIR / f"yolo26n_{args.split}_{stamp}.csv", DET_DIR / f"yolo26n_{args.split}_{stamp}.json"
+    cpath, jpath = DET_DIR / f"{args.tag}_{args.split}_{stamp}.csv", DET_DIR / f"{args.tag}_{args.split}_{stamp}.json"
     if cpath.exists():
         raise SystemExit(f"{cpath} exists")
 

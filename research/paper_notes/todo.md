@@ -23,11 +23,13 @@ Phase-1 paper to-dos first; phase 2 at the end. Phase-2 milestones are in `WORK.
 - [ ] Verify the `[memory]` entries in `../paper/2026-10-27_draft_v1/references.bib` (9 of 30 were checked on 2026-10-27).
 - [ ] Draft sections 3 (System) and 5.1/5.3 (EXP-08, EXP-09): their evidence is complete.
 - [x] Architecture figure for the current system: `figures/fig_14_system_architecture.png` (2026-10-27, `results/scripts/generate_architecture_figure.py`); fig_01 kept as the Stage-1 record.
-- [x] Verify every entry in `../references/references.bib` (2026-10-27: 8 checked and corrected; YOLOE, YOLO-World, YOLO26, faster-whisper added).
-- [x] Related work: first draft `related_work_draft.md` (2026-10-27) with 14 new references and reading notes (abstract level).
-- [ ] Related work: fix the 7 `VERIFY` fields in `references.bib`; read NaviSense and AIDEN in full (on-device? languages?) before using the comparison table.
-- [x] Corrected RefCOCO counts in `PAPER_RESULTS_DISCUSSION.md` (2026-10-27; file removed in D-23, at tag `v1-offline-laptop`).
-- [x] Paper tables 09–11 for EXP-08/09/10 (2026-10-27, `results/scripts/generate_offline_tables.py`, listed in `results/MANIFEST.md`).
+- [x] Verify every entry in `../references/references.bib` and `../paper/2026-12_tinyreach_v2/references.bib` (2026-12-07: IEEEtran-compatible access dates, arXiv `howpublished`, and Ilse et al. 2025 ACDSA details completed).
+- [x] Paper tables 09–15, provenance manifest (`results/PROVENANCE_2026-12-07.md`), and `check_numbers.py` `.tex` + `--check-ratios` verification (2026-12-07).
+- [ ] Remaining user-only items before submission:
+  - [ ] Fill `[M9 USER INPUT REQUIRED]` statements in `main.tex` (ethics/consent, CRediT author contributions, venue AI-use disclosure, license/checkpoint URL) and switch template from `conference` IEEEtran if submitting to a journal (`M8`).
+  - [ ] (Hardware) Run exported `r4a_with_feat` + `feature_head` on physical Grove Vision AI V2 hardware to replace Vela estimates and measure M55 decode/NMS/pooling (`M1`).
+  - [ ] (Volunteers / IRB) Run `EXP-18` blindfolded/BLV user pilot (`M2`) and expand multi-camera `<0.75 m` `OwnCheck` / noisy ASR corpora (`M3`, `M7`).
+  - [ ] Upload `research/paper/2026-12_tinyreach_v2/` to Overleaf (`pdfLaTeX + BibTeX`) for final PDF build.
 
 ## Housekeeping
 - [x] `_to_delete/` reviewed and removed (`f7c393b`).
@@ -39,19 +41,15 @@ Phase-1 paper to-dos first; phase 2 at the end. Phase-2 milestones are in `WORK.
 All code up to M10 is written and tested (module3 196 tests). Below: what only the user can run or decide. Commands: `../../module3_edge/README.md`; plan: `WORK.md`.
 
 **Ready, waiting for the user**
-- [ ] Run 4a: `train_run4.py finetune --epochs 200 --patience 50 --no-pin-memory` (≤ 21 h, patience may stop it earlier; timing test passed, EXP-19).
-- [ ] Run 4b: `train_run4.py distill --teacher <4a best.pt> --no-pin-memory` (after 4a).
-- [ ] Evaluate 4a/4b with the M6 scripts and the M7 board path; **decide D-30** (default edge detector).
-- [x] EXP-20: feature head trained + evaluated on the pico-A r3 cache (2026-11-14, 3 seeds, C30).
-- [ ] EXP-20: int8 export with feature outputs + Vela (`.venv-chip`); rebuild cache + retrain if D-30 picks the run-4 detector.
-- [ ] M8 live check: `edge_assistant.py --profile edge --target bottle --no-obstacles`, confirm direction + distance clips by ear (clips en + hi rendered 2026-11-14).
-- [ ] EXP-17: 12 scripted sessions, network off (`experiments/2026-11-14_end_to_end_edge/`).
-- [ ] EXP-18: ask the institute about ethics approval; room, table, 4–6 volunteers, helper; then the pilot (`experiments/2026-11-14_blindfolded_pilot/`).
+- [x] Run 4a finished (`r4a_yolo26n_ft49_320`, 200/200 ep, best ep 197, val mAP50-95 0.2634 / mAP50 0.3853).
+- [ ] (Optional future work) Run 4b distillation: stopped after epoch 1 (`~8 min/ep`, ~27 h full).
+- [x] Evaluated finished 200-ep `r4a` across M6 + M7 (`256 x 320` int8 & Vela); **resolved D-30** (`r4a` + `EXP-20` feature head confirmed default edge accuracy config).
+- [x] EXP-20: feature head trained + evaluated on BOTH `pico_r3` and 200-ep `r4a` (3 seeds), including real matched detector boxes (`nyu_test_pico`, `nyu_test_r4a`), `OwnCheck` (`3/3` seeds beat M5), int8 emulation, and Vela (`0.047 ms` pico, `0.061 ms` r4a; C30, C32–C33).
+- [x] Author live check (`EXP-17`): completed 12 scripted sessions offline (`12/12` arrived & guidance OK, `target_conf = 0.15`, `table_15_sessions_exp17.md`, C34).
+- [ ] (Future Work) `EXP-18` blindfolded volunteer pilot (requires ethics/IRB approval).
 
-**After the runs (Claude can do)**
-- [ ] Fill the EXP-17–20 READMEs; new claims C30+ only from result files; finalise D-29 and D-30.
-- [ ] Regenerate tables 12–16 and fig_15–20 into `results/`, update `MANIFEST.md`.
-- [ ] Mentor summary from `MENTOR_SUMMARY_TEMPLATE.md`; check every number with `check_numbers.py`.
-- [ ] Rewrite the root `README.md` for phase 2; merge to `main` only after asking.
-- [ ] Read the related-work papers in full (`related_work_2026-11-12.md` §6) before claiming novelty.
-- [ ] New dated project audit for phase 2 (see Housekeeping).
+**Documentation & Paper (`2026-12-07`)**
+- [x] Updated EXP-19/20/17 READMEs, `decisions.md`, `claims_and_limitations.md` (C31–C34), `related_work_2026-11-12.md`, `LOG.md`, `REPRODUCIBILITY.md`, `MANIFEST.md`.
+- [x] Regenerated tables 12–15 (`check_numbers.py` 0 missing) and figures `fig_15–18, fig_20`.
+- [x] Updated `MENTOR_SUMMARY_2026-12-07.md`, revised `research/paper/2026-12_tinyreach_v2/main.tex` + `references.bib`, and ran `rigor_checks.py` (`2026-12-07_rigor_verification`).
+- [ ] Upload `research/paper/2026-12_tinyreach_v2/` to Overleaf (`pdfLaTeX + BibTeX`) after filling `M9` user statements.
