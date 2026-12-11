@@ -75,7 +75,7 @@ class StandardisedHead(nn.Module):
 
 def train_head(model: nn.Module, x_tr: np.ndarray, t_tr: np.ndarray, x_va: np.ndarray, t_va: np.ndarray,
                lr: float = 1e-3, weight_decay: float = 1e-4, batch: int = 256, max_epochs: int = 300,
-               patience: int = 30, seed: int = 0, verbose: bool = False):
+               patience: int = 30, seed: int = 0, verbose: bool = False, feature_noise_std: float = 0.0):
     """Train on targets t = log(true) − log(prior); returns (model with the best val weights, history)."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -90,7 +90,11 @@ def train_head(model: nn.Module, x_tr: np.ndarray, t_tr: np.ndarray, x_va: np.nd
         total = 0.0
         for s in range(0, len(perm), batch):
             idx = perm[s:s + batch]
-            loss = (model(xt[idx]) - tt[idx]).abs().mean()
+            xb = xt[idx]
+            if feature_noise_std > 0.0 and hasattr(model, "n_geom") and xb.shape[1] > model.n_geom:
+                xb = xb.clone()
+                xb[:, model.n_geom:] += torch.randn_like(xb[:, model.n_geom:]) * (model.std[model.n_geom:] * feature_noise_std)
+            loss = (model(xb) - tt[idx]).abs().mean()
             opt.zero_grad()
             loss.backward()
             opt.step()

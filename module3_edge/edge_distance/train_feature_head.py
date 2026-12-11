@@ -57,6 +57,8 @@ def aligned(rows: dict, feats_by_key: dict[str, np.ndarray]) -> tuple[np.ndarray
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Train the feature-aware distance head (EXP-20).")
     ap.add_argument("--features", type=Path, required=True, help="build_feature_cache.py output folder")
+    ap.add_argument("--mix-cache", type=Path, default=None, help="optional extra cache (e.g. int8) to mix into train/val")
+    ap.add_argument("--feature-noise", type=float, default=0.0, help="Gaussian noise std in normalised units on neck features")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args(argv)
 
@@ -67,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     torch.set_num_threads(2)
     torch.manual_seed(args.seed)
     cache, cmeta = load_cache(args.features)
+    extra_cache = load_cache(args.mix_cache)[0] if args.mix_cache else None
     nyu = R.nyu_outline_rows(SizeTable.load(SIZE_TABLE_PATH))
     data = {}
     for split in ("train", "val"):
@@ -74,10 +77,18 @@ def main(argv: list[str] | None = None) -> int:
         x, prior, has = aligned(rows, cache["nyu"])
         if not has.all():
             raise SystemExit(f"{(~has).sum()} {split} rows have no features; rebuild the cache")
-        data[split] = (x, np.log(rows["distance"]) - np.log(prior))
+        y = np.log(rows["distance"]) - np.log(prior)
+        if extra_cache is not None:
+            xm, _, hasm = aligned(rows, extra_cache["nyu"])
+            if not hasm.all():
+                raise SystemExit(f"{(~hasm).sum()} {split} rows missing in --mix-cache")
+            x = np.concatenate([x, xm], 0)
+            y = np.concatenate([y, y], 0)
+        data[split] = (x, y)
     n_feat = data["train"][0].shape[1] - len(FEATURE_NAMES)
     model = FeatureDistanceHead(len(FEATURE_NAMES), n_feat, HIDDEN, FEAT_PROJ)
-    model, hist = train_head(model, *data["train"], *data["val"], seed=args.seed, verbose=True)
+    model, hist = train_head(model, *data["train"], *data["val"], seed=args.seed, verbose=True,
+                             feature_noise_std=args.feature_noise)
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     run = DISTANCE_RUNS_DIR / f"{stamp}_feathead"
@@ -91,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     best = min(hist, key=lambda h: h["val_l1_log"])
     cfg = {"script": "module3_edge/edge_distance/train_feature_head.py", "date": dt.datetime.now().isoformat(timespec="seconds"),
            "git_commit": commit, "features": args.features.name, "detector": cmeta["detector"],
+           "mix_cache": args.mix_cache.name if args.mix_cache else None, "feature_noise": float(args.feature_noise),
            "n_geom": len(FEATURE_NAMES), "n_feat": n_feat, "hidden": HIDDEN, "feat_proj": FEAT_PROJ,
            "params": n_params(model), "seed": args.seed, "rows": {k: int(len(v[1])) for k, v in data.items()},
            "best_epoch": best["epoch"], "best_val_l1_log": best["val_l1_log"], "epochs_run": len(hist),

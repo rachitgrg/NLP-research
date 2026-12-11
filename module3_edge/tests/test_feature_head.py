@@ -126,3 +126,13 @@ def test_exported_detector_extracts_nchw_and_nhwc_features_with_cache():
         v2 = det.extract_features(img, np.array([[100.0, 100.0, 300.0, 260.0]]))
         assert calls[0] == 1 and v1.shape == (1, 192) and np.allclose(v1, v2)
         assert np.allclose(v1[0, :64], 2.0) and np.allclose(v1[0, 64:], 3.0)
+
+
+def test_train_head_accepts_feature_noise():
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(120, 7)).astype(np.float32)
+    t = (0.2 * x[:, 3]).astype(np.float32)
+    m, hist = train_head(FeatureDistanceHead(3, 4), x[:100], t[:100], x[100:], t[100:],
+                         max_epochs=5, patience=5, feature_noise_std=0.05)
+    assert len(hist) == 5 and np.isfinite(hist[-1]["val_l1_log"])
+
