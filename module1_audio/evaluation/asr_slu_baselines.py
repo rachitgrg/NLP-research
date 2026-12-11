@@ -162,8 +162,15 @@ def eval_hf_indic_whisper(clips: list[dict], model_id: str, snrs: list[float | N
 
     processor = AutoProcessor.from_pretrained(model_id, local_files_only=local_only)
     dtype = torch.float16 if device.startswith("cuda") else torch.float32
-    model = AutoModelForSpeechSeq2Seq.from_pretrained(model_id, torch_dtype=dtype,
+    model = AutoModelForSpeechSeq2Seq.from_pretrained(model_id, dtype=dtype,
                                                       local_files_only=local_only).to(device).eval()
+    if getattr(model.generation_config, "lang_to_id", None):
+        gen_kwargs = {"language": "hi", "task": "transcribe"}
+    else:
+        model.config.forced_decoder_ids = None
+        if hasattr(model, "generation_config") and model.generation_config is not None:
+            model.generation_config.forced_decoder_ids = None
+        gen_kwargs = {"forced_decoder_ids": processor.get_decoder_prompt_ids(language="hi", task="transcribe")}
     rows = []
     hi_clips = [c for c in clips if c["language"] == "hi"]
     for snr in snrs:
@@ -176,7 +183,7 @@ def eval_hf_indic_whisper(clips: list[dict], model_id: str, snrs: list[float | N
                 torch.cuda.synchronize()
             t0 = time.perf_counter()
             with torch.no_grad():
-                gen_ids = model.generate(feats, max_new_tokens=64, language="hi", task="transcribe")
+                gen_ids = model.generate(feats, max_new_tokens=64, **gen_kwargs)
             if device.startswith("cuda"):
                 torch.cuda.synchronize()
             lat = time.perf_counter() - t0
