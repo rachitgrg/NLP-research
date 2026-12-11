@@ -25,7 +25,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from edge_bench.depth_baselines import OUT_DIR as DEPTH_OUT_DIR, score_depth_maps  # noqa: E402
+from edge_bench.depth_baselines import OUT_DIR as DEPTH_OUT_DIR, build_micro_pydnet, score_depth_maps  # noqa: E402
 from edge_config.config import MODULE_ROOT, NYU_EDGE_DIR, OWNCHECK_DIR, PROJECT_ROOT, SIZE_TABLE_PATH  # noqa: E402
 from edge_distance import rows as R  # noqa: E402
 from edge_distance.features import SizeTable  # noqa: E402
@@ -38,6 +38,53 @@ def latest_upydnet_onnx() -> Path:
     if not runs:
         raise SystemExit("no upydnet_*/upydnet.onnx found under module3_edge/edge_bench/runs; pass --onnx")
     return runs[-1]
+
+
+def export_clean_upydnet_onnx(pt_path: Path, onnx_out: Path) -> Path:
+    """Re-export MicroPyDNet weights without dynamic Resize/Slice/Squeeze ops that fail in onnx2tf."""
+    import torch
+    import torch.nn.functional as F
+
+    inner = build_micro_pydnet().eval()
+    inner.load_state_dict(torch.load(pt_path, map_location="cpu", weights_only=True))
+
+    class CleanMicroPyDNet(torch.nn.Module):
+        """Algebraically identical wrapper using static scale_factor=2, 1x1 channel-select conv, and 4D output."""
+
+        def __init__(self, net):
+            super().__init__()
+            self.m = net
+            self.register_buffer("sel32", torch.eye(32, 64).view(32, 64, 1, 1))
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            f1 = self.m.e1(x)
+            f2 = self.m.e2(f1)
+            f3 = self.m.e3(f2)
+            f4 = self.m.e4(f3)
+            u4 = F.interpolate(f4, scale_factor=2.0, mode="bilinear", align_corners=False)
+            p4_up = F.interpolate(self.m.d4(f4), scale_factor=2.0, mode="bilinear", align_corners=False)
+            c3 = torch.cat([f3, p4_up, F.conv2d(u4, self.sel32)], dim=1)
+            p3 = self.m.d3(c3)
+            h3 = self.m.p3(c3)
+            u3 = F.interpolate(h3, scale_factor=2.0, mode="bilinear", align_corners=False)
+            p3_up = F.interpolate(p3, scale_factor=2.0, mode="bilinear", align_corners=False)
+            c2 = torch.cat([f2, p3_up, u3], dim=1)
+            p2 = self.m.d2(c2)
+            h2 = self.m.p2(c2)
+            u2 = F.interpolate(h2, scale_factor=2.0, mode="bilinear", align_corners=False)
+            p2_up = F.interpolate(p2, scale_factor=2.0, mode="bilinear", align_corners=False)
+            log_d = self.m.d1(torch.cat([f1, p2_up, u2], dim=1)).clamp(-1.6, 2.5)
+            return torch.exp(log_d)
+
+    clean = CleanMicroPyDNet(inner).eval()
+    probe = torch.rand(1, 3, *GROVE_INPUT_HW)
+    with torch.no_grad():
+        max_diff = float((inner(probe) - clean(probe)[:, 0]).abs().max())
+    if max_diff > 1e-5:
+        raise RuntimeError(f"CleanMicroPyDNet diverged from MicroPyDNet by {max_diff}")
+    torch.onnx.export(clean, torch.zeros(1, 3, *GROVE_INPUT_HW), str(onnx_out), opset_version=18,
+                      input_names=["images"], output_names=["depth"], dynamo=False)
+    return onnx_out
 
 
 def unletterbox_depth_map(pred_hw: np.ndarray, orig_hw: tuple[int, int],
@@ -126,7 +173,11 @@ def main(argv: list[str] | None = None) -> int:
         calib_p, test_p = build_image_calibration(calibration_images(), out)
 
     local_onnx = out / "upydnet.onnx"
-    shutil.copy2(onnx_path, local_onnx)
+    pt_path = onnx_path.with_name("model.pt")
+    if pt_path.is_file():
+        export_clean_upydnet_onnx(pt_path, local_onnx)
+    else:
+        shutil.copy2(onnx_path, local_onnx)
     files = onnx_to_int8_tflite(local_onnx, out / "tf", calib_p, test_p, input_name="images")
     vela = run_vela(files["int8"], out / "vela")
     print(f"Vela MicroPyDNet int8: {vela['inference_ms']:.2f} ms, SRAM {vela['sram_kib']:.1f} KiB, "

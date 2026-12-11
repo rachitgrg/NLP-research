@@ -4,8 +4,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from edge_bench.depth_baselines import build_micro_pydnet
 from edge_export.grove import GROVE_INPUT_HW
-from edge_export.vela_upydnet import unletterbox_depth_map
+from edge_export.vela_upydnet import export_clean_upydnet_onnx, unletterbox_depth_map
 
 
 def test_unletterbox_depth_map_preserves_shape_and_constant():
@@ -20,3 +21,21 @@ def test_unletterbox_depth_map_preserves_shape_and_constant():
 def test_unletterbox_depth_map_rejects_bad_dims():
     with pytest.raises(ValueError):
         unletterbox_depth_map(np.zeros((2, 4, 4), dtype=np.float32), (10, 10))
+
+
+def test_export_clean_upydnet_onnx_matches_pytorch(tmp_path):
+    import onnxruntime as ort
+    import torch
+
+    net = build_micro_pydnet().eval()
+    pt_path = tmp_path / "model.pt"
+    onnx_path = tmp_path / "upydnet.onnx"
+    torch.save(net.state_dict(), pt_path)
+    export_clean_upydnet_onnx(pt_path, onnx_path)
+    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    x = np.random.default_rng(0).random((1, 3, *GROVE_INPUT_HW), dtype=np.float32)
+    with torch.no_grad():
+        y_pt = net(torch.from_numpy(x)).numpy()
+    y_onnx = sess.run(None, {"images": x})[0][:, 0]
+    assert y_onnx.shape == y_pt.shape
+    assert np.allclose(y_onnx, y_pt, atol=1e-4)
