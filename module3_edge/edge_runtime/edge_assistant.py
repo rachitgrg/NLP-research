@@ -132,9 +132,11 @@ def default_detector_factory(args) -> tuple[Any, dict]:
         spec = export_specs(Path(args.export_dir)).get(f"grove_{args.board_model}_{args.board_variant}")
         if spec is None:
             raise SystemExit(f"no grove_{args.board_model}_{args.board_variant} in {args.export_dir}")
-        det = BoardDetector(ExportedDetector(spec["path"], spec["names"], spec["hw"], strides=spec["strides"]), args.conf)
+        exp_det = ExportedDetector(spec["path"], spec["names"], spec["hw"], strides=spec["strides"])
+        det = BoardDetector(exp_det, args.conf)
         return det, {"detector": f"{args.board_model} ({args.board_variant})", "imgsz": spec["imgsz"],
-                     "int8": "int8" in args.board_variant}
+                     "int8": "int8" in args.board_variant, "exported_detector": exp_det,
+                     "export_dir": str(args.export_dir), "board_variant": args.board_variant}
     from detection.yolo_detector import YOLODetector     # module2_vision
 
     weights = resolve_detector(args.detector)
@@ -155,7 +157,7 @@ def default_estimator_factory(args, detector_info: dict):
     if args.distance_model == "none":
         return None
     from edge_runtime.distance_estimator import (
-        FeatureDistance, GeometryDistance, latest_calibration, load_calibration,
+        ExportedFeatureDistance, FeatureDistance, GeometryDistance, latest_calibration, load_calibration,
     )
 
     calib = load_calibration(latest_calibration(args.camera))
@@ -163,9 +165,27 @@ def default_estimator_factory(args, detector_info: dict):
         from edge_distance.eval_distance import latest_runs
 
         return GeometryDistance(latest_runs(None)["plain"], calib)
+    if "exported_detector" in detector_info:
+        import json
+        import numpy as np
+        from edge_export.grove import resolve_manifest_path
+
+        head_dir = Path(args.head_export_dir) if getattr(args, "head_export_dir", None) else Path(detector_info["export_dir"])
+        man = json.loads((head_dir / "manifest.json").read_text(encoding="utf-8"))
+        fm = man.get("models", {}).get("feature_head")
+        variant = detector_info.get("board_variant", "tflite_int8")
+        if fm and variant in fm.get("files", {}) and not args.feature_run:
+            head_path = resolve_manifest_path(MODULE_ROOT, fm["files"][variant]["path"])
+            return ExportedFeatureDistance(
+                detector_info["exported_detector"], calib, head_tflite=head_path,
+                feature_mean=np.asarray(fm["feature_mean"], dtype=np.float32),
+                feature_std=np.asarray(fm["feature_std"], dtype=np.float32),
+            )
+        feature_run = Path(args.feature_run) if args.feature_run else latest_feature_run()
+        return ExportedFeatureDistance(detector_info["exported_detector"], calib, run_dir=feature_run)
     feature_run = Path(args.feature_run) if args.feature_run else latest_feature_run()
     if "weights" not in detector_info:
-        raise SystemExit("the feature head needs the PyTorch detector (not --export-dir)")
+        raise SystemExit("the feature head needs detector weights or an --export-dir --with-features model")
     return FeatureDistance(feature_run, Path(detector_info["weights"]), calib, device=args.device)
 
 
@@ -360,6 +380,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--board-variant", choices=("onnx_fp32", "tflite_fp32", "tflite_int8"), default="onnx_fp32")
     ap.add_argument("--distance-model", choices=("m5", "feature", "none"), default="m5")
     ap.add_argument("--feature-run", default=None)
+    ap.add_argument("--head-export-dir", default=None,
+                    help="exported feature_head dir if separate from --export-dir")
     ap.add_argument("--arrival", choices=("distance", "area"), default="distance")
     ap.add_argument("--no-distance-speech", action="store_true")
     ap.add_argument("--strict-edge", action="store_true", help="refuse targets outside the 49 classes, as the chip")

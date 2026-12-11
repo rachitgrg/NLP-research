@@ -74,13 +74,14 @@ def load_feature_head(run: Path):
     return m, cfg
 
 
-def features_for_rows(rows: dict, detector_weights: Path, device: str = "cpu") -> np.ndarray:
+def features_for_rows(rows: dict, detector_weights: Path | None, device: str = "cpu",
+                      exported_fx=None) -> np.ndarray:
     """Extract concatenated [17 geom, pooled detector neck] features directly at `rows['box']`."""
     from edge_distance.build_feature_cache import extract_set, nyu_image
     from edge_distance.detector_features import DetectorFeatures
 
     geom, _ = R.features(rows)
-    fx = DetectorFeatures(detector_weights, device=device)
+    fx = exported_fx if exported_fx is not None else DetectorFeatures(detector_weights, device=device)
     img = extract_set(fx, rows, nyu_image, "detect")
     return np.concatenate([geom, img], 1).astype(np.float32)
 
@@ -127,10 +128,24 @@ def main(argv: list[str] | None = None) -> int:
 
     det_info = None
     if args.detect_csv is not None:
+        from edge_export.grove import resolve_manifest_path
+
         det_rows, det_match = R.nyu_detector_rows(sizes, args.detect_csv)
-        w = args.detector_weights or (MODULE_ROOT / cmeta["detector"]["path"])
-        dev = f"cuda:{args.device}" if str(args.device).isdigit() else args.device
-        x_det = features_for_rows(det_rows, w, device=dev)
+        det_meta = cmeta["detector"]
+        if args.detector_weights is None and det_meta.get("variant") in ("onnx_fp32", "tflite_fp32", "tflite_int8"):
+            from edge_distance.detector_features import ExportedDetectorFeatures
+
+            exp_dir = MODULE_ROOT / "edge_export" / "out" / det_meta["export_dir"]
+            eman = json.loads((exp_dir / "manifest.json").read_text(encoding="utf-8"))
+            d_entry = eman["models"][det_meta["board_model"]]
+            w = resolve_manifest_path(MODULE_ROOT, d_entry["files"][det_meta["variant"]]["path"])
+            fx = ExportedDetectorFeatures(w, names=d_entry["names"], hw=tuple(eman["input_hw"]),
+                                          strides=tuple(d_entry.get("strides", (8, 16, 32))))
+            x_det = features_for_rows(det_rows, None, exported_fx=fx)
+        else:
+            w = args.detector_weights or resolve_manifest_path(MODULE_ROOT, det_meta["path"])
+            dev = f"cuda:{args.device}" if str(args.device).isdigit() else args.device
+            x_det = features_for_rows(det_rows, w, device=dev)
         ev = evaluate(args.detect_name, det_rows, predictions(det_rows, x_det, plain, feat_model))
         long_rows += ev
         summary[args.detect_name] = {r["method"]: {k: r.get(k) for k in ("n", "mae_m", "median_ae_m", "absrel", "delta_1_25",

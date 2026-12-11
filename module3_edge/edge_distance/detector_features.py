@@ -94,3 +94,26 @@ class DetectorFeatures:
         maps = [self._out[k][0].float().cpu().numpy() for k in range(2)]
         lb = to_letterbox_xyxy(boxes, image_bgr.shape[:2], self.hw)
         return np.stack([np.concatenate([box_pool(m, b, s) for m, s in zip(maps, self.strides)]) for b in lb])
+
+
+class ExportedDetectorFeatures:
+    """Extracts and pools stride-8 and stride-16 neck maps from an exported ONNX/TFLite detector."""
+
+    def __init__(self, path: str | Path, names: Sequence[str], hw: tuple[int, int] = GROVE_INPUT_HW,
+                 strides: Sequence[int] = (8, 16, 32), threads: int = 4):
+        from edge_detectors.raw_export import ExportedDetector
+
+        self.det = ExportedDetector(path, names=names, hw=hw, threads=threads, strides=strides)
+        if not self.det.has_features:
+            raise SystemExit(f"{Path(path).name} does not export stride-8/16 neck feature maps (--with-features)")
+        self.hw = tuple(hw)
+        self.strides = [int(s) for s in strides[:2]]
+        self._dim = self.det.feature_dim
+
+    @property
+    def dim(self) -> int:
+        return self._dim
+
+    def extract(self, image_bgr: np.ndarray, boxes_xyxy: np.ndarray) -> np.ndarray:
+        """(n, dim) pooled features for boxes in original-image pixels."""
+        return self.det.extract_features(image_bgr, boxes_xyxy)

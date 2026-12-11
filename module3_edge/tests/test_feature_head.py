@@ -106,3 +106,23 @@ def test_detector_features_and_feature_export_agree(tmp_path):
     board = np.concatenate([DF.box_pool(outs["feat_p3"][0], lb, 8), DF.box_pool(outs["feat_p4"][0], lb, 16)])
     assert np.allclose(board, f[0], atol=1e-3)                  # firmware pooling = training features
     assert cv2 is not None
+
+
+def test_exported_detector_extracts_nchw_and_nhwc_features_with_cache():
+    from edge_detectors.raw_export import ExportedDetector
+
+    for layout in ("nchw", "nhwc"):
+        det = ExportedDetector.__new__(ExportedDetector)
+        det.path, det.hw, det.strides, det.nc = Path("m.tflite"), (256, 320), (8, 16, 32), 49
+        det.last_feature_maps, det.last_orig_hw, det._last_image = {}, None, None
+        p3 = np.full((1, 64, 32, 40), 2.0, np.float32)
+        p4 = np.full((1, 128, 16, 20), 3.0, np.float32)
+        tensors = [np.zeros((1, h, w, ch), np.float32) for h, w in G.level_shapes((256, 320)) for ch in (4, 49)]
+        tensors += [p3, p4] if layout == "nchw" else [p3.transpose(0, 2, 3, 1), p4.transpose(0, 2, 3, 1)]
+        calls = [0]
+        det._run_outputs = lambda x: (calls.__setitem__(0, calls[0] + 1) or tensors, False)
+        img = np.zeros((480, 640, 3), np.uint8)
+        v1 = det.extract_features(img, np.array([[100.0, 100.0, 300.0, 260.0]]))
+        v2 = det.extract_features(img, np.array([[100.0, 100.0, 300.0, 260.0]]))
+        assert calls[0] == 1 and v1.shape == (1, 192) and np.allclose(v1, v2)
+        assert np.allclose(v1[0, :64], 2.0) and np.allclose(v1[0, 64:], 3.0)

@@ -83,21 +83,47 @@ def _sha256(p: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Pooled detector features for the distance rows (EXP-20).")
-    ap.add_argument("--detector", type=Path, required=True, help="Ultralytics .pt (the detector the board will run)")
+    ap.add_argument("--detector", type=Path, default=None, help="Ultralytics .pt (the detector the board will run)")
+    ap.add_argument("--export-dir", type=Path, default=None, help="exported board dir (edge_export/out/<stamp>)")
+    ap.add_argument("--board-model", default="r4a", help="detector key inside --export-dir manifest.json")
+    ap.add_argument("--board-variant", choices=("onnx_fp32", "tflite_fp32", "tflite_int8"), default="tflite_int8")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args(argv)
 
-    from edge_distance.detector_features import DetectorFeatures
+    if (args.detector is None) == (args.export_dir is None):
+        raise SystemExit("pass exactly one of --detector <best.pt> or --export-dir <dir>")
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     out = args.out or DISTANCE_RUNS_DIR / f"features_{stamp}"
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} exists and is not empty")
     out.mkdir(parents=True, exist_ok=True)
-    device = f"cuda:{args.device}" if args.device.isdigit() else args.device
-    fx = DetectorFeatures(args.detector, device=device)
-    print(f"detector {args.detector.name}: layers {fx.layers}, strides {fx.strides}, channels {fx.channels}", flush=True)
+
+    if args.detector is not None:
+        from edge_distance.detector_features import DetectorFeatures
+
+        device = f"cuda:{args.device}" if args.device.isdigit() else args.device
+        fx = DetectorFeatures(args.detector, device=device)
+        det_info = {"path": str(args.detector), "sha256": _sha256(args.detector), "variant": "pytorch_fp32"}
+        extra_meta = {"channels": fx.channels}
+        print(f"detector {args.detector.name}: layers {fx.layers}, strides {fx.strides}, channels {fx.channels}", flush=True)
+    else:
+        from edge_distance.detector_features import ExportedDetectorFeatures
+        from edge_export.grove import resolve_manifest_path
+
+        man = json.loads((args.export_dir / "manifest.json").read_text(encoding="utf-8"))
+        dm = man["models"].get(args.board_model)
+        if not dm or "names" not in dm:
+            raise SystemExit(f"{args.board_model!r} detector not found in {args.export_dir / 'manifest.json'}")
+        det_path = resolve_manifest_path(MODULE_ROOT, dm["files"][args.board_variant]["path"])
+        fx = ExportedDetectorFeatures(det_path, names=dm["names"], hw=tuple(man["input_hw"]),
+                                      strides=tuple(dm.get("strides", (8, 16, 32))), threads=args.threads)
+        det_info = {"path": str(det_path), "sha256": _sha256(det_path), "variant": args.board_variant,
+                    "export_dir": args.export_dir.name, "board_model": args.board_model}
+        extra_meta = {"dim": fx.dim}
+        print(f"exported detector {det_path.name} ({args.board_variant}): strides {fx.strides}, dim {fx.dim}", flush=True)
 
     sizes = SizeTable.load(SIZE_TABLE_PATH)
     frame1 = owncheck_frame1()
@@ -118,8 +144,9 @@ def main(argv: list[str] | None = None) -> int:
         commit = ""
     meta = {"script": "module3_edge/edge_distance/build_feature_cache.py",
             "date": dt.datetime.now().isoformat(timespec="seconds"), "git_commit": commit,
-            "detector": {"path": str(args.detector), "sha256": _sha256(args.detector)},
-            "layers": fx.layers, "strides": fx.strides, "channels": fx.channels, "input_hw": list(fx.hw),
+            "detector": det_info,
+            **({"layers": fx.layers} if hasattr(fx, "layers") else {}),
+            "strides": fx.strides, **extra_meta, "input_hw": list(fx.hw),
             "pooling": "mean over cells whose centres lie inside the box (centre cell if none)",
             "rows": counts, "size_table": SIZE_TABLE_PATH.name}
     (out / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")

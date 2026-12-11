@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from edge_config.config import CALIB_DIR, CLOSE_RANGE_GUARD_MODE, OWNCHECK_EDGE_MARGIN_PX, SIZE_TABLE_PATH
-from edge_distance.features import Camera, SizeTable, box_features
+from edge_distance.features import FEATURE_NAMES, Camera, SizeTable, box_features
 from edge_distance.model import apply_guard
 
 DEFAULT_GUARD = CLOSE_RANGE_GUARD_MODE    # D-29 draft / EXP-14 on OwnCheck ("prior")
@@ -116,6 +116,68 @@ class FeatureDistance(_Base):
             return None
         img = self.features.extract(frame, np.array([bbox], dtype=float))[0]
         d = self.model.predict(np.concatenate([f, img])[None], np.array([prior]))
+        return float(apply_guard(np.array([prior]), d, self.guard)[0])
+
+
+class ExportedFeatureDistance(_Base):
+    """Feature-aware distance head using pooled neck maps from an ExportedDetector (no second PyTorch pass)."""
+
+    name = "exported_feature_head"
+
+    def __init__(self, exported_detector, calib: dict, head_tflite: Path | None = None,
+                 feature_mean: np.ndarray | None = None, feature_std: np.ndarray | None = None,
+                 run_dir: Path | None = None, sizes: SizeTable | None = None, guard: str = DEFAULT_GUARD):
+        super().__init__(calib, sizes, guard)
+        if not exported_detector.has_features:
+            raise SystemExit(f"{exported_detector.path.name} has no neck features; export with --with-features")
+        self.exported = exported_detector
+        self._interp = None
+        self.model = None
+        if head_tflite is not None:
+            from ai_edge_litert.interpreter import Interpreter
+
+            if feature_mean is None or feature_std is None:
+                raise ValueError("head_tflite requires feature_mean and feature_std")
+            self.mean = np.asarray(feature_mean, dtype=np.float32)
+            self.std = np.asarray(feature_std, dtype=np.float32)
+            self._interp = Interpreter(model_path=str(head_tflite))
+            self._interp.allocate_tensors()
+            self._inp = self._interp.get_input_details()[0]
+            self._out = self._interp.get_output_details()[0]
+            expected_dim = int(self._inp["shape"][-1])
+        else:
+            from edge_distance.eval_feature_head import load_feature_head
+
+            if run_dir is None:
+                raise ValueError("pass head_tflite or run_dir")
+            self.run = Path(run_dir)
+            self.model, cfg = load_feature_head(self.run)
+            expected_dim = int(cfg["n_geom"] + cfg["n_feat"])
+        actual_dim = len(FEATURE_NAMES) + self.exported.feature_dim
+        if actual_dim != expected_dim:
+            raise SystemExit(f"feature head expects {expected_dim} inputs, exported detector yields {actual_dim}")
+
+    def _predict_tflite(self, x: np.ndarray, prior: float) -> np.ndarray:
+        from edge_export.grove import dequantize, quantize
+
+        z = ((x - self.mean) / self.std).astype(np.float32)[None]
+        if self._inp["dtype"] in (np.int8, np.uint8):
+            z = quantize(z, *self._inp["quantization"], self._inp["dtype"])
+        self._interp.set_tensor(self._inp["index"], z)
+        self._interp.invoke()
+        y = self._interp.get_tensor(self._out["index"])
+        if self._out["dtype"] in (np.int8, np.uint8):
+            y = dequantize(y, *self._out["quantization"])
+        return np.array([prior * np.exp(float(np.asarray(y).reshape(-1)[0]))], dtype=np.float32)
+
+    def estimate(self, class_name: str, bbox, confidence: float, frame: np.ndarray) -> float | None:
+        h, w = frame.shape[:2]
+        f, prior = self._geometry(class_name, bbox, confidence, w, h)
+        if f is None:
+            return None
+        img = self.exported.extract_features(frame, np.array([bbox], dtype=float))[0]
+        x = np.concatenate([f, img]).astype(np.float32)
+        d = self._predict_tflite(x, prior) if self._interp is not None else self.model.predict(x[None], np.array([prior]))
         return float(apply_guard(np.array([prior]), d, self.guard)[0])
 
 

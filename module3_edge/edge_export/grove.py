@@ -105,6 +105,12 @@ def decode(raw_px: np.ndarray, conf: float, iou: float, max_det: int) -> np.ndar
     return out.cpu().numpy()
 
 
+def resolve_manifest_path(module_root: Path, rel_or_abs: str | Path) -> Path:
+    """Resolve a manifest path across Windows and POSIX hosts."""
+    p = Path(str(rel_or_abs).replace("\\", "/"))
+    return p if p.is_absolute() else module_root / p
+
+
 def level_shapes(hw: tuple[int, int], strides: tuple[int, ...] = (8, 16, 32)) -> list[tuple[int, int]]:
     return [(hw[0] // s, hw[1] // s) for s in strides]
 

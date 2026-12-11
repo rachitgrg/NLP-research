@@ -125,3 +125,14 @@ def test_r4a_spec_optional(tmp_path):
     w.write_bytes(b"pt")
     specs = ev.model_specs(None, r4a=w)
     assert specs["r4a_320"] == {"kind": "ultralytics", "path": w, "imgsz": 320, "label_sets": ["edge49", "phase1_15"]}
+
+
+def test_resolve_manifest_path_and_find_feature_detector(tmp_path):
+    from edge_export import distance_int8 as DI
+
+    p = G.resolve_manifest_path(tmp_path, r"edge_export\out\run\model.tflite")
+    assert p == tmp_path / "edge_export" / "out" / "run" / "model.tflite"
+    man = {"models": {"r4a": {"names": ["bottle"], "with_features": True}, "pico": {"names": ["bottle"], "with_features": False}}}
+    assert DI._find_feature_detector(man, None, None)[0] == "r4a"
+    assert DI._find_feature_detector({"models": {}}, man, "r4a")[0] == "r4a"
+    assert DI._find_feature_detector({"models": {"pico": {"names": ["bottle"], "with_features": False}}}, None, None) is None

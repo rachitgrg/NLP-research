@@ -439,3 +439,52 @@ def test_clips_mode_ignores_missing_sapi_hindi_voice(tmp_path, monkeypatch):
     assert session.row["reply_language"] == "hi"
     assert session.row["asr_s"] == 0.42
     assert "model_load_s" in session.row and "detector_setup_s" in session.row
+
+
+def test_exported_feature_distance_and_factory(tmp_path):
+    import torch
+    from edge_distance.feature_head import FeatureDistanceHead
+    from edge_runtime import edge_assistant as EA
+    from edge_runtime.distance_estimator import ExportedFeatureDistance
+
+    run_dir = tmp_path / "2026-12-11_000000_feathead"
+    run_dir.mkdir()
+    head = FeatureDistanceHead(17, 192)
+    torch.save(head.state_dict(), run_dir / "model.pt")
+    (run_dir / "config.json").write_text(json.dumps({"n_geom": 17, "n_feat": 192, "hidden": 32, "feat_proj": 16}),
+                                         encoding="utf-8")
+    exp_dir = tmp_path / "export"
+    exp_dir.mkdir()
+    (exp_dir / "manifest.json").write_text(json.dumps({"models": {"r4a": {"names": ["bottle"], "with_features": True}}}),
+                                           encoding="utf-8")
+
+    class FakeExported:
+        path = Path("r4a.tflite")
+        has_features = True
+        feature_dim = 192
+        calls = 0
+
+        def extract_features(self, frame, boxes):
+            self.calls += 1
+            return np.zeros((len(boxes), 192), np.float32)
+
+    calib = {"fx": 600.0, "fy": 600.0, "resolution": [640, 480]}
+    exp_det = FakeExported()
+    est = ExportedFeatureDistance(exp_det, calib, run_dir=run_dir)
+    d = est.estimate("bottle", [280, 120, 360, 360], 0.9, np.zeros((480, 640, 3), np.uint8))
+    assert d is not None and d > 0 and exp_det.calls == 1
+
+    args = _args("--export-dir", str(exp_dir), "--board-model", "r4a", "--board-variant", "tflite_int8",
+                 "--distance-model", "feature", "--feature-run", str(run_dir))
+    info = {"detector": "r4a (tflite_int8)", "imgsz": "256x320", "int8": True,
+            "exported_detector": exp_det, "export_dir": str(exp_dir), "board_variant": "tflite_int8"}
+    from edge_runtime import distance_estimator as DE
+    orig_cal = DE.latest_calibration
+    cal_file = tmp_path / "camera_0_640x480_2026-12-11.json"
+    cal_file.write_text(json.dumps(calib), encoding="utf-8")
+    DE.latest_calibration = lambda cam=0: cal_file
+    try:
+        fac_est = EA.default_estimator_factory(args, info)
+        assert isinstance(fac_est, ExportedFeatureDistance)
+    finally:
+        DE.latest_calibration = orig_cal

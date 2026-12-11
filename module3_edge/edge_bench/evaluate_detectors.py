@@ -169,14 +169,16 @@ def export_specs(export_dir: Path | None) -> dict[str, dict]:
     run by ExportedDetector at the board's fixed input size."""
     if export_dir is None:
         return {}
+    from edge_export.grove import resolve_manifest_path
+
     man = json.loads((Path(export_dir) / "manifest.json").read_text(encoding="utf-8"))
     specs = {}
     for model, m in man["models"].items():
         if "names" not in m:                       # the distance MLP
             continue
         for v in EXPORT_VARIANTS:
-            p = Path(m["files"][v]["path"])
-            specs[f"grove_{model}_{v}"] = {"kind": "exported", "path": p if p.is_absolute() else MODULE_ROOT / p,
+            p = resolve_manifest_path(MODULE_ROOT, m["files"][v]["path"])
+            specs[f"grove_{model}_{v}"] = {"kind": "exported", "path": p,
                                            "names": m["names"], "hw": tuple(man["input_hw"]),
                                            "strides": tuple(m.get("strides", (8, 16, 32))),
                                            "imgsz": "x".join(map(str, man["input_hw"]))}
