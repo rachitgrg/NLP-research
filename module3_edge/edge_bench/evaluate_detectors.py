@@ -266,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=None, help="output folder (default: the EXP-15 folder; use a scratch folder for smoke tests)")
     ap.add_argument("--export-dir", type=Path, default=None,
                     help="edge_export/out/<stamp> (adds the grove_<model>_<variant> board models, EXP-16)")
+    ap.add_argument("--label-sets", nargs="+", choices=tuple(LABEL_SETS), default=None,
+                    help="subset of label sets to score (default: all present on disk)")
     args = ap.parse_args(argv)
     out_dir = args.out or OUT_DIR
 
@@ -281,9 +283,14 @@ def main(argv: list[str] | None = None) -> int:
     unknown = [n for n in names if n not in specs]
     if unknown:
         raise SystemExit(f"unknown models {unknown}; choose from {list(specs)}")
+    available_sets = {k for k, (root, _) in LABEL_SETS.items() if (root / "labels" / "val").is_dir()}
+    selected_sets = set(args.label_sets) if args.label_sets else available_sets
+    missing_sets = sorted(selected_sets - available_sets)
+    if missing_sets:
+        raise SystemExit(f"missing label set(s) on disk: {missing_sets}")
     images = sorted((DATA_DIR / "yolo_val2017_edge49" / "images" / "val").glob("*.jpg"))[:args.max_images]
     sizes = {p.stem: cv2.imread(str(p)).shape[:2] for p in images}
-    labels = {k: load_label_set(k, images, sizes) for k in LABEL_SETS}
+    labels = {k: load_label_set(k, images, sizes) for k in LABEL_SETS if k in selected_sets}
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -300,12 +307,16 @@ def main(argv: list[str] | None = None) -> int:
         if "path" in spec:
             weights_info[name] = {"file": str(Path(spec["path"]).name), "sha256": _sha256(Path(spec["path"]))}
         for key in spec["label_sets"]:
+            if key not in labels:
+                continue
             overall, per_class = score(preds, labels[key], LABEL_SETS[key][1])
             rows.append({"model": name, "label_set": key, "imgsz": spec.get("imgsz", "native"),
                          "seconds_total": round(secs, 1), **overall})
             per_class_rows += [{"model": name, "label_set": key, **r} for r in per_class]
+            p_str = f"{overall['precision_at_0.25']:.3f}" if overall["precision_at_0.25"] is not None else "n/a"
+            r_str = f"{overall['recall_at_0.25']:.3f}" if overall["recall_at_0.25"] is not None else "n/a"
             print(f"  {key}: mAP50 {overall['map50']:.4f}  mAP50-95 {overall['map50_95']:.4f}  "
-                  f"P@0.25 {overall['precision_at_0.25']:.3f}  R@0.25 {overall['recall_at_0.25']:.3f}", flush=True)
+                  f"P@0.25 {p_str}  R@0.25 {r_str}", flush=True)
     check = next((r for r in rows if r["model"] == "yolov8n_640" and r["label_set"] == "phase1_15"), None)
     cross = None if check is None else {
         "expected_map50": EXP11_YOLOV8N_MAP50, "got": round(check["map50"], 4),

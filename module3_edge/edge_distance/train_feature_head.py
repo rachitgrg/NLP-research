@@ -65,6 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     from edge_distance.feature_head import FeatureDistanceHead, n_params, train_head
 
     torch.set_num_threads(2)
+    torch.manual_seed(args.seed)
     cache, cmeta = load_cache(args.features)
     nyu = R.nyu_outline_rows(SizeTable.load(SIZE_TABLE_PATH))
     data = {}
