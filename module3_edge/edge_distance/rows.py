@@ -93,14 +93,38 @@ def nyu_instances(v1: Path = NYU_EDGE_VERSION_DIR) -> list[dict]:
     return _read(v1 / "instances_v1.csv")
 
 
-def nyu_outline_rows(sizes: SizeTable, v1: Path = NYU_EDGE_VERSION_DIR) -> dict:
+def nyu_outline_rows(sizes: SizeTable, v1: Path = NYU_EDGE_VERSION_DIR, name_space: str = "nyu") -> dict:
     cam, _ = nyu_camera(v1)
     recs = [{"box": [float(r[k]) for k in ("x1", "y1", "x2", "y2")],
              "edges": [r[f"touches_{s}"] == "1" for s in ("left", "right", "top", "bottom")],
-             "conf": 1.0, "distance": float(r["distance_m"]), "cls": r["class_name"], "edge_class": r["edge_class"],
+             "conf": 1.0, "distance": float(r["distance_m"]),
+             "cls": r["edge_class"] if (name_space == "edge49" and r["edge_class"]) else r["class_name"],
+             "edge_class": r["edge_class"],
              "split": r["split"], "key": f"{r['image_index']}:{r['class_name']}:{r['instance_id']}"}
             for r in nyu_instances(v1)]
-    return make_rows(recs, sizes, "nyu", cam)
+    return make_rows(recs, sizes, name_space, cam)
+
+
+def nyu_outline_49_rows(sizes: SizeTable, v1: Path = NYU_EDGE_VERSION_DIR, name_space: str = "edge49") -> dict:
+    """NYU-Edge v1 outline rows restricted to the 49 EDGE_CLASSES using detector vocabulary priors."""
+    cam, _ = nyu_camera(v1)
+    recs = [{"box": [float(r[k]) for k in ("x1", "y1", "x2", "y2")],
+             "edges": [r[f"touches_{s}"] == "1" for s in ("left", "right", "top", "bottom")],
+             "conf": 1.0, "distance": float(r["distance_m"]), "cls": r["edge_class"], "edge_class": r["edge_class"],
+             "split": r["split"], "key": f"{r['image_index']}:{r['class_name']}:{r['instance_id']}"}
+            for r in nyu_instances(v1) if r["edge_class"]]
+    return make_rows(recs, sizes, name_space, cam)
+
+
+def blind_prior_rows(rows: dict, sizes: SizeTable, target_class: str, name_space: str = "edge49") -> dict:
+    """Return a copy of `rows` with `target_class` priors masked as unknown (novel-class control)."""
+    fb = sizes.get("__unknown_class__", name_space)
+    mask = (rows["edge_class"] == target_class) | (rows["cls"] == target_class)
+    out = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in rows.items()}
+    out["size_h"][mask] = fb.height_m
+    out["size_w"][mask] = fb.width_m
+    out["size_unknown"][mask] = 1.0
+    return out
 
 
 def crop_edges(box: list[float], crop: dict) -> list[bool]:

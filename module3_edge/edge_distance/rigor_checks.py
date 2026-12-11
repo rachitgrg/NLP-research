@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime as dt
 import json
@@ -29,12 +30,12 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from edge_config.config import DISTANCE_RUNS_DIR, NYU_EDGE_DIR, PROJECT_ROOT, SIZE_TABLE_PATH  # noqa: E402
+from edge_config.config import DISTANCE_RUNS_DIR, MODULE_ROOT, NYU_EDGE_DIR, PROJECT_ROOT, SIZE_TABLE_PATH  # noqa: E402
 from edge_distance import rows as R  # noqa: E402
 from edge_distance.baselines import AreaRule  # noqa: E402
 from edge_distance.eval_distance import LOCO_MIN_TRAIN, latest_runs, load_model  # noqa: E402
 from edge_distance.eval_feature_head import features_for_rows, load_feature_head  # noqa: E402
-from edge_distance.features import FEATURE_NAMES, SizeTable  # noqa: E402
+from edge_distance.features import FEATURE_NAMES, SizeTable, drop_confidence  # noqa: E402
 from edge_distance.metrics import distance_metrics  # noqa: E402
 from edge_distance.model import DistanceMLP, apply_guard, n_params  # noqa: E402
 from edge_distance.train_distance import DEFAULTS, train_model  # noqa: E402
@@ -117,14 +118,17 @@ def bootstrap_diff_ci(err_new: np.ndarray, err_base: np.ndarray, clusters: np.nd
     return point, float(lo), float(hi)
 
 
-def train_mlp_variant(train: dict, val: dict, hidden: int, seed: int, direct_log: bool = False) -> tuple[DistanceMLP, list[dict]]:
-    """Train DistanceMLP (residual over prior, or direct log(d) if direct_log=True)."""
+def train_mlp_variant(train: dict, val: dict, hidden: int, seed: int, direct_log: bool = False,
+                      drop_conf: bool = False) -> tuple[DistanceMLP, list[dict]]:
+    """Train DistanceMLP (residual over prior, or direct log(d) if direct_log=True; optional 16-feat without conf)."""
     import torch
 
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     x_tr, p_tr = R.features(train)
     x_va, p_va = R.features(val)
+    if drop_conf:
+        x_tr, x_va = drop_confidence(x_tr), drop_confidence(x_va)
     y_tr, y_va = np.log(train["distance"]), np.log(val["distance"])
     t_tr = y_tr if direct_log else (y_tr - np.log(p_tr))
     t_va = y_va if direct_log else (y_va - np.log(p_va))
@@ -165,16 +169,51 @@ def train_mlp_variant(train: dict, val: dict, hidden: int, seed: int, direct_log
     return model, hist
 
 
-def predict_mlp(model: DistanceMLP, rows: dict, direct_log: bool = False) -> np.ndarray:
+def predict_mlp(model: DistanceMLP, rows: dict, direct_log: bool = False, drop_conf: bool = False) -> np.ndarray:
     import torch
 
     feats, prior = R.features(rows)
+    if drop_conf:
+        feats = drop_confidence(feats)
     if not direct_log:
         return model.predict(feats, prior)
     model.eval()
     with torch.no_grad():
         log_d = model(torch.as_tensor(feats, dtype=torch.float32)).numpy()
     return np.exp(log_d)
+
+
+def train_feature_variant(train: dict, val: dict, cache_nyu: dict[str, np.ndarray], seed: int,
+                          direct_log: bool = False, drop_conf: bool = False):
+    """Train FeatureDistanceHead (residual over prior or direct log(d); optional 16-feat without conf)."""
+    import torch
+    from edge_distance.feature_head import FeatureDistanceHead, train_head
+
+    torch.manual_seed(seed)
+    x_tr, p_tr, has_tr = aligned(train, cache_nyu)
+    x_va, p_va, has_va = aligned(val, cache_nyu)
+    assert has_tr.all() and has_va.all()
+    if drop_conf:
+        x_tr, x_va = drop_confidence(x_tr), drop_confidence(x_va)
+    n_geom = len(FEATURE_NAMES) - (1 if drop_conf else 0)
+    n_feat = x_tr.shape[1] - n_geom
+    t_tr = np.log(train["distance"]) if direct_log else (np.log(train["distance"]) - np.log(p_tr))
+    t_va = np.log(val["distance"]) if direct_log else (np.log(val["distance"]) - np.log(p_va))
+    model = FeatureDistanceHead(n_geom, n_feat, 32, 16)
+    return train_head(model, x_tr, t_tr, x_va, t_va, seed=seed, verbose=False)
+
+
+def predict_feature_head(head, x: np.ndarray, prior: np.ndarray, direct_log: bool = False,
+                         drop_conf: bool = False) -> np.ndarray:
+    import torch
+
+    if drop_conf:
+        x = drop_confidence(x)
+    if not direct_log:
+        return head.predict(x, prior)
+    head.eval()
+    with torch.no_grad():
+        return np.exp(head(torch.as_tensor(x, dtype=torch.float32)).numpy())
 
 
 def fit_ridge_17(train: dict, val: dict, alphas: tuple[float, ...] = (1e-3, 1e-2, 0.1, 1.0, 10.0, 100.0)) -> dict:
@@ -210,8 +249,9 @@ def predict_ridge(ridge: dict, rows: dict) -> np.ndarray:
 
 
 def loco_feature_head(nyu: dict, cache_nyu: dict[str, np.ndarray], r4a_runs: list[Path],
-                      min_train: int = LOCO_MIN_TRAIN) -> list[dict]:
-    """Leave-one-class-out for EXP-20 r4a head (seed 0) vs B2 and full EXP-20 head."""
+                      sizes: SizeTable | None = None, min_train: int = LOCO_MIN_TRAIN) -> list[dict]:
+    """Leave-one-class-out for EXP-20 r4a head (seed 0) with known and blind (size_unknown=1) priors."""
+    import torch
     from edge_distance.feature_head import FeatureDistanceHead, train_head
 
     head_full, _ = load_feature_head(r4a_runs[0])
@@ -229,12 +269,20 @@ def loco_feature_head(nyu: dict, cache_nyu: dict[str, np.ndarray], r4a_runs: lis
         x_te, p_te, has_te = aligned(te, cache_nyu)
         assert has_tr.all() and has_va.all() and has_te.all()
         n_feat = x_tr.shape[1] - len(FEATURE_NAMES)
+        torch.manual_seed(0)
         model = FeatureDistanceHead(len(FEATURE_NAMES), n_feat, 32, 16)
         model, hist = train_head(model, x_tr, np.log(tr["distance"]) - np.log(p_tr),
                                  x_va, np.log(va["distance"]) - np.log(p_va), seed=0, verbose=False)
-        for name, pred in (("B2_prior_best", p_te),
-                           ("exp20_r4a_held_out", model.predict(x_te, p_te)),
-                           ("exp20_r4a_full", head_full.predict(x_te, p_te))):
+        eval_pairs = [("B2_prior_best", p_te),
+                      ("exp20_r4a_held_out", model.predict(x_te, p_te)),
+                      ("exp20_r4a_full", head_full.predict(x_te, p_te))]
+        if sizes is not None:
+            te_blind = R.blind_prior_rows(te, sizes, c, "edge49")
+            geom_b, p_blind = R.features(te_blind)
+            x_te_blind = np.concatenate([geom_b, x_te[:, len(FEATURE_NAMES):]], 1).astype(np.float32)
+            eval_pairs += [("B2_blind_prior", p_blind),
+                           ("exp20_r4a_held_out_blind_prior", model.predict(x_te_blind, p_blind))]
+        for name, pred in eval_pairs:
             met = distance_metrics(pred, te["distance"])
             out.append({"held_out_class": c, "train_instances_of_class": counts[c],
                         "method": name, "epochs_run": len(hist), **met})
@@ -415,80 +463,118 @@ def audit_asr_and_detectors() -> dict:
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Post-manuscript rigor & Task-2 ablation checks.")
+    ap.add_argument("--out", type=Path, default=OUT_DIR)
+    ap.add_argument("--detect-csv", type=Path, default=R4A_DETECT_CSV, help="matched NYU detections CSV")
+    ap.add_argument("--detect-name", default=None, help="key name for matched NYU detections set")
+    ap.add_argument("--export-dir", type=Path, default=None, help="exported dir for --with-features neck extraction")
+    ap.add_argument("--board-model", default="r4a")
+    ap.add_argument("--board-variant", choices=("onnx_fp32", "tflite_fp32", "tflite_int8"), default="tflite_int8")
+    ap.add_argument("--r4a-cache", type=Path, default=R4A_FEAT_CACHE)
+    ap.add_argument("--int8-head-runs", nargs="*", type=Path, default=None, help="optional int8-trained feathead dirs")
+    args = ap.parse_args(argv)
+
     import torch
 
     torch.set_num_threads(2)
     sizes = SizeTable.load(SIZE_TABLE_PATH)
     nyu = R.nyu_outline_rows(sizes)
+    nyu_e49 = R.nyu_outline_49_rows(sizes)
     train = R.subset(nyu, nyu["split"] == "train")
     val = R.subset(nyu, nyu["split"] == "val")
     test_all = R.subset(nyu, nyu["split"] == "test")
-    test_49 = R.subset(test_all, test_all["edge_class"] != "")
+    test_49_nyu = R.subset(test_all, test_all["edge_class"] != "")
+    test_49_e49 = R.subset(nyu_e49, nyu_e49["split"] == "test")
     own = R.owncheck_rows(sizes)
     own_no30 = R.subset(own, own["distance"] > 0.31)
     own_fr = R.owncheck_rows(sizes, all_frames=True)
 
     # Image IDs / placement IDs for clustered bootstrap
-    img_id_49 = np.array([str(k).split(":")[0] for k in test_49["key"]])
+    img_id_49 = np.array([str(k).split(":")[0] for k in test_49_nyu["key"]])
     img_id_all = np.array([str(k).split(":")[0] for k in test_all["key"]])
     pl_id_fr = np.array([str(k).split("/")[1] for k in own_fr["key"]])
 
     # Load feature caches & trained models
-    r4a_cache, r4a_cmeta = load_cache(R4A_FEAT_CACHE)
-    pico_cache, _ = load_cache(PICO_FEAT_CACHE)
+    r4a_cache, r4a_cmeta = load_cache(args.r4a_cache)
+    pico_runs = [DISTANCE_RUNS_DIR / f"{s}_feathead" for s in ("2026-11-14_210631", "2026-11-14_210709", "2026-11-14_210717")]
+    has_pico = PICO_FEAT_CACHE.is_dir() and all(p.is_dir() for p in pico_runs)
+    pico_cache = load_cache(PICO_FEAT_CACHE)[0] if has_pico else None
+    pico_heads = [load_feature_head(p)[0] for p in pico_runs] if has_pico else []
     plain_m5 = load_model(latest_runs(None)["plain"])
     r4a_runs = [DISTANCE_RUNS_DIR / f"{s}_feathead" for s in ("2026-12-07_174728", "2026-12-07_190924", "2026-12-07_190930")]
-    pico_runs = [DISTANCE_RUNS_DIR / f"{s}_feathead" for s in ("2026-11-14_210631", "2026-11-14_210709", "2026-11-14_210717")]
     r4a_heads = [load_feature_head(p)[0] for p in r4a_runs]
-    pico_heads = [load_feature_head(p)[0] for p in pico_runs]
+    int8_heads = [load_feature_head(p)[0] for p in (args.int8_head_runs or ())]
 
     # Matched r4a detector rows on NYU test
-    det_r4a, _ = R.nyu_detector_rows(sizes, R4A_DETECT_CSV)
+    det_r4a, det_match = R.nyu_detector_rows(sizes, args.detect_csv)
     img_id_det = np.array([str(k).split(":")[0] for k in det_r4a["key"]])
-    x_det_r4a = features_for_rows(det_r4a, PROJECT_ROOT / "module3_edge" / r4a_cmeta["detector"]["path"], device="cpu")
+    if args.export_dir is not None:
+        from edge_distance.detector_features import ExportedDetectorFeatures
+        from edge_export.grove import resolve_manifest_path
+
+        eman = json.loads((args.export_dir / "manifest.json").read_text(encoding="utf-8"))
+        dm = eman["models"][args.board_model]
+        fx = ExportedDetectorFeatures(resolve_manifest_path(MODULE_ROOT, dm["files"][args.board_variant]["path"]),
+                                      names=dm["names"], hw=tuple(eman["input_hw"]),
+                                      strides=tuple(dm.get("strides", (8, 16, 32))))
+        x_det_r4a = features_for_rows(det_r4a, None, exported_fx=fx)
+    else:
+        x_det_r4a = features_for_rows(det_r4a, PROJECT_ROOT / "module3_edge" / r4a_cmeta["detector"]["path"], device="cpu")
 
     # Feature-aligned inputs
-    x49_r4a, p49, _ = aligned(test_49, r4a_cache["nyu"])
-    x49_pico, _, _ = aligned(test_49, pico_cache["nyu"])
-    xown_r4a, pown, _ = aligned(own, r4a_cache["owncheck"])
-    xno30_r4a, pno30, _ = aligned(own_no30, r4a_cache["owncheck"])
-    xfr_r4a, pfr, _ = aligned(own_fr, r4a_cache["owncheck_frames"])
+    x49_nyu_r4a, _, _ = aligned(test_49_nyu, r4a_cache["nyu"])
+    x49_e49_r4a, _, _ = aligned(test_49_e49, r4a_cache["nyu"])
+    x49_pico = aligned(test_49_e49, pico_cache["nyu"])[0] if pico_cache else None
+    xown_r4a, _, _ = aligned(own, r4a_cache["owncheck"])
+    xno30_r4a, _, _ = aligned(own_no30, r4a_cache["owncheck"])
+    xfr_r4a, _, _ = aligned(own_fr, r4a_cache["owncheck_frames"])
 
-    # Baselines B0 (nyu namespace + edge49 namespace matching eval_distance.py), B2, Ridge, Direct-Log MLP
+    # Baselines B0, B2, Ridge, DirectMLP (3 seeds), DirectMLP + neck (3 seeds)
     area_rule_nyu = AreaRule().fit(train["cls"], R.area_fraction(train), train["distance"])
     t49 = R.subset(train, train["edge_class"] != "")
     area_rule_49 = AreaRule()
     area_rule_49.shared = AreaRule._fit(np.log(R.area_fraction(train)), np.log(train["distance"]))
     area_rule_49.per_class = AreaRule().fit(t49["edge_class"], R.area_fraction(t49), t49["distance"]).per_class
     ridge = fit_ridge_17(train, val)
-    direct_mlp, direct_hist = train_mlp_variant(train, val, hidden=32, seed=0, direct_log=True)
+    direct_3s = [train_mlp_variant(train, val, hidden=32, seed=s, direct_log=True) for s in (0, 1, 2)]
+    direct_feat_3s = [train_feature_variant(train, val, r4a_cache["nyu"], seed=s, direct_log=True) for s in (0, 1, 2)]
 
-    # 3-seed standard M5 (hidden=32, 1,665 params) and capacity-matched M5 (hidden=63, 5,230 params)
+    # 3-seed standard M5, cap-matched M5, 16-feat M5 (no conf), and 16-feat EXP-20 (no conf)
     m5_3s = [train_mlp_variant(train, val, hidden=32, seed=s) for s in (0, 1, 2)]
     m5_cap = [train_mlp_variant(train, val, hidden=63, seed=s) for s in (0, 1, 2)]
+    m5_noconf_3s = [train_mlp_variant(train, val, hidden=32, seed=s, drop_conf=True) for s in (0, 1, 2)]
+    exp20_noconf_3s = [train_feature_variant(train, val, r4a_cache["nyu"], seed=s, drop_conf=True) for s in (0, 1, 2)]
 
     # Predictions dict for each evaluation set
     def eval_set_ci(rows: dict, x_r4a: np.ndarray | None, x_pico: np.ndarray | None,
                     clusters: np.ndarray | None, area_rule: AreaRule) -> dict:
         feats, prior = R.features(rows)
+        feats_nc = drop_confidence(feats)
         true = rows["distance"]
         preds = {
             "B0_area": area_rule.predict(rows["cls"], R.area_fraction(rows)),
             "B2_prior": prior,
             "Ridge17_prior": apply_guard(prior, predict_ridge(ridge, rows), "prior"),
             "Ridge17_none": predict_ridge(ridge, rows),
-            "DirectMLP_prior": apply_guard(prior, predict_mlp(direct_mlp, rows, direct_log=True), "prior"),
-            "DirectMLP_none": predict_mlp(direct_mlp, rows, direct_log=True),
             "M5_saved_prior": apply_guard(prior, plain_m5.predict(feats, prior), "prior"),
             "M5_saved_none": plain_m5.predict(feats, prior),
         }
+        for s, (m, _) in enumerate(direct_3s):
+            p = predict_mlp(m, rows, direct_log=True)
+            preds[f"DirectMLP_s{s}_prior"] = apply_guard(prior, p, "prior")
+            preds[f"DirectMLP_s{s}_none"] = p
+        preds["DirectMLP_prior"] = preds["DirectMLP_s0_prior"]
+        preds["DirectMLP_none"] = preds["DirectMLP_s0_none"]
         for s, (m, _) in enumerate(m5_3s):
             preds[f"M5_h32_s{s}_prior"] = apply_guard(prior, m.predict(feats, prior), "prior")
             preds[f"M5_h32_s{s}_none"] = m.predict(feats, prior)
         for s, (m, _) in enumerate(m5_cap):
             preds[f"M5_cap63_s{s}_prior"] = apply_guard(prior, m.predict(feats, prior), "prior")
             preds[f"M5_cap63_s{s}_none"] = m.predict(feats, prior)
+        for s, (m, _) in enumerate(m5_noconf_3s):
+            preds[f"M5_no_conf_s{s}_prior"] = apply_guard(prior, m.predict(feats_nc, prior), "prior")
+            preds[f"M5_no_conf_s{s}_none"] = m.predict(feats_nc, prior)
         if x_pico is not None:
             for s, h in enumerate(pico_heads):
                 preds[f"EXP20_pico_s{s}_prior"] = apply_guard(prior, h.predict(x_pico, prior), "prior")
@@ -496,6 +582,17 @@ def main() -> int:
             for s, h in enumerate(r4a_heads):
                 preds[f"EXP20_r4a_s{s}_prior"] = apply_guard(prior, h.predict(x_r4a, prior), "prior")
                 preds[f"EXP20_r4a_s{s}_none"] = h.predict(x_r4a, prior)
+            for s, (h, _) in enumerate(direct_feat_3s):
+                p = predict_feature_head(h, x_r4a, prior, direct_log=True)
+                preds[f"DirectMLP_feat_s{s}_prior"] = apply_guard(prior, p, "prior")
+                preds[f"DirectMLP_feat_s{s}_none"] = p
+            for s, (h, _) in enumerate(exp20_noconf_3s):
+                p = predict_feature_head(h, x_r4a, prior, drop_conf=True)
+                preds[f"EXP20_no_conf_s{s}_prior"] = apply_guard(prior, p, "prior")
+                preds[f"EXP20_no_conf_s{s}_none"] = p
+            for s, h in enumerate(int8_heads):
+                preds[f"EXP20_int8_s{s}_prior"] = apply_guard(prior, h.predict(x_r4a, prior), "prior")
+                preds[f"EXP20_int8_s{s}_none"] = h.predict(x_r4a, prior)
 
         out = {}
         base_err = preds["M5_saved_prior"] - true
@@ -505,6 +602,7 @@ def main() -> int:
             met = distance_metrics(p, true)
             rec = {"n": met["n"], "mae_m": pt_i, "ci95_inst": [lo_i, hi_i],
                    "absrel": met["absrel"], "delta_1_25": met["delta_1_25"], "bucket_acc": met["bucket_acc"],
+                   "reach_precision": met["reach_precision"], "reach_recall": met["reach_recall"],
                    "reach_f1": met["reach_f1"]}
             if clusters is not None:
                 _, lo_c, hi_c = bootstrap_mae_ci(err, clusters)
@@ -515,33 +613,38 @@ def main() -> int:
             out[name] = rec
         return out
 
+    det_key = args.detect_name or f"nyu_test_r4a_det_{det_match['matched']}"
     ci_results = {
         "nyu_test_all_10308": eval_set_ci(test_all, None, None, img_id_all, area_rule_nyu),
-        "nyu_test_49_2740": eval_set_ci(test_49, x49_r4a, x49_pico, img_id_49, area_rule_nyu),
-        "nyu_test_r4a_det_900": eval_set_ci(det_r4a, x_det_r4a, None, img_id_det, area_rule_49),
+        "nyu_test_49_nyu_2740": eval_set_ci(test_49_nyu, x49_nyu_r4a, None, img_id_49, area_rule_nyu),
+        "nyu_test_49_edge49_2740": eval_set_ci(test_49_e49, x49_e49_r4a, x49_pico, img_id_49, area_rule_49),
+        det_key: eval_set_ci(det_r4a, x_det_r4a, None, img_id_det, area_rule_49),
         "owncheck_28": eval_set_ci(own, xown_r4a, None, None, area_rule_49),
         "owncheck_no30_24": eval_set_ci(own_no30, xno30_r4a, None, None, area_rule_49),
         "owncheck_frames_558": eval_set_ci(own_fr, xfr_r4a, None, pl_id_fr, area_rule_49),
     }
 
-    # LOCO for EXP-20 r4a
-    loco_r4a = loco_feature_head(nyu, r4a_cache["nyu"], r4a_runs)
-    # Class probe on neck features
+    # LOCO for EXP-20 r4a (with known & blind-prior controls)
+    loco_r4a = loco_feature_head(nyu, r4a_cache["nyu"], r4a_runs, sizes=sizes)
     probe = probe_neck_class_encoding(nyu, r4a_cache["nyu"])
-    # M55 post-processing estimate & ASR/Detector audits
     m55 = m55_postprocess_estimate()
     audits = audit_asr_and_detectors()
 
     payload = {
         "script": "module3_edge/edge_distance/rigor_checks.py",
         "date": dt.datetime.now().isoformat(timespec="seconds"),
+        "detect_csv": args.detect_csv.name,
+        "export_dir": str(args.export_dir) if args.export_dir else "",
         "model_params": {
             "M5_h32": n_params(m5_3s[0][0]),
+            "M5_no_conf_h32": n_params(m5_noconf_3s[0][0]),
             "M5_cap63": n_params(m5_cap[0][0]),
             "EXP20_r4a": sum(p.numel() for p in r4a_heads[0].parameters()),
+            "EXP20_no_conf": sum(p.numel() for p in exp20_noconf_3s[0][0].parameters()),
             "Ridge17_best_alpha": ridge["alpha"],
             "Ridge17_val_l1_log": ridge["val_l1_log"],
-            "DirectMLP_best_val_l1_log": min(h["val_l1_log"] for h in direct_hist),
+            "DirectMLP_best_val_l1_log": min(h["val_l1_log"] for h in direct_3s[0][1]),
+            "DirectMLP_feat_best_val_l1_log": min(h["val_l1_log"] for h in direct_feat_3s[0][1]),
         },
         "ci_and_baselines": ci_results,
         "loco_exp20_r4a": loco_r4a,
@@ -551,51 +654,62 @@ def main() -> int:
     }
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    json_p = OUT_DIR / f"rigor_verification_{stamp}.json"
-    md_p = OUT_DIR / f"rigor_verification_{stamp}.md"
+    args.out.mkdir(parents=True, exist_ok=True)
+    json_p = args.out / f"rigor_verification_{stamp}.json"
+    md_p = args.out / f"rigor_verification_{stamp}.md"
     json_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
-    # Build human-readable summary
     lines = [
         f"# Post-Manuscript Rigor Verification ({stamp})",
         "",
         "## 1. Model Capacities & Tabular Baselines",
-        f"- `M5_h32`: **{payload['model_params']['M5_h32']}** params; capacity-matched `M5_cap63`: **{payload['model_params']['M5_cap63']}** params vs `EXP-20 r4a`: **{payload['model_params']['EXP20_r4a']}** params.",
-        f"- `Ridge17` best alpha={ridge['alpha']}, val L1-log={ridge['val_l1_log']:.4f}; `DirectMLP` val L1-log={payload['model_params']['DirectMLP_best_val_l1_log']:.4f}.",
+        f"- `M5_h32`: **{payload['model_params']['M5_h32']}** params (`no_conf`: {payload['model_params']['M5_no_conf_h32']}); capacity-matched `M5_cap63`: **{payload['model_params']['M5_cap63']}** params vs `EXP-20 r4a`: **{payload['model_params']['EXP20_r4a']}** (`no_conf`: {payload['model_params']['EXP20_no_conf']}).",
+        f"- `Ridge17` best alpha={ridge['alpha']}, val L1-log={ridge['val_l1_log']:.4f}; `DirectMLP` val L1-log={payload['model_params']['DirectMLP_best_val_l1_log']:.4f}; `DirectMLP+neck` val L1-log={payload['model_params']['DirectMLP_feat_best_val_l1_log']:.4f}.",
         "",
         "## 2. Key Distance Comparisons with 95% Bootstrap CIs (Clustered by Image/Placement)",
     ]
-    for sname in ("nyu_test_49_2740", "nyu_test_r4a_det_900", "owncheck_28", "owncheck_frames_558"):
+    methods_summary = (
+        "B0_area", "B2_prior", "Ridge17_prior",
+        "DirectMLP_s0_prior", "DirectMLP_s1_prior", "DirectMLP_s2_prior",
+        "DirectMLP_feat_s0_prior", "DirectMLP_feat_s1_prior", "DirectMLP_feat_s2_prior",
+        "M5_saved_none", "M5_saved_prior",
+        "M5_no_conf_s0_prior", "M5_no_conf_s1_prior", "M5_no_conf_s2_prior",
+        "EXP20_r4a_s0_prior", "EXP20_r4a_s1_prior", "EXP20_r4a_s2_prior",
+        "EXP20_no_conf_s0_prior", "EXP20_no_conf_s1_prior", "EXP20_no_conf_s2_prior",
+        "EXP20_int8_s0_prior", "EXP20_int8_s1_prior", "EXP20_int8_s2_prior",
+    )
+    for sname in ("nyu_test_all_10308", "nyu_test_49_nyu_2740", "nyu_test_49_edge49_2740",
+                  det_key, "owncheck_28", "owncheck_frames_558"):
         lines.append(f"\n### {sname}")
-        lines.append("| Method | MAE (m) | 95% CI | Diff vs M5+g [95% CI] | AbsRel | δ<1.25 |")
-        lines.append("|---|---|---|---|---|---|")
-        for m in ("B0_area", "B2_prior", "Ridge17_prior", "DirectMLP_prior", "M5_saved_prior",
-                  "M5_h32_s0_prior", "M5_h32_s1_prior", "M5_h32_s2_prior",
-                  "M5_cap63_s0_prior", "M5_cap63_s1_prior", "M5_cap63_s2_prior",
-                  "EXP20_r4a_s0_prior", "EXP20_r4a_s1_prior", "EXP20_r4a_s2_prior"):
+        lines.append("| Method | MAE (m) | 95% CI | Diff vs M5+g [95% CI] | AbsRel | δ<1.25 | Reach P/R/F1 |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for m in methods_summary:
             r = ci_results[sname].get(m)
             if not r:
                 continue
             ci = r.get("ci95_cluster", r["ci95_inst"])
             d = r.get("diff_vs_M5_prior")
             dstr = f"{d[0]:+.3f} [{d[1]:+.3f}, {d[2]:+.3f}]" if d else "ref"
-            lines.append(f"| {m} | {r['mae_m']:.3f} | [{ci[0]:.3f}, {ci[1]:.3f}] | {dstr} | {r['absrel']:.3f} | {r['delta_1_25']:.3f} |")
+            rp, rr, rf = (f"{r[k]:.3f}" if r.get(k) is not None else "—"
+                          for k in ("reach_precision", "reach_recall", "reach_f1"))
+            lines.append(f"| {m} | {r['mae_m']:.3f} | [{ci[0]:.3f}, {ci[1]:.3f}] | {dstr} | {r['absrel']:.3f} | {r['delta_1_25']:.3f} | {rp}/{rr}/{rf} |")
 
-    # LOCO summary
     by_cls = {}
     for r in loco_r4a:
         by_cls.setdefault(r["held_out_class"], {})[r["method"]] = r
     wins = sum(1 for v in by_cls.values() if v["exp20_r4a_held_out"]["mae_m"] < v["B2_prior_best"]["mae_m"])
+    wins_blind = sum(1 for v in by_cls.values()
+                     if v["exp20_r4a_held_out_blind_prior"]["mae_m"] < v["B2_blind_prior"]["mae_m"])
     lines += [
         "",
-        f"## 3. EXP-20 r4a Leave-One-Class-Out (16 classes): beats B2 on **{wins}/{len(by_cls)}** held-out classes",
-        "| Class | n | B2 MAE | EXP-20 held-out | EXP-20 full |",
-        "|---|---|---|---|---|",
+        f"## 3. EXP-20 r4a Leave-One-Class-Out (16 classes): beats B2 on **{wins}/{len(by_cls)}** (known prior) and **{wins_blind}/{len(by_cls)}** (blind prior)",
+        "| Class | n | B2 MAE | EXP-20 held-out | B2 blind | EXP-20 blind | EXP-20 full |",
+        "|---|---|---|---|---|---|---|",
     ]
     for c, v in sorted(by_cls.items()):
         lines.append(f"| {c} | {v['B2_prior_best']['n']} | {v['B2_prior_best']['mae_m']:.3f} | "
-                     f"{v['exp20_r4a_held_out']['mae_m']:.3f} | {v['exp20_r4a_full']['mae_m']:.3f} |")
+                     f"{v['exp20_r4a_held_out']['mae_m']:.3f} | {v['B2_blind_prior']['mae_m']:.3f} | "
+                     f"{v['exp20_r4a_held_out_blind_prior']['mae_m']:.3f} | {v['exp20_r4a_full']['mae_m']:.3f} |")
 
     lines += [
         "",

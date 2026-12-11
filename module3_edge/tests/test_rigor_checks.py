@@ -38,3 +38,32 @@ def test_m55_postprocess_estimate_values():
     assert est["logit_threshold_comparisons_int8"] == 1680 * 49
     assert est["exported_feature_maps_kib"] == 120.0
     assert est["typical_10pct_box_pool_int_adds"] == 12288
+
+
+def test_train_feature_variant_direct_and_no_conf():
+    from edge_distance import rows as R
+    from edge_distance.features import Camera, Size
+    from edge_distance.rigor_checks import predict_feature_head, train_feature_variant
+
+    rng = np.random.default_rng(0)
+    cam = Camera(500.0, 500.0, 640, 480)
+    recs, cache = [], {}
+    for i in range(120):
+        box = [100.0, 100.0, 150.0, 200.0]
+        d = 1.0 + 0.5 * (i % 4)
+        k = f"{i}:cup:1"
+        recs.append({"box": box, "edges": [False] * 4, "conf": 1.0, "distance": d, "cls": "cup",
+                     "edge_class": "cup", "split": "train" if i < 90 else "val", "key": k})
+        cache[k] = rng.normal(size=8).astype(np.float32)
+
+    class Sizes:
+        def get(self, c, ns):
+            return Size(0.2, 0.1, True)
+
+    rows = R.make_rows(recs, Sizes(), "edge49", cam)
+    tr, va = R.subset(rows, rows["split"] == "train"), R.subset(rows, rows["split"] == "val")
+    head, _ = train_feature_variant(tr, va, cache, seed=0, direct_log=True, drop_conf=True)
+    assert head.n_geom == 16 and head.n_feat == 8
+    pred = predict_feature_head(head, np.concatenate([R.features(va)[0], np.stack([cache[k] for k in va["key"]])], 1),
+                                R.features(va)[1], direct_log=True, drop_conf=True)
+    assert pred.shape == (30,) and np.all(pred > 0)

@@ -38,6 +38,13 @@ FEATURE_NAMES: tuple[str, ...] = (
     "cx", "cy", "w", "h", "aspect", "log_area", "edge_l", "edge_r", "edge_t", "edge_b",
     "log_prior_h", "log_prior_w", "log_prior_best", "confidence", "size_h", "size_w", "size_unknown",
 )
+CONF_INDEX: int = FEATURE_NAMES.index("confidence")
+FEATURE_NAMES_NO_CONF: tuple[str, ...] = tuple(n for n in FEATURE_NAMES if n != "confidence")
+
+
+def drop_confidence(feats: np.ndarray) -> np.ndarray:
+    """Drop the zero-variance outline confidence column from 17+ feature arrays."""
+    return np.delete(np.asarray(feats, dtype=np.float32), CONF_INDEX, axis=1)
 
 
 @dataclass(frozen=True)

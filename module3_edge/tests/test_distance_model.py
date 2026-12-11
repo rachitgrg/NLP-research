@@ -138,3 +138,25 @@ def test_training_learns_a_constant_correction():
     feats, prior = R.features(va)
     assert model.predict(feats, prior) / prior == pytest.approx(np.full(100, 1.5), rel=0.05)
     assert hist[-1]["val_l1_log"] < 0.05
+
+
+def test_drop_confidence_and_blind_prior_rows():
+    from edge_distance.features import CONF_INDEX, FEATURE_NAMES_NO_CONF, drop_confidence
+
+    assert len(FEATURE_NAMES_NO_CONF) == 16 and "confidence" not in FEATURE_NAMES_NO_CONF
+    x = np.arange(20, dtype=np.float32).reshape(1, 20)
+    x_nc = drop_confidence(x)
+    assert x_nc.shape == (1, 19) and CONF_INDEX == 13 and 13.0 not in x_nc[0]
+
+    class Sizes:
+        def get(self, c, ns):
+            return Size(0.5, 0.3, False) if c == "__unknown_class__" else Size(0.18, 0.08, True)
+
+    recs = [{"box": [10, 10, 50, 90], "edges": [False] * 4, "conf": 1.0, "distance": 1.0,
+             "cls": "bottle", "edge_class": "bottle", "split": "test", "key": "1"},
+            {"box": [10, 10, 50, 90], "edges": [False] * 4, "conf": 1.0, "distance": 1.0,
+             "cls": "cup", "edge_class": "cup", "split": "test", "key": "2"}]
+    rows = R.make_rows(recs, Sizes(), "edge49", CAM)
+    blind = R.blind_prior_rows(rows, Sizes(), "bottle", "edge49")
+    assert list(blind["size_unknown"]) == [1.0, 0.0]
+    assert blind["size_h"][0] == pytest.approx(0.5) and blind["size_h"][1] == pytest.approx(0.18)
