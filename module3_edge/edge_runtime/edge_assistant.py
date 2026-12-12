@@ -145,10 +145,29 @@ def default_detector_factory(args) -> tuple[Any, dict]:
                  "int8": False, "weights": str(weights)}
 
 
-def latest_feature_run() -> Path:
+def latest_feature_run(detector_weights: Path | None = None) -> Path:
+    import hashlib
+    import json
+
     runs = sorted(DISTANCE_RUNS_DIR.glob("*_feathead"))
     if not runs:
         raise SystemExit(f"no *_feathead run in {DISTANCE_RUNS_DIR}; run train_feature_head.py or pass --feature-run")
+    if detector_weights is not None and Path(detector_weights).is_file():
+        h = hashlib.sha256()
+        with Path(detector_weights).open("rb") as f:
+            for chunk in iter(lambda: f.read(1 << 20), b""):
+                h.update(chunk)
+        w_sha = h.hexdigest()
+        matched = []
+        for r in runs:
+            cfg_p = r / "config.json"
+            if cfg_p.is_file():
+                det_sha = (json.loads(cfg_p.read_text(encoding="utf-8")).get("detector") or {}).get("sha256")
+                if det_sha == w_sha:
+                    matched.append(r)
+        if matched:
+            return matched[-1]
+        raise SystemExit(f"no *_feathead run matching {Path(detector_weights).name} in {DISTANCE_RUNS_DIR}; pass --feature-run")
     return runs[-1]
 
 
@@ -183,10 +202,11 @@ def default_estimator_factory(args, detector_info: dict):
             )
         feature_run = Path(args.feature_run) if args.feature_run else latest_feature_run()
         return ExportedFeatureDistance(detector_info["exported_detector"], calib, run_dir=feature_run)
-    feature_run = Path(args.feature_run) if args.feature_run else latest_feature_run()
     if "weights" not in detector_info:
         raise SystemExit("the feature head needs detector weights or an --export-dir --with-features model")
-    return FeatureDistance(feature_run, Path(detector_info["weights"]), calib, device=args.device)
+    w_path = Path(detector_info["weights"])
+    feature_run = Path(args.feature_run) if args.feature_run else latest_feature_run(w_path)
+    return FeatureDistance(feature_run, w_path, calib, device=args.device)
 
 
 def default_speaker_factory(args, language: str, target: str):
@@ -412,8 +432,13 @@ def main(argv: list[str] | None = None) -> int:
 
         v_timer = StageTimer()
         assistant._last_raw_text = ""
-        with v_timer.stage("asr_s"):
-            raw, spoken_lang = assistant._get_target_from_speech(args.duration, TTSSpeaker(use_mock=args.mock_audio))
+        try:
+            raw, spoken_lang = assistant._get_target_from_speech(
+                args.duration, TTSSpeaker(use_mock=args.mock_audio), timer=v_timer
+            )
+        except TypeError:
+            with v_timer.stage("asr_s"):
+                raw, spoken_lang = assistant._get_target_from_speech(args.duration, TTSSpeaker(use_mock=args.mock_audio))
         voice_timings = v_timer.values
         spoken_text = getattr(assistant, "_last_raw_text", "") or raw or ""
     if not raw:

@@ -1,0 +1,13 @@
+model,set,subset,n,mae_b2_m,mae_ours_m
+r4a_320,nyu_test,own_matches,862,0.8706899186116364,0.5107063465019248
+r4a_320,owncheck_frames,own_matches,277,0.22365750752810798,0.3513040129372038
+grove_r4a_onnx_fp32,nyu_test,own_matches,862,0.870689898776775,0.5107063384186145
+grove_r4a_onnx_fp32,owncheck_frames,own_matches,277,0.2236574875870224,0.35130401825618635
+grove_r4a_tflite_fp32,nyu_test,own_matches,862,0.8706898382224944,0.5107063280491506
+grove_r4a_tflite_fp32,owncheck_frames,own_matches,277,0.22365749210314542,0.351304002136139
+grove_r4a_tflite_int8,nyu_test,own_matches,844,0.8902990995205452,0.5099941997108727
+grove_r4a_tflite_int8,owncheck_frames,own_matches,270,0.22667896249833502,0.3531317786626
+r4a_320,nyu_test,matched_by_all_models,791,0.866273217517906,0.5008810172657977
+grove_r4a_onnx_fp32,nyu_test,matched_by_all_models,791,0.8662732127486744,0.5008810059358862
+grove_r4a_tflite_fp32,nyu_test,matched_by_all_models,791,0.8662731038731618,0.5008809969744177
+grove_r4a_tflite_int8,nyu_test,matched_by_all_models,791,0.8728836232132727,0.5111702502069935

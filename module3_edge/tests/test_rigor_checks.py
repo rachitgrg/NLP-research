@@ -67,3 +67,25 @@ def test_train_feature_variant_direct_and_no_conf():
     pred = predict_feature_head(head, np.concatenate([R.features(va)[0], np.stack([cache[k] for k in va["key"]])], 1),
                                 R.features(va)[1], direct_log=True, drop_conf=True)
     assert pred.shape == (30,) and np.all(pred > 0)
+
+
+def test_guard_threshold_ablation():
+    from edge_distance import rows as R
+    from edge_distance.features import Camera, Size
+    from edge_distance.rigor_checks import guard_threshold_ablation
+
+    class Sizes:
+        def get(self, c, ns):
+            return Size(0.2, 0.1, True)
+
+    cam = Camera(500.0, 500.0, 640, 480)
+    recs = [{"box": [100.0, 100.0, 150.0, 200.0 + i * 20], "edges": [False] * 4, "conf": 1.0,
+             "distance": 0.4 + 0.3 * i, "cls": "cup", "edge_class": "cup", "split": "test", "key": f"{i}:cup:1"}
+            for i in range(6)]
+    rows = R.make_rows(recs, Sizes(), "edge49", cam)
+    raw = np.full(6, 1.1)
+    res = guard_threshold_ablation(rows, raw, raw, thresholds=(0.72, 0.75))
+    assert len(res) == 8
+    assert {(r["model"], r["mode"], r["guard_m"]) for r in res} == {
+        (m, md, t) for m in ("M5", "EXP20_r4a_s0") for md in ("prior", "blend") for t in (0.72, 0.75)
+    }

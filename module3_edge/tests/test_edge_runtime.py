@@ -488,3 +488,72 @@ def test_exported_feature_distance_and_factory(tmp_path):
         assert isinstance(fac_est, ExportedFeatureDistance)
     finally:
         DE.latest_calibration = orig_cal
+
+
+def test_assistant_propagates_asr_stage_timings(tmp_path, monkeypatch):
+    import assistant as p1_assistant
+    from audio_feedback import tts_speaker
+    from edge_runtime import edge_assistant as EA
+
+    monkeypatch.setattr(tts_speaker, "TTSSpeaker", lambda **kw: FakeSpeaker())
+
+    def _fake_speech(duration, speaker, timer=None):
+        p1_assistant._last_raw_text = "where is my bottle"
+        if timer is not None:
+            timer.values.update({"asr_load_s": 0.51, "record_s": 2.0, "asr_s": 0.62})
+        return "bottle", "en"
+
+    monkeypatch.setattr(p1_assistant, "_get_target_from_speech", _fake_speech)
+    monkeypatch.setattr(EA, "LOG_DIR", tmp_path)
+    captured = {}
+    orig_build = EA.build_session
+
+    def _build(args, raw_target, lang, spoken_text="", timings=None):
+        args.voices = {"en", "hi"}
+        s = orig_build(args, raw_target, lang, spoken_text,
+                       detector_factory=lambda a: (GrowingBottle(), {"detector": "fake", "imgsz": 320, "int8": False}),
+                       estimator_factory=lambda a, i: FakeEstimator(),
+                       speaker_factory=lambda a, l, t: FakeSpeaker(l),
+                       log_dir=tmp_path, timings=timings)
+        captured["row"] = dict(s.row)
+        return s
+
+    monkeypatch.setattr(EA, "build_session", _build)
+    monkeypatch.setattr(EA, "run_session", lambda s, c: s.row)
+    assert EA.main(["--mock-audio", "--no-obstacles"]) == 0
+    for k in ("asr_load_s", "record_s", "asr_s", "model_load_s", "detector_setup_s"):
+        assert k in captured["row"] and captured["row"][k] is not None
+
+
+def test_latest_feature_run_matches_detector_sha_and_rejects_mismatch(tmp_path, monkeypatch):
+    import hashlib
+    import torch
+    from edge_distance.feature_head import FeatureDistanceHead
+    from edge_runtime import distance_estimator as DE
+    from edge_runtime import edge_assistant as EA
+
+    w_pico = tmp_path / "pico.pt"
+    w_r4a = tmp_path / "r4a.pt"
+    w_other = tmp_path / "yolo26n.pt"
+    w_pico.write_bytes(b"pico-weights")
+    w_r4a.write_bytes(b"r4a-weights")
+    w_other.write_bytes(b"other-weights")
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+
+    monkeypatch.setattr(EA, "DISTANCE_RUNS_DIR", tmp_path)
+    for name, w in (("2026-11-14_100000_feathead", w_pico), ("2026-12-07_100000_feathead", w_r4a)):
+        d = tmp_path / name
+        d.mkdir()
+        torch.save(FeatureDistanceHead(17, 192).state_dict(), d / "model.pt")
+        (d / "config.json").write_text(json.dumps({
+            "n_geom": 17, "n_feat": 192, "hidden": 32, "feat_proj": 16,
+            "detector": {"path": w.name, "sha256": sha(w)},
+        }), encoding="utf-8")
+
+    assert EA.latest_feature_run(w_pico).name == "2026-11-14_100000_feathead"
+    assert EA.latest_feature_run(w_r4a).name == "2026-12-07_100000_feathead"
+    with pytest.raises(SystemExit, match="no \\*_feathead run matching"):
+        EA.latest_feature_run(w_other)
+    with pytest.raises(SystemExit, match="was trained on"):
+        DE.FeatureDistance(tmp_path / "2026-12-07_100000_feathead", w_other,
+                           {"fx": 600.0, "fy": 600.0, "resolution": [640, 480]})

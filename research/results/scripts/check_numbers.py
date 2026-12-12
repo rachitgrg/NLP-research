@@ -98,6 +98,64 @@ def ratio_warnings(text: str, is_tex: bool = False) -> list[tuple[int, str, floa
     return warns
 
 
+def file_records(paths: list[Path]) -> list[tuple[Path, str, set[float], set[str]]]:
+    """Line/section-scoped numeric records for row-keyed table provenance checks."""
+    records: list[tuple[Path, str, set[float], set[str]]] = []
+    for p in paths:
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for raw_line in text.splitlines():
+            line = raw_line
+            if p.suffix == ".md":
+                line = re.sub(r"(?<!\d)(\d{1,3}(?:,\d{3})+)(?![\d])", lambda m: m.group(1).replace(",", ""), line)
+            fs, ins = set(), set()
+            for m in re.finditer(r"-?\d+(?:\.\d+)?(?:[eE]-?\d+)?", line):
+                s = m.group(0)
+                try:
+                    v = float(s)
+                    if math.isfinite(v):
+                        fs.add(v)
+                except ValueError:
+                    pass
+                if re.fullmatch(r"-?\d+", s):
+                    ins.add(s.lstrip("-"))
+            if fs or ins:
+                records.append((p, raw_line.lower(), fs, ins))
+    return records
+
+
+def table_row_warnings(text: str, records: list[tuple[Path, str, set[float], set[str]]]) -> list[str]:
+    """Check LaTeX table rows and manuscript hygiene (placeholders, stale docs, key-scoped provenance)."""
+    warns: list[str] = []
+    for i, line in enumerate(text.splitlines(), 1):
+        if re.search(r"\\emph\{\[[^\]]+\]\}|CLAUDE\.md", line):
+            warns.append(f"line {i}: unresolved template placeholder or stale repo ref: {line.strip()[:90]}")
+        if "&" not in line or line.lstrip().startswith("%") or r"\textbf{" in line:
+            continue
+        cells = [re.sub(r"\\[a-zA-Z]+\*?|\{|\}|\\,", " ", c).strip() for c in line.split("&")]
+        keys = [k.lower() for k in re.findall(r"[a-zA-Z][a-zA-Z0-9_\-]{2,}", " ".join(cells[:2]))
+                if k.lower() not in {"all", "nyu", "outline", "prior", "area", "det", "placed", "frames", "dense", "depth", "int", "geom"}]
+        if not keys:
+            continue
+        row_nums = []
+        for m in NUM.finditer(" ".join(cells[2:])):
+            tok = m.group(1)
+            if "." in tok or int(tok.replace(",", "")) >= 100:
+                row_nums.append(tok)
+        if not row_nums:
+            continue
+        matched_recs = [r for r in records if any(k.replace("_", "") in r[1].replace("_", "") or k in r[1] for k in keys)]
+        if matched_recs:
+            rec_fs = set().union(*(r[2] for r in matched_recs))
+            rec_is = set().union(*(r[3] for r in matched_recs))
+            unmatched = [t for t in row_nums if not matches(t, rec_fs, rec_is)]
+            if len(unmatched) == len(row_nums):
+                warns.append(f"line {i}: no number matched same-key records for keys={keys[:3]} ({unmatched[:3]})")
+    return warns
+
+
 def file_values(paths: list[Path]) -> tuple[set[float], set[str]]:
     floats, ints = set(), set()
     for p in paths:
@@ -138,10 +196,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Check that every number in a document appears in a result file.")
     ap.add_argument("docs", nargs="+", type=Path)
     ap.add_argument("--check-ratios", action="store_true", help="Also flag k/n fractions that disagree with a preceding rate.")
+    ap.add_argument("--check-tables", action="store_true", help="Check table-keyed provenance & LaTeX template hygiene.")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    floats, ints = file_values(result_files({d.resolve() for d in args.docs}))
+    rfiles = result_files({d.resolve() for d in args.docs})
+    floats, ints = file_values(rfiles)
+    records = file_records(rfiles) if args.check_tables else []
     bad = 0
     for doc in args.docs:
         raw = doc.read_text(encoding="utf-8")
@@ -159,6 +220,13 @@ def main(argv: list[str] | None = None) -> int:
                 for i, frac, ratio, msg in rw:
                     print(f"  line {i}: {frac} = {ratio:.3f} ({msg})")
                 bad += len(rw)
+        if args.check_tables and is_tex:
+            tw = table_row_warnings(raw, records)
+            if tw:
+                print(f"{doc}: {len(tw)} table/hygiene warning(s)")
+                for msg in tw:
+                    print(f"  {msg}")
+                bad += len(tw)
     return 1 if bad else 0
 
 

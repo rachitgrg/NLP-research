@@ -115,24 +115,49 @@ def fig_16(eval_csv: Path, head_csv: Path | None):
     return fig
 
 
-def fig_17(eval_csv: Path, min_n: int = 30):
-    cls = {}
-    for r in read_csv(eval_csv):
-        if r["set"] == "nyu_test_outline_49" and r["group_type"] == "class" and r["method"] in ("B2_prior_best", "ours_plain_prior"):
-            cls.setdefault(r["group"], {})[r["method"]] = r
-    items = sorted(((c, v) for c, v in cls.items() if len(v) == 2 and int(v["ours_plain_prior"]["n"]) >= min_n),
-                   key=lambda kv: int(kv[1]["ours_plain_prior"]["n"]))
-    fig, ax = plt.subplots(figsize=(6.4, 0.28 * len(items) + 1.2))
+def _nyu_to_edge49_map() -> dict[str, str]:
+    for rel in ("data/nyu_edge/v1/nyu_to_edge49.csv", "data/nyu_edge/nyu_to_edge49.csv"):
+        p = ROOT / rel
+        if p.is_file():
+            with open(p, newline="", encoding="utf-8") as f:
+                lines = [ln for ln in f if ln.strip() and not ln.lstrip().startswith("#")]
+            return {r["nyu_name"]: r["edge_class"] for r in csv.DictReader(lines) if r.get("edge_class")}
+    return {}
+
+
+def fig_17(eval_csv: Path, head_csv: Path | None = None, min_n: int = 30):
+    src = read_csv(head_csv) if head_csv is not None else read_csv(eval_csv)
+    mapping = _nyu_to_edge49_map()
+    want = [("B2_prior_best", "B2 pinhole prior"), ("ours_plain_prior", "M5 + guard")]
+    if any(r["method"] == "ours_feat_prior" for r in src):
+        want.append(("ours_feat_prior", "EXP-20 r4a + guard"))
+    acc: dict[str, dict[str, list[float]]] = {}
+    for r in src:
+        if r["set"] == "nyu_test_outline_49" and r["group_type"] == "class" and r["method"] in dict(want):
+            cname = mapping.get(r["group"], r["group"])
+            if cname == "refridgerator":
+                cname = "refrigerator"
+            slot = acc.setdefault(cname, {}).setdefault(r["method"], [0.0, 0.0])
+            n_i = float(r["n"])
+            slot[0] += n_i
+            slot[1] += n_i * float(r["mae_m"])
+    req = [m for m, _ in want]
+    items = sorted(((c, v) for c, v in acc.items() if all(m in v for m in req) and int(round(v[req[0]][0])) >= min_n),
+                   key=lambda kv: kv[1][req[0]][0])
+    fig, ax = plt.subplots(figsize=(6.8, 0.34 * len(items) + 1.4))
     ys = range(len(items))
-    for i, (m, label) in enumerate((("B2_prior_best", "B2 pinhole prior"), ("ours_plain_prior", "ours (M5) + guard"))):
-        ax.barh([y + (i - 0.5) * 0.38 for y in ys], [float(v[m]["mae_m"]) for _, v in items], height=0.36,
-                color=SERIES[i], label=label, edgecolor=SURFACE, linewidth=1)
-    ax.set_yticks(list(ys), [f"{c} (n={v['ours_plain_prior']['n']})" for c, v in items], fontsize=7)
+    bar_h = 0.25 if len(want) == 3 else 0.36
+    offsets = [-bar_h, 0.0, bar_h] if len(want) == 3 else [-bar_h * 0.5, bar_h * 0.5]
+    for i, ((m, label), off) in enumerate(zip(want, offsets)):
+        vals = [v[m][1] / max(1.0, v[m][0]) for _, v in items]
+        ax.barh([y + off for y in ys], vals, height=bar_h * 0.92,
+                color=SERIES[i], label=label, edgecolor=SURFACE, linewidth=0.8)
+    ax.set_yticks(list(ys), [f"{c} (n={int(round(v[req[0]][0]))})" for c, v in items], fontsize=7)
     style(ax, "", "MAE (m)")
     ax.grid(axis="x", color=GRID, linewidth=0.6)
     ax.grid(axis="y", visible=False)
     ax.legend(fontsize=7, frameon=False, loc="lower right")
-    ax.set_title(f"Per-class distance error, NYU test (NYU class names, n ≥ {min_n})", fontsize=10, color=INK, loc="left")
+    ax.set_title(f"Per-class distance error, NYU test (canonical edge49 classes, n ≥ {min_n})", fontsize=10, color=INK, loc="left")
     return fig
 
 
@@ -140,8 +165,11 @@ def fig_18(chip_csv: Path, extra_chip_csvs: list[Path] = ()):
     rows = list(read_csv(chip_csv))
     for p in extra_chip_csvs:
         rows += read_csv(p)
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
-    for ax, (key, title) in zip(axes, [("map50_95", "mAP50-95, val2017-49"), ("nyu_le2m", "NYU ≤ 2 m detection @0.25")]):
+    fig, axes = plt.subplots(1, 3, figsize=(10.6, 3.2))
+    panels = [("map50_95", "mAP50-95, val2017-49"),
+              ("nyu_le2m", "NYU ≤ 2 m detection @0.25"),
+              ("owncheck_frames", "OwnCheck frames @0.25")]
+    for ax, (key, title) in zip(axes, panels):
         xs = range(len(rows))
         for i, (var, label) in enumerate((("onnx_fp32", "fp32"), ("tflite_int8", "int8 (board path)"))):
             vals = [float(r[f"{key}_{var}"]) for r in rows]
@@ -152,9 +180,10 @@ def fig_18(chip_csv: Path, extra_chip_csvs: list[Path] = ()):
         ax.set_xticks(list(xs), [r["model"] for r in rows])
         style(ax)
         ax.set_title(title, fontsize=9, color=INK, loc="left")
+    axes[0].set_ylim(0, 0.305)
     axes[0].legend(fontsize=7, frameon=False, loc="upper left")
-    fig.suptitle("int8 on the Grove Vision AI V2 path (EXP-16; Vela estimates, no board run)", fontsize=10, color=INK,
-                 x=0.01, ha="left")
+    fig.suptitle("int8 vs fp32 on Grove Vision AI V2 path (EXP-16 / EXP-19; Vela estimates, no board run)", fontsize=10,
+                 color=INK, x=0.01, ha="left")
     fig.tight_layout()
     return fig
 
@@ -174,14 +203,19 @@ def fig_19(pilot_json: Path):
 
 
 def fig_20():
-    fig, ax = plt.subplots(figsize=(9, 4.2))
+    fig, ax = plt.subplots(figsize=(9.4, 4.6))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 50)
+    ax.set_ylim(0, 52)
     ax.axis("off")
 
-    def box(x, y, w, h, title, sub="", color=SERIES[0]):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2", facecolor=SURFACE,
-                                    edgecolor=color, linewidth=1.6))
+    fills = {"host": "#eef5fc", "sim": "#ecf9f3", "unbuilt": "#f3f2ef"}
+    edges = {"host": SERIES[0], "sim": SERIES[2], "unbuilt": INK2}
+    lstyles = {"host": "-", "sim": "--", "unbuilt": ":"}
+
+    def box(x, y, w, h, title, sub="", status="host"):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.4,rounding_size=1.2",
+                                    facecolor=fills[status], edgecolor=edges[status],
+                                    linestyle=lstyles[status], linewidth=1.6))
         ax.text(x + w / 2, y + h / 2 + (1.6 if sub else 0), title, ha="center", va="center", fontsize=8, color=INK)
         if sub:
             ax.text(x + w / 2, y + h / 2 - 2.2, sub, ha="center", va="center", fontsize=6.5, color=INK2)
@@ -189,27 +223,38 @@ def fig_20():
     def arrow(x1, y1, x2, y2):
         ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=9, color=INK2, linewidth=1))
 
-    ax.add_patch(FancyBboxPatch((14, 4), 58, 42, boxstyle="round,pad=0.4,rounding_size=2", facecolor="#f4f3f0",
-                                edgecolor=GRID, linewidth=1))
-    ax.text(15.5, 43.5, "Grove Vision AI V2 (HX6538: Cortex-M55 + Ethos-U55 NPU)", fontsize=8, color=INK2)
-    box(0.5, 24, 12, 8, "Camera", "QVGA→256×320")
-    box(17, 24, 15, 8, "Detector, int8", "NPU (Vela)")
-    box(36, 31, 14, 7, "Decode + NMS", "M55 CPU", SERIES[1])
-    box(36, 17, 14, 7, "Box pooling", "neck maps, M55", SERIES[1])
-    box(54, 24, 15, 8, "Distance head", "int8, NPU + guard", SERIES[2])
-    box(54, 8, 15, 8, "Guidance event", "< 100 B, UART", SERIES[3])
-    box(77, 24, 21, 8, "Speaker board", "pre-rendered clips")
-    box(77, 38, 21, 8, "Voice request", "laptop / phone (not on chip)", INK2)
+    ax.add_patch(FancyBboxPatch((14, 7), 58, 38, boxstyle="round,pad=0.4,rounding_size=2", facecolor="#faf9f7",
+                                edgecolor=GRID, linewidth=1.1, linestyle=":"))
+    ax.text(15.5, 42.5, "Target MCU Envelope: Grove Vision AI V2 (HX6538; no physical silicon run yet)",
+            fontsize=7.8, color=INK2)
+    box(0.5, 24, 12, 8, "Webcam (PC)", "640x480 host", "host")
+    box(17, 24, 15, 8, "Detector, int8", "NPU (Vela/LiteRT)", "sim")
+    box(36, 31, 14, 7, "Decode + NMS", "M55 (C unbuilt)", "unbuilt")
+    box(36, 17, 14, 7, "Box pooling", "neck 120 KiB, M55", "unbuilt")
+    box(54, 24, 15, 8, "Distance head", "NPU + prior guard", "sim")
+    box(54, 10, 15, 8, "Guidance UART", "< 100 B (unbuilt)", "unbuilt")
+    box(77, 24, 21, 8, "Audio clips (PC)", "16 kHz EN+HI WAV", "host")
+    box(77, 36, 21, 8, "Voice request (PC)", "Whisper + spaCy", "host")
     arrow(12.5, 28, 17, 28)
     arrow(32, 29, 36, 34)
     arrow(32, 27, 36, 21)
     arrow(50, 34, 54, 29)
     arrow(50, 20, 54, 27)
-    arrow(61.5, 24, 61.5, 16)
-    arrow(69, 12, 77, 26)
-    arrow(77, 42, 69.5, 38)
-    ax.text(73.5, 41.5, "target", fontsize=6.5, color=INK2, ha="center")
-    ax.set_title("TinyReach on-device pipeline (planned board; laptop build measured, board not yet run)",
+    arrow(61.5, 24, 61.5, 18)
+    arrow(69, 14, 77, 26)
+    arrow(77, 40, 69.5, 36)
+    ax.text(73.5, 40.5, "target", fontsize=6.5, color=INK2, ha="center")
+
+    # Status legend along bottom
+    for idx, (st, lbl) in enumerate((("host", "Implemented host PC"),
+                                     ("sim", "Vela 5.2.0 / LiteRT int8 emulated"),
+                                     ("unbuilt", "Unbuilt HX6538 MCU firmware"))):
+        lx = 1.5 + idx * 32.5
+        ax.add_patch(FancyBboxPatch((lx, 1.0), 3.6, 2.4, boxstyle="round,pad=0.1,rounding_size=0.4",
+                                    facecolor=fills[st], edgecolor=edges[st], linestyle=lstyles[st], linewidth=1.4))
+        ax.text(lx + 4.8, 2.2, lbl, va="center", ha="left", fontsize=7.2, color=INK)
+
+    ax.set_title("TinyReach Phase-2 pipeline & implementation boundary (PC vs simulated NPU vs unbuilt MCU)",
                  fontsize=10, color=INK, loc="left")
     return fig
 
@@ -233,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     pilot = latest(d["pilot"], "pilot_analysis_*.json")
     jobs = [("fig_15_detector_size_accuracy.png", (det and prof) and (lambda: fig_15(det, prof, r4a_det, r4a_prof))),
             ("fig_16_distance_error_per_band.png", ev and (lambda: fig_16(ev, head))),
-            ("fig_17_distance_error_per_class.png", ev and (lambda: fig_17(ev))),
+            ("fig_17_distance_error_per_class.png", (head or ev) and (lambda: fig_17(ev, head))),
             ("fig_18_int8_accuracy.png", chip and (lambda: fig_18(chip, [r4a_chip] if r4a_chip else []))),
             ("fig_19_pilot_paired.png", pilot and (lambda: fig_19(pilot))),
             ("fig_20_phase2_architecture.png", lambda: fig_20())]

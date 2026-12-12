@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -104,6 +105,19 @@ class FeatureDistance(_Base):
 
         self.run = Path(run_dir)
         self.model, self.cfg = load_feature_head(self.run)
+        det_meta = self.cfg.get("detector") or {}
+        det_sha = det_meta.get("sha256")
+        weights_p = Path(detector_weights)
+        if det_sha and weights_p.is_file():
+            h = hashlib.sha256()
+            with weights_p.open("rb") as f:
+                for chunk in iter(lambda: f.read(1 << 20), b""):
+                    h.update(chunk)
+            if h.hexdigest() != det_sha:
+                raise SystemExit(
+                    f"feature head {self.run.name} was trained on {det_meta.get('path', 'another detector')}, "
+                    f"not {weights_p.name}"
+                )
         self.features = DetectorFeatures(detector_weights, device=device)
         if self.features.dim != self.cfg["n_feat"]:
             raise SystemExit(f"feature head expects {self.cfg['n_feat']} detector features, "

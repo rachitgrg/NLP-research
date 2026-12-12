@@ -1,6 +1,13 @@
 # Research log
 
-Newest first. Each entry: what happened, why, links. Entries before 2026-10-21 were reconstructed from git history and file dates. Old paths (`module-1/`, `module-2/`, `module-3/`) are mapped to new ones in `README.md`. Historical entries below retain their original pre-cleanup paths; on 2026-12-10, Phase-1/deferred experiments, `paper_notes/`, `draft_v1/`, and `research_audit/` were moved to `research/archive/`.
+New newest first. Each entry: what happened, why, links. Entries before 2026-10-21 were reconstructed from git history and file dates. Old paths (`module-1/`, `module-2/`, `module-3/`) are mapped to new ones in `README.md`. Historical entries below retain their original pre-cleanup paths; on 2026-12-10, Phase-1/deferred experiments, `paper_notes/`, `draft_v1/`, and `research_audit/` were moved to `research/archive/`.
+
+---
+
+## 2026-12-12 — Non-GPU post-review cleanup (`M5_cap63`, guard threshold ablation, ASR logging, doc/table sync)
+- **CPU rigor & guard sensitivity (`rigor_checks.py`, `detect_nyu.py`):** Generated $256\times 320$ `r4a` `tflite_int8` NYU detections (`r4a_tflite_int8_test_2026-12-12_001441.csv`, 1,947 detections / 881 matched) and ran `rigor_verification_2026-12-12_001856.{json,md}` adding `M5_cap63` (5,230 params: `0.556–0.563 m` NYU-49, `0.516–0.539 m` $n=881$, `0.473–0.560 m` OwnCheck), deterministic `Med. AE` and `Bucket` accuracy across Table IV, and a `0.72 / 0.75 / 0.80 m` guard threshold ablation (`prior` vs `blend`).
+- **Runtime ASR timer & headless `tflite_int8` check:** Fixed `edge_assistant.py` to propagate `StageTimer` into `_get_target_from_speech` (`asr_load_s`, `record_s`, `asr_s`), added SHA-256 detector matching in `FeatureDistance.__init__` and `latest_feature_run()` (`RV-04`), added unit tests in `test_edge_runtime.py` & `test_rigor_checks.py`, and verified a headless `r4a (tflite_int8)` + `EXP-20 (tflite_int8)` `--strict-edge` dry-run on an `OwnCheck` bottle frame (`0.121 s` arrival, `63 B` event).
+- **Paper, tables & docs:** Updated `research/paper/main.tex` (Table IV `cap. M5` + `Med. AE`/`Bucket`, guard ablation note, `fig_16` caption, `himax_vela.ini`/Vela default wording, `EXP-17` `--no-obstacles` clarification), `references.bib` (`jocher2023ultralytics` version, `xie2024emerging` `Billah` before `Lee` + `ACM`, `marquezcarpintero2026aiden` DOI), `table_14_chip_fit_exp16.md` (`OwnCheck fp32/int8` columns), `table_15_sessions_exp17.md` (`S03` `no audio` note), `KNOWN_LIMITATIONS.md`, `research/README.md`, `INDEX.md`, `MANIFEST.md`, and `review.md`.
 
 ---
 

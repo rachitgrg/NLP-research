@@ -348,6 +348,22 @@ def probe_neck_class_encoding(nyu: dict, cache_nyu: dict[str, np.ndarray]) -> di
             "test_top1_acc": top1, "test_top5_acc": top5, "majority_class_baseline": majority}
 
 
+def guard_threshold_ablation(rows: dict, raw_m5: np.ndarray, raw_exp20: np.ndarray,
+                             thresholds: tuple[float, ...] = (0.72, 0.75, 0.80),
+                             low_m: float = 0.45) -> list[dict]:
+    """Compare close-range guard cutoffs and prior vs blend modes on cached raw predictions."""
+    _, prior = R.features(rows)
+    true = rows["distance"]
+    out = []
+    for name, raw in (("M5", raw_m5), ("EXP20_r4a_s0", raw_exp20)):
+        for mode in ("prior", "blend"):
+            for thr in thresholds:
+                pred = apply_guard(prior, raw, mode, guard_m=thr, low_m=low_m)
+                met = distance_metrics(pred, true)
+                out.append({"model": name, "mode": mode, "guard_m": thr, "low_m": low_m, **met})
+    return out
+
+
 def m55_postprocess_estimate() -> dict:
     """Exact op & byte accounting for Cortex-M55 off-NPU tasks (letterbox, decode, NMS, pooling, MLP prep)."""
     # 1. Letterbox 640x480 -> 256x320 (r = min(256/480, 320/640) = 0.50 -> 320x240)
@@ -558,6 +574,7 @@ def main(argv: list[str] | None = None) -> int:
             "Ridge17_prior": apply_guard(prior, predict_ridge(ridge, rows), "prior"),
             "Ridge17_none": predict_ridge(ridge, rows),
             "M5_saved_prior": apply_guard(prior, plain_m5.predict(feats, prior), "prior"),
+            "M5_saved_blend": apply_guard(prior, plain_m5.predict(feats, prior), "blend"),
             "M5_saved_none": plain_m5.predict(feats, prior),
         }
         for s, (m, _) in enumerate(direct_3s):
@@ -600,7 +617,7 @@ def main(argv: list[str] | None = None) -> int:
             err = p - true
             pt_i, lo_i, hi_i = bootstrap_mae_ci(err, None)
             met = distance_metrics(p, true)
-            rec = {"n": met["n"], "mae_m": pt_i, "ci95_inst": [lo_i, hi_i],
+            rec = {"n": met["n"], "mae_m": pt_i, "median_ae_m": met["median_ae_m"], "ci95_inst": [lo_i, hi_i],
                    "absrel": met["absrel"], "delta_1_25": met["delta_1_25"], "bucket_acc": met["bucket_acc"],
                    "reach_precision": met["reach_precision"], "reach_recall": met["reach_recall"],
                    "reach_f1": met["reach_f1"]}
@@ -622,6 +639,30 @@ def main(argv: list[str] | None = None) -> int:
         "owncheck_28": eval_set_ci(own, xown_r4a, None, None, area_rule_49),
         "owncheck_no30_24": eval_set_ci(own_no30, xno30_r4a, None, None, area_rule_49),
         "owncheck_frames_558": eval_set_ci(own_fr, xfr_r4a, None, pl_id_fr, area_rule_49),
+    }
+
+    # Guard threshold ablation (0.72 vs 0.75 vs 0.80 m; prior vs blend)
+    guard_ablation = {
+        "nyu_test_all_10308": guard_threshold_ablation(
+            test_all,
+            plain_m5.predict(R.features(test_all)[0], R.features(test_all)[1]),
+            plain_m5.predict(R.features(test_all)[0], R.features(test_all)[1]),
+        )[:6],
+        "nyu_test_49_edge49_2740": guard_threshold_ablation(
+            test_49_e49,
+            plain_m5.predict(R.features(test_49_e49)[0], R.features(test_49_e49)[1]),
+            r4a_heads[0].predict(x49_e49_r4a, R.features(test_49_e49)[1]),
+        ),
+        "owncheck_28": guard_threshold_ablation(
+            own,
+            plain_m5.predict(R.features(own)[0], R.features(own)[1]),
+            r4a_heads[0].predict(xown_r4a, R.features(own)[1]),
+        ),
+        "owncheck_frames_558": guard_threshold_ablation(
+            own_fr,
+            plain_m5.predict(R.features(own_fr)[0], R.features(own_fr)[1]),
+            r4a_heads[0].predict(xfr_r4a, R.features(own_fr)[1]),
+        ),
     }
 
     # LOCO for EXP-20 r4a (with known & blind-prior controls)
@@ -647,6 +688,7 @@ def main(argv: list[str] | None = None) -> int:
             "DirectMLP_feat_best_val_l1_log": min(h["val_l1_log"] for h in direct_feat_3s[0][1]),
         },
         "ci_and_baselines": ci_results,
+        "guard_ablation": guard_ablation,
         "loco_exp20_r4a": loco_r4a,
         "neck_class_probe": probe,
         "m55_postprocess_estimate": m55,
@@ -672,7 +714,8 @@ def main(argv: list[str] | None = None) -> int:
         "B0_area", "B2_prior", "Ridge17_prior",
         "DirectMLP_s0_prior", "DirectMLP_s1_prior", "DirectMLP_s2_prior",
         "DirectMLP_feat_s0_prior", "DirectMLP_feat_s1_prior", "DirectMLP_feat_s2_prior",
-        "M5_saved_none", "M5_saved_prior",
+        "M5_saved_none", "M5_saved_prior", "M5_saved_blend",
+        "M5_cap63_s0_prior", "M5_cap63_s1_prior", "M5_cap63_s2_prior",
         "M5_no_conf_s0_prior", "M5_no_conf_s1_prior", "M5_no_conf_s2_prior",
         "EXP20_r4a_s0_prior", "EXP20_r4a_s1_prior", "EXP20_r4a_s2_prior",
         "EXP20_no_conf_s0_prior", "EXP20_no_conf_s1_prior", "EXP20_no_conf_s2_prior",
@@ -681,8 +724,8 @@ def main(argv: list[str] | None = None) -> int:
     for sname in ("nyu_test_all_10308", "nyu_test_49_nyu_2740", "nyu_test_49_edge49_2740",
                   det_key, "owncheck_28", "owncheck_frames_558"):
         lines.append(f"\n### {sname}")
-        lines.append("| Method | MAE (m) | 95% CI | Diff vs M5+g [95% CI] | AbsRel | δ<1.25 | Reach P/R/F1 |")
-        lines.append("|---|---|---|---|---|---|---|")
+        lines.append("| Method | MAE (m) | Med. AE (m) | 95% CI | Diff vs M5+g [95% CI] | AbsRel | δ<1.25 | Bucket | Reach P/R/F1 |")
+        lines.append("|---|---|---|---|---|---|---|---|---|")
         for m in methods_summary:
             r = ci_results[sname].get(m)
             if not r:
@@ -692,7 +735,9 @@ def main(argv: list[str] | None = None) -> int:
             dstr = f"{d[0]:+.3f} [{d[1]:+.3f}, {d[2]:+.3f}]" if d else "ref"
             rp, rr, rf = (f"{r[k]:.3f}" if r.get(k) is not None else "—"
                           for k in ("reach_precision", "reach_recall", "reach_f1"))
-            lines.append(f"| {m} | {r['mae_m']:.3f} | [{ci[0]:.3f}, {ci[1]:.3f}] | {dstr} | {r['absrel']:.3f} | {r['delta_1_25']:.3f} | {rp}/{rr}/{rf} |")
+            med = f"{r['median_ae_m']:.3f}" if r.get("median_ae_m") is not None else "—"
+            bkt = f"{r['bucket_acc']:.3f}" if r.get("bucket_acc") is not None else "—"
+            lines.append(f"| {m} | {r['mae_m']:.3f} | {med} | [{ci[0]:.3f}, {ci[1]:.3f}] | {dstr} | {r['absrel']:.3f} | {r['delta_1_25']:.3f} | {bkt} | {rp}/{rr}/{rf} |")
 
     by_cls = {}
     for r in loco_r4a:
@@ -730,7 +775,18 @@ def main(argv: list[str] | None = None) -> int:
         f"= {audits['detector_int8_nyu']['yolo26n_int8_nyu_le2m']['rate']:.3f} (two-proportion p={audits['detector_int8_nyu']['le2m_two_prop_p']:.3f}).",
         f"- Speech prompts cover **{audits['prompt_coverage']['n_covered_edge_classes']}/{audits['prompt_coverage']['total_edge_classes']}** "
         f"closed-set EDGE_CLASSES ({', '.join(audits['prompt_coverage']['covered_edge_classes'])}).",
+        "",
+        "## 7. Guard Threshold Sensitivity (`0.72` vs `0.75` vs `0.80` m, `prior` vs `blend`)",
     ]
+    for sname, rows_g in guard_ablation.items():
+        lines.append(f"\n### {sname}")
+        lines.append("| Model | Mode | Guard (m) | MAE (m) | Med. AE (m) | AbsRel | δ<1.25 | Bucket | Reach P/R/F1 |")
+        lines.append("|---|---|---:|---:|---:|---:|---:|---:|---|")
+        for g in rows_g:
+            rp, rr, rf = (f"{g[k]:.3f}" if g.get(k) is not None else "—"
+                          for k in ("reach_precision", "reach_recall", "reach_f1"))
+            lines.append(f"| {g['model']} | {g['mode']} | {g['guard_m']:.2f} | {g['mae_m']:.3f} | {g['median_ae_m']:.3f} | "
+                         f"{g['absrel']:.3f} | {g['delta_1_25']:.3f} | {g['bucket_acc']:.3f} | {rp}/{rr}/{rf} |")
     md_p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {json_p}")
     print(f"wrote {md_p}")

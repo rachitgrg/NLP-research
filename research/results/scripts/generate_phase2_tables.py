@@ -180,7 +180,8 @@ def table_14(chip_csv: Path, dist_int8: Path | None, extra_chip_csvs: list[Path]
         chip_rows += read_csv(p)
     rows = [[r["model"], f"{int(r['params']):,}", r["npu_ops"] + " / " + r["cpu_ops"], f(r["sram_kib"], 0), f(r["flash_kib"], 0),
              f(r["vela_ms"], 1), f(r["map50_95_onnx_fp32"]), f(r["map50_95_tflite_int8"]), f(r["nyu_le2m_onnx_fp32"]),
-             f(r["nyu_le2m_tflite_int8"])] for r in chip_rows]
+             f(r["nyu_le2m_tflite_int8"]), f(r.get("owncheck_frames_onnx_fp32")),
+             f(r.get("owncheck_frames_tflite_int8"))] for r in chip_rows]
     srcs = ", ".join(f"`{p.name}`" for p in (chip_csv, *extra_chip_csvs))
     notes = [f"Sources: {srcs} (EXP-16 / EXP-19). Vela 5.2.0, ethos-u55-64, Himax config; latency = Vela estimate, NPU only, no board run."]
     if dist_int8 is not None:
@@ -191,11 +192,11 @@ def table_14(chip_csv: Path, dist_int8: Path | None, extra_chip_csvs: list[Path]
     for label, p in extra_dist_int8s:
         fh = json.loads(p.read_text(encoding="utf-8")).get("feature_head_results", {})
         if fh:
-            notes.append(f"{label} MAE fp32 → int8: " + "; ".join(
+            notes.append(f"{label} head-only (cached fp32 neck) MAE fp32 → int8: " + "; ".join(
                 f"{k} {v['pytorch_fp32']['mae_m']:.3f} → {v['tflite_int8']['mae_m']:.3f} m" for k, v in fh.items())
-                + f" (`{p.name}`).")
+                + f" (`{p.name}`; see `2026-12-11_post_review_rigor/c1_summary_2026-12-11.md` for true e2e int8 neck→head: 0.446 / 0.489 m, mix+noise 0.438 / 0.473 m).")
     return md(["Model", "Params", "NPU / CPU ops", "SRAM KiB", "Flash KiB", "Vela ms", "mAP50-95 fp32", "mAP50-95 int8",
-               "NYU ≤ 2 m fp32", "NYU ≤ 2 m int8"], rows, notes)
+               "NYU ≤ 2 m fp32", "NYU ≤ 2 m int8", "OwnCheck fp32", "OwnCheck int8"], rows, notes)
 
 
 # ── tables 15–16: M9 ──────────────────────────────────────────
@@ -205,7 +206,8 @@ def table_15(sessions_json: Path) -> str:
              f(v["median_distance_at_arrival_m"], 2), f(v["max_distance_at_arrival_m"], 2)] for k, v in s.items()]
     return md(["Group", "Sessions", "Arrived", "Guidance OK", "Median first sighting s", "Median arrival s",
                "Median approx. distance at arrival m", "Max"], rows,
-              [f"Source: `{sessions_json.name}` (EXP-17); edge profile, network off, hand-approximated arrival distances (one attempt each)."])
+              [f"Source: `{sessions_json.name}` (EXP-17); edge profile, network off, `--no-obstacles`, hand-approximated arrival distances (one attempt each).",
+               "Note: `Guidance OK` reflects `observations.csv` (`12/12` arrived), but `S03` (`cellphone`) had no WAV clip (`no audio`, terminal-only target output; `11/12` full spoken-audio guidance)."])
 
 
 def table_16(pilot_json: Path) -> str:

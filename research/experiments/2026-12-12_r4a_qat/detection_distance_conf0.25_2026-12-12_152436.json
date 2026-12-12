@@ -1,0 +1,121 @@
+{
+  "script": "module3_edge/edge_bench/detection_distance.py",
+  "date": "2026-12-12T15:24:36",
+  "pico_weights": "",
+  "export_dir": "module3_edge\\edge_export\\out\\2026-12-12_r4a_qat_with_feat",
+  "conf": 0.25,
+  "near_m": 2.0,
+  "distance_model": "2026-11-10_000949_plain",
+  "distance_method": "plain MLP, close-range guard 'prior'",
+  "nyu": "NYU-Edge v1 test, 49-class instances, IoU >= 0.5 one-to-one",
+  "owncheck": "OwnCheck v1 object frames",
+  "common_matched_instances": 791,
+  "summary": {
+    "r4a_320": {
+      "nyu_rate_le_2m": 0.3804878048780488,
+      "nyu_rate_all": 0.31459854014598543,
+      "nyu_matched": 862,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.4663299663299663,
+      "owncheck_placements_found": 14,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "grove_r4a_onnx_fp32": {
+      "nyu_rate_le_2m": 0.3804878048780488,
+      "nyu_rate_all": 0.31459854014598543,
+      "nyu_matched": 862,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.4663299663299663,
+      "owncheck_placements_found": 14,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "grove_r4a_tflite_fp32": {
+      "nyu_rate_le_2m": 0.3804878048780488,
+      "nyu_rate_all": 0.31459854014598543,
+      "nyu_matched": 862,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.4663299663299663,
+      "owncheck_placements_found": 14,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    },
+    "grove_r4a_tflite_int8": {
+      "nyu_rate_le_2m": 0.3668292682926829,
+      "nyu_rate_all": 0.30802919708029197,
+      "nyu_matched": 844,
+      "nyu_instances_49": 2740,
+      "owncheck_frames_found": 0.45454545454545453,
+      "owncheck_placements_found": 13,
+      "owncheck_all_4_objects_found_le_2m": false,
+      "owncheck_missed_placements": [
+        "P13",
+        "P14",
+        "P15",
+        "P16",
+        "P18",
+        "P19",
+        "P20",
+        "P21",
+        "P22",
+        "P23",
+        "P24",
+        "P25",
+        "P26",
+        "P27",
+        "P28"
+      ]
+    }
+  },
+  "files": {
+    "detection_rate_nyu": "detection_rate_nyu_conf0.25_2026-12-12_152436.csv",
+    "detection_owncheck": "detection_owncheck_conf0.25_2026-12-12_152436.csv",
+    "detection_distance": "detection_distance_conf0.25_2026-12-12_152436.csv"
+  }
+}
