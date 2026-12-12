@@ -9,7 +9,7 @@ This document lists **all remaining GPU-dependent research and engineering work*
 
 All experiments runnable within a single-hour budget **without** transferring the `14.34 GB` full COCO training split (`yolo_coco2017train_edge49`, 96,662 images) have already been executed and logged in [research/experiments/2026-12-11_post_review_rigor/](research/experiments/2026-12-11_post_review_rigor/):
 
-- **`C1` True end-to-end `int8` detector -> distance head:** Evaluated `r4a --with-features` on `val2017-edge49` (`0.2504 -> 0.2410` mAP50-95), `NYU <= 2m` (`0.425 -> 0.408`), `OwnCheck` (`0.434 -> 0.386`), plus 3-seed `int8`-trained `EXP-20` and mixed `onnx_fp32 + tflite_int8` (`0.10` Gaussian jitter) `EXP-20` (`0.4384 m` NYU-49, `0.4726 m` OwnCheck `tflite_int8`).
+- **`C1` True end-to-end `int8` detector -> distance head:** Evaluated `r4a --with-features` on `val2017-edge49` (`0.2504 -> 0.2410` mAP50-95), `NYU <= 2m` (`0.425 -> 0.408`), `OwnCheck` (`0.434 -> 0.386`), plus 3-seed `int8`-trained `EXP-20` and 3-seed mixed `onnx_fp32/tflite_fp32 + tflite_int8` (`0.10` Gaussian jitter) `EXP-20` (`2026-12-12_base_r4a_mix3`: `0.4417 ± 0.0041 m` NYU-49 `tflite_int8`, `0.4922 ± 0.0255 m` OwnCheck `tflite_int8` vs `0.4356 ± 0.0292 m` `tflite_fp32`).
 - **`C3 / M4` Canonical `edge49` & `256x320` `int8` distance rigor checks:** Completed 3-seed `DirectMLP`, `DirectMLP+neck`, `16-feat (no_conf)` ablations, linear neck-feature class probe (`70.8%` top-1), and known/blind-prior `LOCO` (`16/16`).
 - **`C3` Monocular depth baselines:** Evaluated `Depth Anything V2 Metric Indoor Small/Base` and distilled/trained `MicroPyDNet` (216,604 params, `tflite_fp32`/`tflite_int8` + Arm Vela 5.2.0 compile: `64.20 ms`, `1,641.4 KiB` SRAM).
 - **`C3 / M3` Speech & noise sweeps:** Benchmarked `faster-whisper` (`small+hint`, `large-v3`, `large-v3+hint`), `vasista22/whisper-hindi-small`, and 3-fold LOSO CPU `whisper-tiny` keyword-SLU across `clean`, `15`, `10`, and `5 dB` SNR + speakers `S01..S03`.
@@ -33,7 +33,7 @@ All experiments runnable within a single-hour budget **without** transferring th
 - **Target metrics / done condition:** Eliminate `r4a` `OwnCheck` int8 regression (match/beat `fp32` `0.434` and stock int8 `0.475`) and bring end-to-end `EXP-20` int8 `OwnCheck` MAE back within `<= 0.01 m` of `fp32`.
 - **2026-12-12 Prototype Run (`r4a_qat_320_2026-12-12`, RTX 3050, 20 ep, `4.97 h`) — Mixed Results (`research/experiments/2026-12-12_r4a_qat/`):**
   - `OwnCheck` int8 recovered sharply (`0.386 -> 0.455`, `-1.1 pp` vs `fp32` `0.466`, `13/28` placements) and OwnCheck e2e `int8` MAE improved (`0.4892 -> 0.4655 m` vs `tflite_fp32` `0.4315 m`).
-  - However, clean `val2017-edge49` `mAP50-95` dropped (`0.2504/0.2410 -> 0.2218/0.2063`) and `NYU <= 2m` dropped (`0.425/0.408 -> 0.380/0.367`) because `attach_qat` hooked shared `nn.SiLU` instances (`3` instances across `126` Conv2d layers) with `AdamW lr0=5e-4`. **A1000 v2 fix:** use `--neck-only-act` (or hook `Conv` modules directly instead of shared `nn.SiLU`), lower `--lr0 1e-4`, keep camera augmentations, and retrain 3-seed `mix+noise` `EXP-20`.
+  - However, clean `val2017-edge49` `mAP50-95` dropped (`0.2504/0.2410 -> 0.2218/0.2063`) and `NYU <= 2m` dropped (`0.425/0.408 -> 0.380/0.367`) because `attach_qat` hooked shared `nn.SiLU` instances (`3` instances across `126` Conv2d layers) with `AdamW lr0=5e-4`. **A1000 v2 fix (code ready in `train_qat.py`):** fixed `attach_qat` to hook unique `Conv` blocks (`114` instances) + `--neck-only-act`, lowered default `--lr0 1e-4`, keep camera augmentations, and retrain 3-seed `mix+noise` `EXP-20`.
 - **Compute estimate:** `15-30` epochs at `320 px` (`batch=32-64`): **~3–6 hours** on `RTX A1000 8 GB`, **~1–2 hours** on `A100-40GB`.
 
 ---
@@ -83,10 +83,13 @@ All experiments runnable within a single-hour budget **without** transferring th
 
 ---
 
-### P5 (Optional) — Shared-Backbone Dense Depth vs. Pooled Neck-Head Co-Design
+### P5 (COMPLETED `2026-12-12`, RTX A1000) — Shared-Backbone Dense Depth vs. Pooled Neck-Head Co-Design
 **Addresses:** Exploring whether adding a tiny multi-scale dense depth decoder head directly onto `r4a`'s frozen backbone (`<= 20 ms`, shared encoder arena) can outperform `EXP-20`'s pooled `192-d` vector without `MicroPyDNet`'s standalone `1,641.4 KiB` SRAM penalty (`2,763.2 KiB` total).
 
-- **Compute estimate:** **~1–2 hours** on `RTX A1000 8 GB` using `Depth Anything V2 Small` pseudo-depth maps on NYU-Edge train (`depth_baselines.py` teacher cache pattern).
+- **Implemented & evaluated (`module3_edge/edge_bench/shared_depth_head.py`, `2026-12-12_p5_shared_depth`):**
+  - `SharedNeckDepthHead` (`44,641` params) distilled on `NYU-Edge v1` train boxes + `Depth Anything V2 Small` pseudo-depth maps (`0` test leakage).
+  - **Vela `5.2.0` (`int8`):** Head-only `17.44 ms`, `804.4 KiB` SRAM, `51.0 KiB` Flash (`36` NPU / `0` CPU ops); unified joint `r4a + SharedNeckDepth` graph compiles in **`1,121.84 KiB` SRAM (`0.00 KiB` extra SRAM over `r4a`)**, **`130.10 ms`** (`1,303` NPU / `0` CPU ops).
+  - **Accuracy (`SharedNeckDepth_tflite_int8` e2e):** `nyu_test_49_edge49` **`0.401 m`** (`0.397 m` center-50, $\delta<1.25 = 0.717/0.732$, beating `MicroPyDNet` `0.650 m`, `Depth Anything V2 Small` `0.583/0.567 m`, and `EXP-20` `~0.44 m`), but **`0.858 / 0.824 m`** (`0.000` Reach Recall) cross-camera on `OwnCheck` (`0.841 / 0.803 m` frames) vs. `EXP-20`'s `0.466–0.495 m` — confirming explicit pinhole/class-size priors remain essential for cross-camera generalization.
 
 ---
 

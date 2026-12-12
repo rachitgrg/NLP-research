@@ -4,6 +4,20 @@ New newest first. Each entry: what happened, why, links. Entries before 2026-10-
 
 ---
 
+## 2026-12-12 — P0 QAT prototype + v2 fix, 3-seed baseline `mix+noise` `EXP-20`, and P5 shared-backbone dense depth (`RTX A1000`)
+- **`P0` QAT prototype (`2026-12-12_r4a_qat`, RTX 3050, 20 ep, `17,902 s`) & v2 fix (`train_qat.py`):**
+  - Prototype recovered `OwnCheck` `int8` detection rate (`0.386 -> 0.455`, `-1.1 pp` vs `fp32` `0.466`, `13/28` placements) and improved `OwnCheck` e2e `int8` MAE (`0.4892 -> 0.4655 m`), but regressed `val2017-edge49` `mAP50-95` (`0.2410 -> 0.2063` `int8`) and `NYU <= 2 m` (`0.408 -> 0.367`) because `attach_qat` hooked `3` shared `nn.SiLU` instances across `126` `Conv2d` layers at `lr0=5e-4`.
+  - Fixed `module3_edge/edge_training/train_qat.py` (hook unique `ultralytics.nn.modules.Conv` blocks with `hooked_ids` deduplication, preserve `--neck-only-act`, lower default `--lr0` to `1e-4`; `test_train_qat.py` `4/4` passed) and fixed `module3_edge/edge_export/export_models.py` `file_info()` relative-path resolution (`test_grove_export.py` `10/10` passed).
+- **3-seed baseline `r4a` `mix+noise` `EXP-20` (`2026-12-12_base_r4a_mix3`, RTX A1000, `feature_noise=0.10`, seeds `0, 1, 2`):**
+  - `nyu_test_outline_49` (`n = 2,740`): `pytorch_fp32` **`0.4384 +/- 0.0035 m`**, `tflite_fp32` **`0.4299 +/- 0.0047 m`**, e2e `tflite_int8` **`0.4417 +/- 0.0041 m`** (`0.4378, 0.4412, 0.4460 m`).
+  - `owncheck` (`n = 28`): `pytorch_fp32` **`0.4830 +/- 0.0282 m`**, `tflite_fp32` **`0.4356 +/- 0.0292 m`**, e2e `tflite_int8` **`0.4922 +/- 0.0255 m`** (`0.4656, 0.5163, 0.4948 m`, `+0.0566 m` mean cross-camera `int8` gap — confirming `P0` v2 QAT on `r4a` remains necessary).
+- **`P5` shared-backbone dense depth (`module3_edge/edge_bench/shared_depth_head.py`, `2026-12-12_p5_shared_depth`, RTX A1000):**
+  - Added a `44,641`-param `SharedNeckDepthHead` onto frozen `r4a` `feat_p3` (`64x32x40`) + `feat_p4` (`128x16x20`) -> `128x160` metric depth, distilled on `NYU-Edge` train boxes + `Depth Anything V2 Small` train pseudo-depth (`0` test leakage).
+  - **Vela `5.2.0` (`int8`):** head-only **`17.44 ms`**, `804.4 KiB` SRAM, `51.0 KiB` Flash (`36` NPU / `0` CPU ops); unified joint `r4a + SharedNeckDepth` graph **`1,121.84 KiB` SRAM** (`0.00 KiB` extra SRAM over `r4a` alone, vs `2,763.2 KiB` with `MicroPyDNet`), **`130.10 ms`** (`1,303` NPU / `0` CPU ops).
+  - **Accuracy (`SharedNeckDepth_tflite_int8`, e2e `r4a` `int8` neck -> `int8` depth head):** `nyu_test_49_edge49` (`n = 2,740`) **`0.401 m`** `[0.380, 0.422]` full-box / **`0.397 m`** `[0.376, 0.418]` center-50 (`AbsRel 0.194 / 0.186`, `delta<1.25 = 0.717 / 0.732`, beating `MicroPyDNet` `0.650 m` by `-38.3%`, `Depth Anything V2 Small` `0.583 / 0.567 m`, and `EXP-20` `~0.44 m`); `OwnCheck` (`n = 28` / `558`) **`0.858 / 0.824 m`** (`0.841 / 0.803 m` frames, `Reach Recall = 0.000` — better than `MicroPyDNet` `1.666 m`, but loses cross-camera to `EXP-20`'s pinhole/class-size priors).
+
+---
+
 ## 2026-12-12 — Non-GPU post-review cleanup (`M5_cap63`, guard threshold ablation, ASR logging, doc/table sync)
 - **CPU rigor & guard sensitivity (`rigor_checks.py`, `detect_nyu.py`):** Generated $256\times 320$ `r4a` `tflite_int8` NYU detections (`r4a_tflite_int8_test_2026-12-12_001441.csv`, 1,947 detections / 881 matched) and ran `rigor_verification_2026-12-12_001856.{json,md}` adding `M5_cap63` (5,230 params: `0.556–0.563 m` NYU-49, `0.516–0.539 m` $n=881$, `0.473–0.560 m` OwnCheck), deterministic `Med. AE` and `Bucket` accuracy across Table IV, and a `0.72 / 0.75 / 0.80 m` guard threshold ablation (`prior` vs `blend`).
 - **Runtime ASR timer & headless `tflite_int8` check:** Fixed `edge_assistant.py` to propagate `StageTimer` into `_get_target_from_speech` (`asr_load_s`, `record_s`, `asr_s`), added SHA-256 detector matching in `FeatureDistance.__init__` and `latest_feature_run()` (`RV-04`), added unit tests in `test_edge_runtime.py` & `test_rigor_checks.py`, and verified a headless `r4a (tflite_int8)` + `EXP-20 (tflite_int8)` `--strict-edge` dry-run on an `OwnCheck` bottle frame (`0.121 s` arrival, `63 B` event).
