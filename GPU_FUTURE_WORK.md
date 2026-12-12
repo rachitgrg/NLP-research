@@ -89,7 +89,7 @@ All experiments runnable within a single-hour budget **without** transferring th
 - **Implemented & evaluated (`module3_edge/edge_bench/shared_depth_head.py`, `2026-12-12_p5_shared_depth`):**
   - `SharedNeckDepthHead` (`44,641` params) distilled on `NYU-Edge v1` train boxes + `Depth Anything V2 Small` pseudo-depth maps (`0` test leakage).
   - **Vela `5.2.0` (`int8`):** Head-only `17.44 ms`, `804.4 KiB` SRAM, `51.0 KiB` Flash (`36` NPU / `0` CPU ops); unified joint `r4a + SharedNeckDepth` graph compiles in **`1,121.84 KiB` SRAM (`0.00 KiB` extra SRAM over `r4a`)**, **`130.10 ms`** (`1,303` NPU / `0` CPU ops).
-  - **Accuracy (`SharedNeckDepth_tflite_int8` e2e):** `nyu_test_49_edge49` **`0.401 m`** (`0.397 m` center-50, $\delta<1.25 = 0.717/0.732$, beating `MicroPyDNet` `0.650 m`, `Depth Anything V2 Small` `0.583/0.567 m`, and `EXP-20` `~0.44 m`), but **`0.858 / 0.824 m`** (`0.000` Reach Recall) cross-camera on `OwnCheck` (`0.841 / 0.803 m` frames) vs. `EXP-20`'s `0.466–0.495 m` — confirming explicit pinhole/class-size priors remain essential for cross-camera generalization.
+  - **Accuracy (`SharedNeckDepth_tflite_int8` e2e, 3 seeds):** `nyu_test_49_edge49` **`0.396 ± 0.009 m`** full / **`0.393 ± 0.005 m`** center-50 (beating `MicroPyDNet` `0.650 m`, `Depth Anything V2 Small` `0.567 m`, and `EXP-20` `0.442 m`), `nyu_test_r4a_det` (`n=881`) **`0.377 ± 0.016 m`** full / **`0.341 ± 0.011 m`** center-50, and **`0.827 ± 0.088 m`** full / **`0.776 ± 0.130 m`** center-50 (`0.000` Reach Recall) cross-camera on `OwnCheck` (`0.765 ± 0.135 m` frames) vs. `EXP-20`'s `0.466–0.495 m` — confirming explicit pinhole/class-size priors remain essential for cross-camera generalization.
 
 ---
 
