@@ -499,38 +499,35 @@ def cmd_export(args) -> int:
     sets, unique_imgs = _eval_sets(sizes, args.detect_csv)
     results: dict = {}
 
+    from edge_detectors.raw_export import ExportedDetector
+
+    def _to_layout(f_chw: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
+        if tuple(shape[1:]) == f_chw.shape:
+            return f_chw[None]
+        if tuple(shape[1:]) == (f_chw.shape[1], f_chw.shape[2], f_chw.shape[0]):
+            return f_chw.transpose(1, 2, 0)[None]
+        raise RuntimeError(f"unexpected head input shape {shape} for feature {f_chw.shape}")
+
     for variant in ("tflite_fp32", "tflite_int8"):
         det_path = resolve_manifest_path(MODULE_ROOT, dm["files"][variant]["path"])
-        det_it = Interpreter(model_path=str(det_path), num_threads=args.threads)
-        det_it.allocate_tensors()
-        det_inp = det_it.get_input_details()[0]
-        det_outs = det_it.get_output_details()
-        # Locate feat_p3 (32x40x64 NHWC) and feat_p4 (16x20x128 NHWC) by spatial shape
-        p3_det = next(o for o in det_outs if tuple(o["shape"][1:3]) == (32, 40) and int(o["shape"][3]) == channels[0])
-        p4_det = next(o for o in det_outs if tuple(o["shape"][1:3]) == (16, 20) and int(o["shape"][3]) == channels[1])
-
+        det = ExportedDetector(det_path, names=dm["names"], hw=tuple(man["input_hw"]),
+                               strides=tuple(dm.get("strides", (8, 16, 32))), threads=args.threads)
         head_it = Interpreter(model_path=str(head_files["fp32" if variant == "tflite_fp32" else "int8"]), num_threads=args.threads)
         head_it.allocate_tensors()
-        head_inps = {tuple(d["shape"][1:]): d for d in head_it.get_input_details()}
-        p3_hin = head_inps[(32, 40, channels[0])]
-        p4_hin = head_inps[(16, 20, channels[1])]
+        inps = head_it.get_input_details()
+        p3_hin = next(d for d in inps if "p3" in d["name"] or channels[0] in tuple(d["shape"][1:]))
+        p4_hin = next(d for d in inps if d["index"] != p3_hin["index"])
         head_out = head_it.get_output_details()[0]
 
         maps, times = {}, []
         for idx, (key, path) in enumerate(unique_imgs.items(), 1):
             bgr = cv2.imread(str(path))
-            x = letterbox(bgr, GROVE_INPUT_HW)[None]
-            if det_inp["dtype"] in (np.int8, np.uint8):
-                x = quantize(x, *det_inp["quantization"], det_inp["dtype"])
+            x_nhwc = letterbox(bgr, GROVE_INPUT_HW)[None]
             t0 = time.perf_counter()
-            det_it.set_tensor(det_inp["index"], x)
-            det_it.invoke()
-            f3 = det_it.get_tensor(p3_det["index"])
-            f4 = det_it.get_tensor(p4_det["index"])
-            if p3_det["dtype"] in (np.int8, np.uint8):
-                f3 = dequantize(f3, *p3_det["quantization"])
-            if p4_det["dtype"] in (np.int8, np.uint8):
-                f4 = dequantize(f4, *p4_det["quantization"])
+            outs, nchw = det._run_outputs(x_nhwc)
+            fmaps = det._feature_maps(outs, nchw)
+            f3 = _to_layout(fmaps[det.strides[0]], tuple(int(v) for v in p3_hin["shape"]))
+            f4 = _to_layout(fmaps[det.strides[1]], tuple(int(v) for v in p4_hin["shape"]))
 
             h_in3 = quantize(f3, *p3_hin["quantization"], p3_hin["dtype"]) if p3_hin["dtype"] in (np.int8, np.uint8) else f3.astype(p3_hin["dtype"])
             h_in4 = quantize(f4, *p4_hin["quantization"], p4_hin["dtype"]) if p4_hin["dtype"] in (np.int8, np.uint8) else f4.astype(p4_hin["dtype"])
