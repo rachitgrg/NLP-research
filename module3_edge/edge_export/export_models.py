@@ -65,8 +65,9 @@ def sha256(p: Path) -> str:
 
 
 def file_info(p: Path) -> dict:
-    return {"path": str(p.relative_to(MODULE_ROOT)) if p.is_relative_to(MODULE_ROOT) else str(p),
-            "bytes": p.stat().st_size, "sha256": sha256(p)}
+    rp, root = p.resolve(), MODULE_ROOT.resolve()
+    rel = rp.relative_to(root).as_posix() if rp.is_relative_to(root) else str(rp)
+    return {"path": rel, "bytes": rp.stat().st_size, "sha256": sha256(rp)}
 
 
 def calibration_images(n: int = N_CALIB, seed: int = SEED) -> list[str]:
