@@ -38,6 +38,7 @@ Both `research/figures/*.png` and `research/paper/figures/*.png` hold the 300 dp
 |---|---|---|
 | `EXP-12` (`pico_r3`) | `experiments/2026-11-07_pico_a_training/` (`run3_2026-11-09/`, `run3_design_2026-11-09/`, `README.md`) | `COCO-Edge49` split (`96,662` train / `5,000` val2017 imgs) and `pico_r3` scratch model (`250` ep) in Tables II–III |
 | `EXP-13` (datasets) | `experiments/2026-11-07_nyu_edge_dataset/`, `2026-11-07_owncheck/`, `2026-11-09_distance_data_v1/` | `NYU-Edge v1` (`22,897` instances; `24`-class size table), `OwnCheck v1` (`28` obj + `5` empty placements) |
+| `P0` / `P5` / `EXP-17` replay (`2026-12-12/13`) | `experiments/2026-12-12_base_r4a_mix3/`, `2026-12-12_p5_shared_depth/`, `2026-12-12_r4a_qat/`, `2026-12-12_r4a_qat_v2/`, `2026-12-13_r4a_qat_v3/`, `2026-12-13_exp17_int8_replay/` | 3-seed baseline `mix+noise` `EXP-20`, 3-seed `P5` `SharedNeckDepthHead` (`130.1 ms` joint Vela), `P0` v1–v3 QAT (`r4a_qat_v2` / `r4a_qat_v3`), and automated `tflite_int8 --strict-edge` `EXP-17` replay (`S01`/`S02`) |
 
 Note on `main.tex:102`: `"10 sessions"` in the Introduction contrasts Phase-1 desktop testing (`EXP-09`, archived in `research/archive/experiments/2026-10-27_offline_end_to_end/` and `research/archive/results/tables/table_10_offline_sessions_exp09.md`) against `EXP-17`'s `12` Phase-2 edge-profile sessions in Section V-E / Table V.
 

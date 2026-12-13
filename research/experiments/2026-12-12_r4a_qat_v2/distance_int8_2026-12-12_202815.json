@@ -1,0 +1,62 @@
+{
+  "script": "module3_edge/edge_export/distance_int8.py",
+  "date": "2026-12-12T20:28:15",
+  "export_dir": "C:\\Users\\admin\\NLP-research\\module3_edge\\edge_export\\out\\2026-12-12_2023_qat_v2_fh_s0",
+  "guard": "prior",
+  "results": {},
+  "feature_head_run": "2026-12-12_202743_feathead",
+  "detector_export_dir": "C:\\Users\\admin\\NLP-research\\module3_edge\\edge_export\\out\\2026-12-12_2023_r4a_qat_v2_with_feat",
+  "detector_model": "r4a",
+  "feature_head_results": {
+    "nyu_test_outline_49": {
+      "n": 2740,
+      "pytorch_fp32": {
+        "mae_m": 0.4317205964646513,
+        "max_abs_diff_to_fp32_m": 0.0
+      },
+      "tflite_fp32": {
+        "mae_m": 0.4283685765760306,
+        "max_abs_diff_to_fp32_m": 1.396782857618681
+      },
+      "tflite_int8": {
+        "mae_m": 0.432392705307091,
+        "max_abs_diff_to_fp32_m": 0.28174042947190747
+      },
+      "pinhole_B2_mae_m": 1.3473256820149562,
+      "neck_source": "end_to_end_exported_detector",
+      "neck_diff_int8_vs_pt": {
+        "max_abs": 0.0,
+        "mean_abs": 0.0
+      },
+      "head_only_tflite_int8": {
+        "mae_m": 0.432392705307091,
+        "max_abs_diff_to_fp32_m": 0.28174042947190747
+      }
+    },
+    "owncheck": {
+      "n": 28,
+      "pytorch_fp32": {
+        "mae_m": 0.5439551171614425,
+        "max_abs_diff_to_fp32_m": 0.0
+      },
+      "tflite_fp32": {
+        "mae_m": 0.41318455261106063,
+        "max_abs_diff_to_fp32_m": 0.5593333479739491
+      },
+      "tflite_int8": {
+        "mae_m": 0.5536105750526896,
+        "max_abs_diff_to_fp32_m": 0.12287249825091395
+      },
+      "pinhole_B2_mae_m": 0.6814618555169971,
+      "neck_source": "end_to_end_exported_detector",
+      "neck_diff_int8_vs_pt": {
+        "max_abs": 0.0,
+        "mean_abs": 0.0
+      },
+      "head_only_tflite_int8": {
+        "mae_m": 0.5536105750526896,
+        "max_abs_diff_to_fp32_m": 0.12287249825091395
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "script": "module3_edge/edge_export/distance_int8.py",
+  "date": "2026-12-13T21:51:10",
+  "export_dir": "edge_export\\out\\2026-12-13_qat_v3_fh_s1",
+  "guard": "prior",
+  "results": {},
+  "feature_head_run": "2026-12-13_214852_feathead",
+  "detector_export_dir": "edge_export\\out\\2026-12-13_r4a_qat_v3_with_feat",
+  "detector_model": "r4a",
+  "feature_head_results": {
+    "nyu_test_outline_49": {
+      "n": 2740,
+      "pytorch_fp32": {
+        "mae_m": 0.42847214378530823,
+        "max_abs_diff_to_fp32_m": 0.0
+      },
+      "tflite_fp32": {
+        "mae_m": 0.4284721386731906,
+        "max_abs_diff_to_fp32_m": 1.744662805336361e-06
+      },
+      "tflite_int8": {
+        "mae_m": 0.43374721762094376,
+        "max_abs_diff_to_fp32_m": 1.17004971531248
+      },
+      "pinhole_B2_mae_m": 1.3473256820149562,
+      "neck_source": "end_to_end_exported_detector",
+      "neck_diff_int8_vs_pt": {
+        "max_abs": 5.098635673522949,
+        "mean_abs": 0.0452122800052166
+      },
+      "head_only_tflite_int8": {
+        "mae_m": 0.4302224311036578,
+        "max_abs_diff_to_fp32_m": 0.3265439803870511
+      }
+    },
+    "owncheck": {
+      "n": 28,
+      "pytorch_fp32": {
+        "mae_m": 0.5552978299822403,
+        "max_abs_diff_to_fp32_m": 0.0
+      },
+      "tflite_fp32": {
+        "mae_m": 0.5552978138834804,
+        "max_abs_diff_to_fp32_m": 4.561264352886951e-07
+      },
+      "tflite_int8": {
+        "mae_m": 0.5987303870701458,
+        "max_abs_diff_to_fp32_m": 0.47338346705707623
+      },
+      "pinhole_B2_mae_m": 0.6814618555169971,
+      "neck_source": "end_to_end_exported_detector",
+      "neck_diff_int8_vs_pt": {
+        "max_abs": 1.7237167358398438,
+        "mean_abs": 0.05041630566120148
+      },
+      "head_only_tflite_int8": {
+        "mae_m": 0.5570309770903653,
+        "max_abs_diff_to_fp32_m": 0.09264333332895491
+      }
+    }
+  }
+}

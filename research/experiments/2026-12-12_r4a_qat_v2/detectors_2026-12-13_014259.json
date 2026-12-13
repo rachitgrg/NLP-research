@@ -1,0 +1,40 @@
+{
+  "script": "module3_edge/edge_bench/evaluate_detectors.py",
+  "date": "2026-12-13T01:49:40",
+  "git_commit": "60de80d",
+  "pico_weights": "",
+  "images": 5000,
+  "max_images": null,
+  "device": "cpu",
+  "settings": {
+    "score_threshold": 0.001,
+    "max_det": 300,
+    "app_conf": 0.25,
+    "iou_thresholds": "0.50:0.95",
+    "ultralytics_nms_iou": 0.7,
+    "matching": "Ultralytics match_predictions rule"
+  },
+  "export_dir": "edge_export\\out\\2026-12-12_2023_r4a_qat_v2_with_feat",
+  "weights": {
+    "grove_r4a_tflite_fp32": {
+      "file": "r4a_float32.tflite",
+      "sha256": "7418083bd51524e9e5745113e66c7605163247ac21cf7cb04a0261464cbbbddb"
+    },
+    "grove_r4a_tflite_int8": {
+      "file": "r4a_full_integer_quant.tflite",
+      "sha256": "a5437ed7a16b5932dbb30456b0d8ca7f8d985b413caa884cd47b25493d7bc854"
+    }
+  },
+  "cross_check_exp11": null,
+  "predictions_dir": "edge_bench\\runs\\2026-12-13_014259",
+  "versions": {
+    "torch": "2.11.0+cpu",
+    "torchvision": "0.26.0+cpu",
+    "ultralytics": "8.4.172",
+    "opencv": "5.0.0"
+  },
+  "files": {
+    "detectors": "detectors_2026-12-13_014259.csv",
+    "detectors_per_class": "detectors_per_class_2026-12-13_014259.csv"
+  }
+}

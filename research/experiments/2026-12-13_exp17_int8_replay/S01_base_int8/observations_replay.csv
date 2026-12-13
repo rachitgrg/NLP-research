@@ -1,0 +1,13 @@
+session_id,scenario,object,language,what_was_said,what_was_heard,guidance_ok,finish,distance_at_arrival_m,helper,notes
+S01,EXP17_S01_bottle_en,bottle,en,Where is my bottle?,bottle,yes,arrived,0.50,automated_replay,wav=module1_audio\evaluation\multilingual\audio\en_S01_quiet_p01.wav; frames=90/148; first_sight_dist=2.0; est_last_d=None; missing_clips=0
+S02,EXP17_S02_cup_en,cup,en,Find my cup.,cup,yes,arrived,0.30,automated_replay,wav=module1_audio\evaluation\multilingual\audio\en_S01_quiet_p02.wav; frames=132/148; first_sight_dist=1.0; est_last_d=None; missing_clips=0
+S04,EXP17_S04_book_en,book,en,Where is my book?,book,no,not_arrived,,automated_replay,wav=module1_audio\evaluation\multilingual\audio\en_S01_quiet_p05.wav; frames=150/150; first_sight_dist=2.0; est_last_d=None; missing_clips=0
+S05,EXP17_S05_keys_en,keys,en,Where are my keys?,keys,yes,unsupported,,automated_replay,wav=module1_audio\evaluation\multilingual\audio\en_S01_quiet_p12.wav; frames=0/0; first_sight_dist=None; est_last_d=None; missing_clips=0
+S06,EXP17_S06_watch_en,watch,en,Where is my watch?,watch,yes,unsupported,,automated_replay,wav=module1_audio\evaluation\multilingual\audio\en_S01_quiet_p11.wav; frames=0/0; first_sight_dist=None; est_last_d=None; missing_clips=0
+S07,EXP17_S07_bottle_hi,bottle,hi,Where is my bottle?,bottle,yes,arrived,0.50,automated_replay,wav=module1_audio\evaluation\multilingual\audio\hi_S01_quiet_p01.wav; frames=90/148; first_sight_dist=2.0; est_last_d=None; missing_clips=0
+S08,EXP17_S08_cup_hi,cup,hi,Find my cup.,cup,yes,arrived,0.30,automated_replay,wav=module1_audio\evaluation\multilingual\audio\hi_S01_quiet_p02.wav; frames=132/148; first_sight_dist=1.0; est_last_d=None; missing_clips=0
+S10,EXP17_S10_book_hi,book,hi,Where is my book?,book,no,not_arrived,,automated_replay,wav=module1_audio\evaluation\multilingual\audio\hi_S01_quiet_p05.wav; frames=150/150; first_sight_dist=2.0; est_last_d=None; missing_clips=0
+S11,EXP17_S11_keys_hi,keys,hi,Where are my keys?,keys,yes,unsupported,,automated_replay,wav=module1_audio\evaluation\multilingual\audio\hi_S01_quiet_p12.wav; frames=0/0; first_sight_dist=None; est_last_d=None; missing_clips=0
+S12,EXP17_S12_watch_hi,watch,hi,Where is my watch?,watch,yes,unsupported,,automated_replay,wav=module1_audio\evaluation\multilingual\audio\hi_S01_quiet_p11.wav; frames=0/0; first_sight_dist=None; est_last_d=None; missing_clips=0
+R01,EXP17_R01_remote_en,remote,en,remote,remote,no,not_arrived,,automated_replay,wav=typed; frames=148/148; first_sight_dist=None; est_last_d=None; missing_clips=0
+R02,EXP17_R02_remote_hi,remote,hi,remote,remote,no,not_arrived,,automated_replay,wav=typed; frames=148/148; first_sight_dist=None; est_last_d=None; missing_clips=0

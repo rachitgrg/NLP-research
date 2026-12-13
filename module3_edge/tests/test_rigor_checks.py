@@ -89,3 +89,28 @@ def test_guard_threshold_ablation():
     assert {(r["model"], r["mode"], r["guard_m"]) for r in res} == {
         (m, md, t) for m in ("M5", "EXP20_r4a_s0") for md in ("prior", "blend") for t in (0.72, 0.75)
     }
+
+
+def test_isotropic_pinhole_ablation():
+    from edge_distance import rows as R
+    from edge_distance.features import Camera, Size
+    from edge_distance.rigor_checks import isotropic_pinhole_ablation, isotropic_pinhole_prior
+
+    class Sizes:
+        def get(self, c, ns):
+            return Size(0.2, 0.1, True)
+
+    cam = Camera(500.0, 500.0, 640, 480)
+    recs = [{"box": [100.0, 100.0, 200.0, 150.0], "edges": [False] * 4, "conf": 1.0,
+             "distance": 1.0, "cls": "book", "edge_class": "book", "split": "test", "key": "0:book:1"},
+            {"box": [100.0, 100.0, 150.0, 200.0], "edges": [False] * 4, "conf": 1.0,
+             "distance": 1.0, "cls": "book", "edge_class": "book", "split": "test", "key": "1:book:1"}]
+    rows = R.make_rows(recs, Sizes(), "edge49", cam)
+    feats, prior = R.features(rows)
+    iso = isotropic_pinhole_prior(feats)
+    assert np.allclose(iso[0], iso[1], rtol=1e-6)
+    assert not np.allclose(prior[0], prior[1], rtol=1e-3)
+    res = isotropic_pinhole_ablation(rows, np.array([1.1, 1.1]), np.array([1.0, 1.0]))
+    assert [r["variant"] for r in res] == [
+        "B2_prior", "B2_iso", "M5_b2_guard", "M5_iso_guard", "EXP20_r4a_s0_b2_guard", "EXP20_r4a_s0_iso_guard"
+    ]

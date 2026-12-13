@@ -364,6 +364,35 @@ def guard_threshold_ablation(rows: dict, raw_m5: np.ndarray, raw_exp20: np.ndarr
     return out
 
 
+def isotropic_pinhole_prior(feats: np.ndarray) -> np.ndarray:
+    """Pose-invariant geometric-mean area pinhole prior sqrt(dh * dw) from feature columns."""
+    idx_h = FEATURE_NAMES.index("log_prior_h")
+    idx_w = FEATURE_NAMES.index("log_prior_w")
+    return np.exp(0.5 * (np.asarray(feats[:, idx_h], dtype=np.float64)
+                         + np.asarray(feats[:, idx_w], dtype=np.float64))).astype(np.float32)
+
+
+def isotropic_pinhole_ablation(rows: dict, raw_m5: np.ndarray, raw_exp20: np.ndarray | None = None,
+                               guard_m: float = 0.75, low_m: float = 0.45) -> list[dict]:
+    """Compare single-axis B2 close-range guard against isotropic area prior sqrt(dh * dw)."""
+    feats, prior = R.features(rows)
+    iso = isotropic_pinhole_prior(feats)
+    true = rows["distance"]
+    pairs: list[tuple[str, np.ndarray]] = [
+        ("B2_prior", prior),
+        ("B2_iso", iso),
+        ("M5_b2_guard", apply_guard(prior, raw_m5, "prior", guard_m=guard_m, low_m=low_m)),
+        ("M5_iso_guard", apply_guard(iso, raw_m5, "prior", guard_m=guard_m, low_m=low_m)),
+    ]
+    if raw_exp20 is not None:
+        pairs.extend([
+            ("EXP20_r4a_s0_b2_guard", apply_guard(prior, raw_exp20, "prior", guard_m=guard_m, low_m=low_m)),
+            ("EXP20_r4a_s0_iso_guard", apply_guard(iso, raw_exp20, "prior", guard_m=guard_m, low_m=low_m)),
+        ])
+    return [{"variant": name, "guard_m": guard_m, "low_m": low_m, **distance_metrics(pred, true)}
+            for name, pred in pairs]
+
+
 def m55_postprocess_estimate() -> dict:
     """Exact op & byte accounting for Cortex-M55 off-NPU tasks (letterbox, decode, NMS, pooling, MLP prep)."""
     # 1. Letterbox 640x480 -> 256x320 (r = min(256/480, 320/640) = 0.50 -> 320x240)
@@ -664,6 +693,36 @@ def main(argv: list[str] | None = None) -> int:
             r4a_heads[0].predict(xfr_r4a, R.features(own_fr)[1]),
         ),
     }
+    iso_guard_ablation = {
+        "nyu_test_all_10308": isotropic_pinhole_ablation(
+            test_all, plain_m5.predict(R.features(test_all)[0], R.features(test_all)[1]), None,
+        ),
+        "nyu_test_49_edge49_2740": isotropic_pinhole_ablation(
+            test_49_e49,
+            plain_m5.predict(R.features(test_49_e49)[0], R.features(test_49_e49)[1]),
+            r4a_heads[0].predict(x49_e49_r4a, R.features(test_49_e49)[1]),
+        ),
+        det_key: isotropic_pinhole_ablation(
+            det_r4a,
+            plain_m5.predict(R.features(det_r4a)[0], R.features(det_r4a)[1]),
+            r4a_heads[0].predict(x_det_r4a, R.features(det_r4a)[1]),
+        ),
+        "owncheck_28": isotropic_pinhole_ablation(
+            own,
+            plain_m5.predict(R.features(own)[0], R.features(own)[1]),
+            r4a_heads[0].predict(xown_r4a, R.features(own)[1]),
+        ),
+        "owncheck_no30_24": isotropic_pinhole_ablation(
+            own_no30,
+            plain_m5.predict(R.features(own_no30)[0], R.features(own_no30)[1]),
+            r4a_heads[0].predict(xno30_r4a, R.features(own_no30)[1]),
+        ),
+        "owncheck_frames_558": isotropic_pinhole_ablation(
+            own_fr,
+            plain_m5.predict(R.features(own_fr)[0], R.features(own_fr)[1]),
+            r4a_heads[0].predict(xfr_r4a, R.features(own_fr)[1]),
+        ),
+    }
 
     # LOCO for EXP-20 r4a (with known & blind-prior controls)
     loco_r4a = loco_feature_head(nyu, r4a_cache["nyu"], r4a_runs, sizes=sizes)
@@ -689,6 +748,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "ci_and_baselines": ci_results,
         "guard_ablation": guard_ablation,
+        "isotropic_guard_ablation": iso_guard_ablation,
         "loco_exp20_r4a": loco_r4a,
         "neck_class_probe": probe,
         "m55_postprocess_estimate": m55,
@@ -786,6 +846,16 @@ def main(argv: list[str] | None = None) -> int:
             rp, rr, rf = (f"{g[k]:.3f}" if g.get(k) is not None else "—"
                           for k in ("reach_precision", "reach_recall", "reach_f1"))
             lines.append(f"| {g['model']} | {g['mode']} | {g['guard_m']:.2f} | {g['mae_m']:.3f} | {g['median_ae_m']:.3f} | "
+                         f"{g['absrel']:.3f} | {g['delta_1_25']:.3f} | {g['bucket_acc']:.3f} | {rp}/{rr}/{rf} |")
+    lines.extend(["", "## 8. Isotropic Area Pinhole Guard Ablation (`B2_iso = sqrt(dh * dw)` at `guard = 0.75 m`)"])
+    for sname, rows_iso in iso_guard_ablation.items():
+        lines.append(f"\n### {sname}")
+        lines.append("| Variant | n | MAE (m) | Med. AE (m) | AbsRel | δ<1.25 | Bucket | Reach P/R/F1 |")
+        lines.append("|---|---:|---:|---:|---:|---:|---:|---|")
+        for g in rows_iso:
+            rp, rr, rf = (f"{g[k]:.3f}" if g.get(k) is not None else "—"
+                          for k in ("reach_precision", "reach_recall", "reach_f1"))
+            lines.append(f"| {g['variant']} | {g['n']} | {g['mae_m']:.3f} | {g['median_ae_m']:.3f} | "
                          f"{g['absrel']:.3f} | {g['delta_1_25']:.3f} | {g['bucket_acc']:.3f} | {rp}/{rr}/{rf} |")
     md_p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"wrote {json_p}")
